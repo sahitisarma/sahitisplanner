@@ -9,7 +9,7 @@ import { thumbnail, InkSurface, makeZoomable } from '../ink.js';
 import { bus } from '../bus.js';
 
 export function notesSorted(sectionId) {
-  return store.all('notes').filter((n) => (n.section || 'notes') === sectionId).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  return store.all('notes').filter(isPage).filter((n) => (n.section || 'notes') === sectionId).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
 export function newNote(sectionId = 'notes', extra = {}) {
   return store.put('notes', { id: store.uid(), section: sectionId, title: '', paper: 'dotted', kind: 'page', links: [], text: '', createdAt: Date.now(), ...extra });
@@ -121,12 +121,13 @@ export function notePage(n, sec, { compact = false } = {}) {
   return h('div', { class: 'note-page' }, head, metaRow, compact ? null : seg, body);
 }
 
+export const isPage = (o) => !['postit', 'idea', 'job', 'buy', 'sub'].includes(o.kind);
 const noteName = (o) => o.title || (o.kind === 'board' ? 'Untitled whiteboard' : 'Untitled page');
 
 // ----- links between notes -----
 // "Linked pages" lets you jump between related pages, like a shortcut.
 function linksRow(n) {
-  const all = store.all('notes');
+  const all = store.all('notes').filter(isPage);
   const out = (n.links || []).map((id) => store.get('notes', id)).filter(Boolean);
   const back = all.filter((o) => o.id !== n.id && (o.links || []).includes(n.id) && !(n.links || []).includes(o.id));
   const go = (o) => () => { localStorage.setItem(`sp-note-${o.section || 'notes'}`, o.id); bus.navigate(`notes/${o.id}`); };
@@ -137,7 +138,7 @@ function linksRow(n) {
 }
 
 function linkPicker(n) {
-  const others = store.all('notes').filter((o) => o.id !== n.id).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const others = store.all('notes').filter(isPage).filter((o) => o.id !== n.id).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const chosen = new Set(n.links || []);
   const body = h('div', { class: 'link-picker' },
     h('p', { class: 'link-help' }, 'Pick pages that go with this one. They show up under Linked pages so you can jump between them.'),

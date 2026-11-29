@@ -58,6 +58,10 @@ export const SECTION_TYPES = {
   notes: { label: 'Notes', icon: '✎' },
   voice: { label: 'Voice Notes', icon: '◉' },
   list: { label: 'List', icon: '☰' },
+  board: { label: 'Post-its', icon: '▢' },
+  content: { label: 'Content', icon: '✦' },
+  jobs: { label: 'Job Search', icon: '◇' },
+  money: { label: 'Money', icon: '$' },
 };
 
 const DEFAULT_SECTIONS = [
@@ -67,6 +71,13 @@ const DEFAULT_SECTIONS = [
   { id: 'tobuy', type: 'tobuy', name: 'To Buy', color: '#E58FA5' },
   { id: 'notes', type: 'notes', name: 'Notes', color: '#D97F95' },
   { id: 'voice', type: 'voice', name: 'Voice Notes', color: '#A8506A' },
+];
+
+const NEW_SECTIONS = [
+  { id: 'postits', type: 'board', name: 'Post-its', color: '#D8B4A0' },
+  { id: 'content', type: 'content', name: 'Content', color: '#C9536B' },
+  { id: 'jobs', type: 'jobs', name: 'Job Search', color: '#5B6C8F' },
+  { id: 'money', type: 'money', name: 'Money', color: '#8C6A5D' },
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -151,7 +162,15 @@ export function seed() {
   const voice = store.get('sections', 'voice');
   if (voice && voice.color === '#9A9693') store.put('sections', { id: 'voice', color: '#A8506A' }, { silent: true });
   if (!store.all('sections', true).length) {
-    DEFAULT_SECTIONS.forEach((s, i) => store.put('sections', { ...s, order: i, hidden: false }, { silent: true }));
+    [...DEFAULT_SECTIONS, ...NEW_SECTIONS].forEach((s, i) => store.put('sections', { ...s, order: i, hidden: false }, { silent: true }));
+    store.setMeta('local:migr-sections-nov', true, { silent: true });
+  }
+  // New sections: Post-its, Content, Job Search, Money (added once)
+  if (!store.meta('local:migr-sections-nov')) {
+    const have = store.all('sections', true);
+    let order = have.reduce((m, x) => Math.max(m, x.order ?? 0), 0) + 1;
+    for (const s of NEW_SECTIONS) if (!have.some((x) => x.id === s.id)) store.put('sections', { ...s, order: order++, hidden: false }, { silent: true });
+    store.setMeta('local:migr-sections-nov', true, { silent: true });
   }
   if (!store.all('stores', true).length) {
     ['Target', 'Trader Joe’s', 'Pharmacy'].forEach((name, i) =>

@@ -1,0 +1,95 @@
+// Post-its: a Google Keep style collage of sticky notes.
+// Each note can hold handwriting, typed text, or both. Also used for content ideas.
+import { h, fill, sheet, menu, confirmSheet, dateButton, debounce, toast } from '../ui.js';
+import * as store from '../store.js';
+import * as D from '../dates.js';
+import { thumbnail } from '../ink.js';
+import { inkPad } from './inkpad.js';
+import { bus } from '../bus.js';
+
+export const NOTE_COLORS = ['#FFF6C9', '#FBD9E1', '#DDEFD9', '#D9E8F5', '#E9DDF3', '#FFE3CC', '#FFFFFF'];
+export const PLATFORMS = ['Instagram', 'TikTok', 'YouTube', 'Pinterest', 'Other'];
+export const STAGES = ['Idea', 'Scripting', 'Filming', 'Editing', 'Scheduled', 'Posted'];
+
+export const notesOf = (sectionId, kind) => store.all('notes')
+  .filter((n) => n.section === sectionId && n.kind === kind)
+  .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0));
+
+export function newCard(sectionId, kind, extra = {}) {
+  const n = store.put('notes', { id: store.uid(), section: sectionId, kind, title: '', text: '', color: NOTE_COLORS[(notesOf(sectionId, kind).length) % NOTE_COLORS.length], createdAt: Date.now(), ...extra });
+  return n;
+}
+
+function card(n, { content = false, onOpen }) {
+  const ink = store.get('ink', `postit:${n.id}`);
+  const meta = content ? [n.platform, n.date ? D.fmtShort(n.date) : null, n.stage && n.stage !== 'Idea' ? n.stage : null].filter(Boolean).join('  ·  ') : '';
+  const el = h('button', { class: `postit ${n.pinned ? 'pinned' : ''}`, style: { background: n.color || NOTE_COLORS[0] }, onclick: () => onOpen(n) },
+    n.title ? h('div', { class: 'postit-title' }, n.title) : null,
+    h('div', { class: 'postit-ink' }),
+    n.text ? h('div', { class: 'postit-text' }, n.text) : null,
+    meta ? h('div', { class: 'postit-meta' }, meta) : null,
+    !n.title && !n.text && !ink?.strokes?.length ? h('div', { class: 'postit-text faint' }, 'Empty') : null);
+  if (ink?.strokes?.length) queueMicrotask(() => el.querySelector('.postit-ink').append(thumbnail(ink.strokes.slice(0, 600), 228, 1000, Math.max(200, ink.h || 500))));
+  return el;
+}
+
+// The collage itself.
+export function collage(sectionId, kind, { content = false, empty = 'Nothing here yet', newLabel = 'New post-it', compact = false } = {}) {
+  const list = notesOf(sectionId, kind);
+  const open = (n) => openCard(n, { content });
+  return h('div', { class: `collage-wrap ${compact ? 'compact' : ''}` },
+    compact ? null : h('div', { class: 'collage-bar' },
+      h('button', { class: 'btn primary', onclick: () => open(newCard(sectionId, kind, content ? { stage: 'Idea' } : {})) }, newLabel)),
+    list.length ? h('div', { class: 'collage' }, list.map((n) => card(n, { content, onOpen: open })))
+      : h('p', { class: 'collage-empty' }, empty));
+}
+
+export function renderBoard(host, sec, { compact = false } = {}) {
+  host.append(collage(sec.id, 'postit', { compact, empty: 'Tap New post-it to stick your first note.' }));
+}
+
+// Big editor: write with the Pencil or type.
+export function openCard(n, { content = false } = {}) {
+  const save = (f) => store.put('notes', { id: n.id, ...f }, { quiet: true });
+  let pending = {};
+  const flushNow = () => { if (Object.keys(pending).length) { save(pending); pending = {}; } };
+  const later = debounce(flushNow, 350);
+  const saveText = (f) => { Object.assign(pending, f); later(); };
+  saveText.flush = flushNow;
+  const body = h('div', { class: 'postit-editor' });
+  const paper = h('div', { class: 'postit-paper', style: { background: n.color || NOTE_COLORS[0] } });
+  const colors = h('div', { class: 'note-colors' }, NOTE_COLORS.map((c) => h('button', {
+    class: `swatch ${c === n.color ? 'sel' : ''}`, style: { background: c }, 'aria-label': `Note color ${c}`,
+    onclick: (e) => { n.color = c; save({ color: c }); paper.style.background = c; colors.querySelectorAll('.swatch').forEach((x) => x.classList.toggle('sel', x === e.currentTarget)); },
+  })));
+  const title = h('input', { class: 'postit-title-in', value: n.title || '', placeholder: 'Title', 'aria-label': 'Title', oninput: (e) => saveText({ title: e.target.value }) });
+  const text = h('textarea', { class: 'postit-text-in', placeholder: 'Type here, or write with your Pencil', 'aria-label': 'Note text', oninput: (e) => saveText({ text: e.target.value }) });
+  text.value = n.text || '';
+  const pad = h('div', { class: 'postit-pad' });
+  paper.append(title, pad, text);
+  let extra = null;
+  if (content) {
+    const sel = (label, opts, key) => h('label', { class: 'mini-field' }, label, h('select', { onchange: (e) => save({ [key]: e.target.value }) },
+      opts.map((o) => h('option', { value: o, selected: (n[key] || (key === 'stage' ? 'Idea' : '')) === o }, o))));
+    extra = h('div', { class: 'content-fields' },
+      sel('Platform', ['', ...PLATFORMS], 'platform'),
+      sel('Stage', STAGES, 'stage'),
+      h('label', { class: 'mini-field' }, 'Post on', dateButton(n.date || null, (d) => save({ date: d }), { placeholder: 'Pick a day' })));
+  }
+  body.append(h('div', { class: 'postit-tools' }, colors,
+    h('button', { class: 'btn sm', onclick: () => { n.pinned = !n.pinned; save({ pinned: n.pinned }); toast(n.pinned ? 'Pinned to the top' : 'Unpinned'); } }, n.pinned ? 'Unpin' : 'Pin')),
+  extra, paper);
+  const ui = sheet(content ? 'Content idea' : 'Post-it', body, {
+    wide: true,
+    onClose: () => { saveText.flush(); bus.rerender(); },
+    actions: [
+      { label: 'Delete', run: async () => {
+        if (!(await confirmSheet('Delete this note?', 'It will be removed with its handwriting.', 'Delete'))) return false;
+        store.remove('notes', n.id); store.remove('ink', `postit:${n.id}`);
+      } },
+      { label: 'Done', kind: 'primary' },
+    ],
+  });
+  queueMicrotask(() => inkPad(pad, `postit:${n.id}`, { logicalH: 500, grow: true, minH: 500, label: 'Handwriting' }));
+  return ui;
+}

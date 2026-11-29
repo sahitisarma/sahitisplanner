@@ -10,6 +10,7 @@ import * as Q from './queue.js';
 import * as E from './events.js';
 import { key, addDays, startOfMonth, startOfWeek, todayKey } from './dates.js';
 import { toast } from './ui.js';
+import { cleanMerchant, guessCategory } from './views/money.js';
 
 const DRIVE_FILE = 'planner-data.json';
 const CAL = 'https://www.googleapis.com/calendar/v3';
@@ -405,7 +406,56 @@ function newer(a, b) { // is a newer than b?
   return String(a.dev || '') > String(b.dev || '');
 }
 
+// Things said to Alexa land as small "inbox" files in Drive. Put each in the right list.
+const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\b(my|the|list|lists)\b/g, '').replace(/\s+/g, ' ').trim();
+function placeFor(listName) {
+  const n = norm(listName);
+  const secs = model.sections({ includeHidden: true }).filter((x) => !x.removed && !['calendar', 'notes', 'voice', 'board', 'content', 'jobs', 'money'].includes(x.type || x.id));
+  const stores = model.storesSorted();
+  const tobuy = secs.find((x) => x.type === 'tobuy' || x.id === 'tobuy');
+  if (n) {
+    const st = stores.find((x) => norm(x.name) === n || norm(x.name).startsWith(n) || n.startsWith(norm(x.name)));
+    if (st && tobuy) return { section: tobuy.id, store: st.id };
+    const sing = (w) => w.replace(/s$/, '');
+    const sec = secs.find((x) => sing(norm(x.name)) === sing(n)) || secs.find((x) => sing(norm(x.name).replace(/ /g, '')) === sing(n.replace(/ /g, '')));
+    if (sec) return sec.id === tobuy?.id ? { section: sec.id, store: stores[0]?.id || null } : { section: sec.id };
+    if (/grocer|shopping|buy|store/.test(n) && tobuy) return { section: tobuy.id, store: stores[0]?.id || null };
+    if (/to ?do/.test(n)) return { section: 'todos' };
+  }
+  return { section: secs.find((x) => x.id === 'todos') ? 'todos' : secs[0]?.id };
+}
+function addPurchase(id, data) {
+  const money = model.sections({ includeHidden: true }).find((x) => x.type === 'money');
+  if (!money) return;
+  const title = cleanMerchant(data.merchant);
+  store.put('notes', { id, section: money.id, kind: 'buy', auto: true, title, amount: Number(data.amount), category: guessCategory(title), date: data.date || todayKey(), card: data.card || '', source: data.source || 'alert', createdAt: data.at || Date.now() });
+}
+
+async function alexaInbox() {
+  const found = await G.api(`${DRIVE}/files`, { query: { spaces: 'appDataFolder', q: "name contains 'inbox-' or name contains 'spend-'", fields: 'files(id,name)', pageSize: 100 } });
+  const files = (found.files || []).sort((a, b) => a.name.localeCompare(b.name));
+  let spends = 0;
+  for (const f of files) {
+    try {
+      const data = await G.api(`${DRIVE}/files/${f.id}`, { query: { alt: 'media' } });
+      if (f.name.startsWith('spend-') && data?.amount) {
+        const id = `spend:${f.name.replace(/\.json$/, '')}`;
+        if (!store.getRaw('notes', id)) { addPurchase(id, data); spends++; }
+      } else if (data?.text) {
+        const place = placeFor(data.list);
+        const id = `alexa:${f.name.replace(/\.json$/, '')}`; // same id on every device, so it's never added twice
+        if (!store.getRaw('items', id)) model.newItem({ id, title: data.text, ...place, createdAt: data.at || Date.now() });
+      }
+      await G.api(`${DRIVE}/files/${f.id}`, { method: 'DELETE' });
+    } catch (e) { if (e.status === 404) continue; throw e; }
+  }
+  const said = files.filter((f) => f.name.startsWith('inbox-')).length;
+  if (said) toast(`${said === 1 ? 'Added 1 thing' : `Added ${said} things`} from Alexa`);
+  if (spends) toast(`Logged ${spends === 1 ? '1 purchase' : `${spends} purchases`} in Money`);
+}
+
 async function driveSync() {
+  await alexaInbox().catch(() => {});
   const found = await G.api(`${DRIVE}/files`, { query: { spaces: 'appDataFolder', q: `name='${DRIVE_FILE}'`, fields: 'files(id,modifiedTime)' } });
   let fileId = found.files?.[0]?.id;
   let remote = { records: {} };

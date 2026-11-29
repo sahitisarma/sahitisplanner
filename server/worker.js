@@ -67,8 +67,14 @@ export default {
       if (!tok.refresh_token) return back('sp_error=no_refresh_token');
       const session = randomHex(32);
       await env.SP_KV.put(`s:${await sha256(session)}`, JSON.stringify({ rt: tok.refresh_token, at: Date.now() }));
+      await env.SP_KV.put('owner', JSON.stringify({ rt: tok.refresh_token })); // Alexa adds to this account
       return back(`sp_session=${session}&access_token=${encodeURIComponent(tok.access_token)}&expires_in=${tok.expires_in || 3600}`);
     }
+
+    // Alexa: "Alexa, tell my planner to add vacuuming my room to chores"
+    if (url.pathname === '/alexa' && req.method === 'POST') return alexa(req, env);
+    // Purchases from bank alert emails (Google Apps Script) and texts (iPhone Shortcut)
+    if (url.pathname === '/spend' && req.method === 'POST') return spend(req, env);
 
     // Everything below is called by the planner page only.
     if (req.method !== 'POST') return new Response('Not found', { status: 404 });
@@ -121,11 +127,20 @@ export default {
       return json({ error: 'ai_error' }, 502);
     }
 
+    // The private key the email script and iPhone shortcut use to log purchases.
+    if (url.pathname === '/spend-key') {
+      let k = await env.SP_KV.get('spendkey');
+      if (!k || body.reset) { k = randomHex(24); await env.SP_KV.put('spendkey', k); }
+      return json({ key: k });
+    }
+
     // 3) Fresh access token, any time.
     if (url.pathname === '/token') {
       const tok = await googleToken(env, { refresh_token: rec.rt, grant_type: 'refresh_token' });
       if (tok.error === 'invalid_grant') { await env.SP_KV.delete(key); return json({ error: 'signed_out' }, 401); }
       if (!tok.access_token) return json({ error: tok.error || 'google_error' }, 502);
+      const owner = JSON.parse((await env.SP_KV.get('owner')) || 'null');
+      if (!owner || owner.rt !== rec.rt) await env.SP_KV.put('owner', JSON.stringify({ rt: rec.rt }));
       return json({ access_token: tok.access_token, expires_in: tok.expires_in || 3600 });
     }
 
@@ -155,4 +170,109 @@ function randomHex(bytes) {
 async function sha256(s) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// ---------- Alexa ----------
+// Each spoken item is saved as a tiny file in the planner's private Drive folder.
+// The planner picks these up on its next sync, puts them in the right list and deletes the file.
+async function alexa(req, env) {
+  const say = (text, end = true) => new Response(JSON.stringify({
+    version: '1.0',
+    response: { outputSpeech: { type: 'PlainText', text }, shouldEndSession: end, ...(end ? {} : { reprompt: { outputSpeech: { type: 'PlainText', text: 'What should I add?' } } }) },
+  }), { headers: { 'Content-Type': 'application/json' } });
+  let body;
+  try { body = await req.json(); } catch { return new Response('bad request', { status: 400 }); }
+  const appId = body?.session?.application?.applicationId || body?.context?.System?.application?.applicationId;
+  if (!env.ALEXA_SKILL_ID || appId !== env.ALEXA_SKILL_ID) return new Response('not your skill', { status: 403 });
+  const ts = Date.parse(body?.request?.timestamp || '');
+  if (!ts || Math.abs(Date.now() - ts) > 150000) return new Response('old request', { status: 400 });
+  const r = body.request;
+  if (r.type === 'LaunchRequest') return say('Your planner is open. What should I add?', false);
+  if (r.type === 'SessionEndedRequest') return say('');
+  if (r.type !== 'IntentRequest') return say('Sorry, I didn’t get that.');
+  const name = r.intent?.name;
+  if (name === 'AMAZON.StopIntent' || name === 'AMAZON.CancelIntent') return say('Okay.');
+  if (name === 'AMAZON.HelpIntent' || name === 'AMAZON.FallbackIntent') return say('Say something like, add vacuuming my room to chores.', false);
+  if (name !== 'AddItemIntent') return say('Sorry, I can only add things to your lists.');
+  const item = String(r.intent.slots?.item?.value || '').trim();
+  const list = String(r.intent.slots?.list?.value || '').trim();
+  if (!item) return say('What should I add?', false);
+  const owner = JSON.parse((await env.SP_KV.get('owner')) || 'null');
+  if (!owner) return say('Open your planner on your iPad and connect Google first.');
+  const tok = await googleToken(env, { refresh_token: owner.rt, grant_type: 'refresh_token' });
+  if (!tok.access_token) return say('I couldn’t reach your planner. Reconnect Google in the planner settings.');
+  const ok = await writeInbox(tok.access_token, 'inbox', { text: item, list, at: Date.now(), from: 'alexa' });
+  if (!ok) return say('Something went wrong saving that. Try again in a minute.');
+  return say(`Added ${item}${list ? ` to ${list}` : ' to your to-dos'}.`);
+}
+
+// Saves a small JSON file in the planner's private Drive folder for the planner to pick up.
+async function writeInbox(accessToken, prefix, data) {
+  const fileName = `${prefix}-${Date.now()}-${randomHex(4)}.json`;
+  const boundary = `sp${randomHex(6)}`;
+  const multipart = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: fileName, parents: ['appDataFolder'] })}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(data)}\r\n--${boundary}--`;
+  const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+    method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': `multipart/related; boundary=${boundary}` }, body: multipart,
+  });
+  return res.ok;
+}
+
+// ---------- purchases from alerts ----------
+const NOT_A_PURCHASE = /(payment (?:received|posted|thank)|thank you for your payment|autopay|deposit|direct dep|refund|credit (?:posted|issued)|statement (?:is )?(?:ready|available)|balance|transfer(?:red)? (?:to|from) (?:savings|checking)|declined|verification code|one-time code)/i;
+
+function parseSpend(raw) {
+  const s = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!s || NOT_A_PURCHASE.test(s.slice(0, 300))) return null; // only the top: email footers mention payments and balances
+  const m = s.match(/\$\s?([\d,]+(?:\.\d{2})?)/);
+  if (!m) return null;
+  const amount = Number(m[1].replace(/,/g, ''));
+  if (!amount || amount > 50000) return null;
+  const stop = '(?=\\s+(?:on|using|with your|was|has|for|in the amount|exceeds|at \\d)\\b|[.,;!]|\\s+-\\s|$)';
+  const after = s.slice(m.index + m[0].length);
+  let mm = after.match(new RegExp(`^\\s*(?:USD\\s*)?(?:was\\s+)?(?:made\\s+|charged\\s+|spent\\s+|purchase\\s+)?(?:at|with|to)\\s+(.{2,48}?)${stop}`, 'i'))
+        || s.match(new RegExp(`(?:purchase|transaction|charge|payment) (?:at|with|to) (.{2,48}?)${stop}`, 'i'))
+        || s.match(new RegExp(`\\b(?:at|with) ([A-Z0-9][^.,;]{1,46}?)${stop}`));
+  const merchant = mm ? mm[1].replace(/\*+/g, ' ').replace(/\s{2,}/g, ' ').trim() : '';
+  return { amount, merchant };
+}
+
+async function aiSpend(env, raw) {
+  if (!env.AI) return null;
+  const prompt = `Is this message about a card purchase the person made? Reply with only JSON like {"purchase":true,"amount":12.5,"merchant":"Trader Joe's"} or {"purchase":false}.\nMessage: ${String(raw).slice(0, 1500)}`;
+  try {
+    const out = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', { messages: [{ role: 'user', content: prompt }], max_tokens: 120, temperature: 0 });
+    const m = String(out.response || '').match(/\{[\s\S]*\}/);
+    const j = m ? JSON.parse(m[0]) : null;
+    if (!j?.purchase || !Number(j.amount)) return null;
+    return { amount: Number(j.amount), merchant: String(j.merchant || '').trim() };
+  } catch { return null; }
+}
+
+const etDate = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+
+async function spend(req, env) {
+  const out = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
+  let body = {};
+  try { body = await req.json(); } catch { return out({ error: 'bad_request' }, 400); }
+  const key = req.headers.get('X-Planner-Key') || body.key || '';
+  const want = await env.SP_KV.get('spendkey');
+  if (!want || key !== want) return out({ error: 'wrong_key' }, 403);
+  const raw = body.text || '';
+  let found = body.amount ? { amount: Number(String(body.amount).replace(/[^\d.]/g, '')), merchant: String(body.merchant || '').trim() } : parseSpend(raw);
+  if ((!found || !found.merchant) && raw && !NOT_A_PURCHASE.test(String(raw).slice(0, 300))) found = (await aiSpend(env, raw)) || found;
+  if (!found || !found.amount) return out({ ok: true, skipped: 'not_a_purchase' });
+  const when = body.date ? new Date(body.date) : new Date();
+  const date = etDate(isNaN(when) ? new Date() : when);
+  const merchant = found.merchant || 'Purchase';
+  // the same purchase can arrive by email and by text: keep one
+  const dkey = `sp:${date}:${found.amount.toFixed(2)}:${merchant.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10)}`;
+  if (await env.SP_KV.get(dkey)) return out({ ok: true, skipped: 'duplicate' });
+  const owner = JSON.parse((await env.SP_KV.get('owner')) || 'null');
+  if (!owner) return out({ error: 'planner_not_connected' }, 409);
+  const tok = await googleToken(env, { refresh_token: owner.rt, grant_type: 'refresh_token' });
+  if (!tok.access_token) return out({ error: 'google' }, 502);
+  const ok = await writeInbox(tok.access_token, 'spend', { merchant, amount: found.amount, date, card: String(body.card || '').slice(0, 40), source: String(body.source || '').slice(0, 20), at: Date.now() });
+  if (!ok) return out({ error: 'drive' }, 502);
+  await env.SP_KV.put(dkey, '1', { expirationTtl: 3 * 86400 });
+  return out({ ok: true, merchant, amount: found.amount, date });
 }

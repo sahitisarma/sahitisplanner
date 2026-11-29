@@ -1,0 +1,46 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "my planner",
+      "intents": [
+        {
+          "name": "AddItemIntent",
+          "slots": [
+            { "name": "item", "type": "AMAZON.SearchQuery" },
+            { "name": "list", "type": "LIST_NAME" }
+          ],
+          "samples": [
+            "add {item} to {list}",
+            "add {item} to my {list}",
+            "add {item} to the {list}",
+            "add {item} to my {list} list",
+            "put {item} on {list}",
+            "put {item} on my {list}",
+            "put {item} on my {list} list",
+            "add {item}",
+            "remind me to {item}"
+          ]
+        },
+        { "name": "AMAZON.CancelIntent", "samples": [] },
+        { "name": "AMAZON.HelpIntent", "samples": [] },
+        { "name": "AMAZON.StopIntent", "samples": [] },
+        { "name": "AMAZON.NavigateHomeIntent", "samples": [] },
+        { "name": "AMAZON.FallbackIntent", "samples": [] }
+      ],
+      "types": [
+        {
+          "name": "LIST_NAME",
+          "values": [
+            { "name": { "value": "chores", "synonyms": ["chore", "chore list"] } },
+            { "name": { "value": "to dos", "synonyms": ["to do", "to do list", "todos", "todo list"] } },
+            { "name": { "value": "errands", "synonyms": ["errand"] } },
+            { "name": { "value": "to buy", "synonyms": ["grocery", "groceries", "grocery list", "shopping", "shopping list"] } },
+            { "name": { "value": "target" } },
+            { "name": { "value": "trader joe's", "synonyms": ["trader joes", "trader joe"] } },
+            { "name": { "value": "pharmacy", "synonyms": ["cvs", "walgreens"] } }
+          ]
+        }
+      ]
+    }
+  }
+}
