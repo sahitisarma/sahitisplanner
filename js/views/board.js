@@ -23,14 +23,32 @@ export function newCard(sectionId, kind, extra = {}) {
 function card(n, { content = false, onOpen }) {
   const ink = store.get('ink', `postit:${n.id}`);
   const meta = content ? [n.platform, n.date ? D.fmtShort(n.date) : null, n.stage && n.stage !== 'Idea' ? n.stage : null].filter(Boolean).join('  ·  ') : '';
-  const el = h('button', { class: `postit ${n.pinned ? 'pinned' : ''}`, style: { background: n.color || NOTE_COLORS[0] }, onclick: () => onOpen(n) },
+  const el = h('button', { class: `postit ${n.pinned ? 'pinned' : ''}`, style: { background: n.color || NOTE_COLORS[0] }, onclick: (e) => { if (el.dataset.held) { delete el.dataset.held; e.preventDefault(); return; } onOpen(n); } },
     n.title ? h('div', { class: 'postit-title' }, n.title) : null,
     h('div', { class: 'postit-ink' }),
     n.text ? h('div', { class: 'postit-text' }, n.text) : null,
     meta ? h('div', { class: 'postit-meta' }, meta) : null,
     !n.title && !n.text && !ink?.strokes?.length ? h('div', { class: 'postit-text faint' }, 'Empty') : null);
   if (ink?.strokes?.length) queueMicrotask(() => el.querySelector('.postit-ink').append(thumbnail(ink.strokes.slice(0, 600), 228, 1000, Math.max(200, ink.h || 500))));
+  holdToDelete(el, n);
   return el;
+}
+
+// Press and hold a note to get a Delete button.
+function holdToDelete(el, n) {
+  let timer = null, start = null;
+  const cancel = () => { clearTimeout(timer); el.classList.remove('holding'); };
+  el.addEventListener('pointerdown', (e) => {
+    start = { x: e.clientX, y: e.clientY };
+    el.classList.add('holding');
+    timer = setTimeout(() => {
+      el.dataset.held = '1'; el.classList.remove('holding'); navigator.vibrate?.(10);
+      menu(el, [{ label: 'Delete', danger: true, run: () => { store.remove('notes', n.id); store.remove('ink', `postit:${n.id}`); toast('Deleted'); bus.rerender(); } }]);
+    }, 500);
+  });
+  el.addEventListener('pointermove', (e) => { if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) cancel(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => el.addEventListener(ev, cancel));
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
 // The collage itself.
@@ -78,7 +96,7 @@ export function openCard(n, { content = false } = {}) {
   }
   body.append(h('div', { class: 'postit-tools' }, colors,
     h('button', { class: 'btn sm', onclick: () => { n.pinned = !n.pinned; save({ pinned: n.pinned }); toast(n.pinned ? 'Pinned to the top' : 'Unpinned'); } }, n.pinned ? 'Unpin' : 'Pin')),
-  extra, paper);
+  ...(extra ? [extra] : []), paper);
   const ui = sheet(content ? 'Content idea' : 'Post-it', body, {
     wide: true,
     onClose: () => { saveText.flush(); bus.rerender(); },

@@ -4,9 +4,10 @@
 // email "planner-logged" so it is never sent twice.
 
 const SERVER = 'https://sahitis-planner-auth.sahitisarma.workers.dev/spend';
-const QUERY = 'newer_than:2d -label:planner-logged ' +
-  '(subject:(purchase OR transaction OR charge OR spent OR "you made" OR "card was used" OR "new charge" OR "authorized") ' +
-  'OR "a charge of" OR "you made a" OR "purchase of")';
+// Only card alert emails from banks, never store promos.
+const BANK_SENDERS = 'capitalone.com OR discover.com OR chase.com OR americanexpress.com OR aexp.com OR welcome.aexp.com OR citi.com OR bankofamerica.com OR ealerts.bankofamerica.com OR wellsfargo.com OR usbank.com OR synchronybank.com OR barclaysus.com OR ally.com OR navyfederal.org OR schwab.com OR tdbank.com OR pnc.com OR bilt.com OR applecard.apple';
+const QUERY = 'newer_than:2d -label:planner-logged -category:promotions -category:social ' +
+  '(from:(' + BANK_SENDERS + ') OR subject:("transaction was charged" OR "purchase was charged" OR "you made a purchase" OR "card was used" OR "transaction alert" OR "purchase alert" OR "large purchase"))';
 
 function logPurchases() {
   const key = PropertiesService.getScriptProperties().getProperty('PLANNER_KEY');
@@ -25,6 +26,15 @@ function logPurchases() {
     }
     thread.addLabel(label);
   }
+}
+
+// One-time clean up: the first version labeled store promo emails by mistake.
+function resetLabels() {
+  const old = GmailApp.getUserLabelByName('planner-logged');
+  if (!old) return;
+  let threads;
+  while ((threads = old.getThreads(0, 100)).length) old.removeFromThreads(threads);
+  old.deleteLabel();
 }
 
 // Run this once: it sets up the 15 minute timer and logs anything from the last 2 days.

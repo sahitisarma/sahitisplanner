@@ -10,7 +10,7 @@ import * as Q from './queue.js';
 import * as E from './events.js';
 import { key, addDays, startOfMonth, startOfWeek, todayKey } from './dates.js';
 import { toast } from './ui.js';
-import { cleanMerchant, guessCategory } from './views/money.js';
+import { cleanMerchant, guessCategory, findTwin, trackSub, budgetWarn, spentThisMonth } from './views/money.js';
 
 const DRIVE_FILE = 'planner-data.json';
 const CAL = 'https://www.googleapis.com/calendar/v3';
@@ -426,9 +426,17 @@ function placeFor(listName) {
 }
 function addPurchase(id, data) {
   const money = model.sections({ includeHidden: true }).find((x) => x.type === 'money');
-  if (!money) return;
+  if (!money) return false;
   const title = cleanMerchant(data.merchant);
-  store.put('notes', { id, section: money.id, kind: 'buy', auto: true, title, amount: Number(data.amount), category: guessCategory(title), date: data.date || todayKey(), card: data.card || '', source: data.source || 'alert', createdAt: data.at || Date.now() });
+  const rec = { id, section: money.id, kind: 'buy', auto: true, title, amount: Number(data.amount), category: guessCategory(title), date: data.date || todayKey(), card: data.card || '', source: data.source || 'alert', createdAt: data.at || Date.now() };
+  const buys = store.all('notes').filter((n) => n.section === money.id && n.kind === 'buy');
+  const twin = findTwin(buys, rec);
+  if (twin) { if (/^purchase$/i.test(twin.title || '') && title !== 'Purchase') store.put('notes', { id: twin.id, title, category: rec.category }); return false; }
+  const before = spentThisMonth(money);
+  store.put('notes', rec);
+  if (rec.date.startsWith(todayKey().slice(0, 7))) budgetWarn(money, before, spentThisMonth(money));
+  if (rec.category === 'Subscriptions') trackSub(money, rec);
+  return true;
 }
 
 async function alexaInbox() {
@@ -440,7 +448,7 @@ async function alexaInbox() {
       const data = await G.api(`${DRIVE}/files/${f.id}`, { query: { alt: 'media' } });
       if (f.name.startsWith('spend-') && data?.amount) {
         const id = `spend:${f.name.replace(/\.json$/, '')}`;
-        if (!store.getRaw('notes', id)) { addPurchase(id, data); spends++; }
+        if (!store.getRaw('notes', id) && addPurchase(id, data)) spends++;
       } else if (data?.text) {
         const place = placeFor(data.list);
         const id = `alexa:${f.name.replace(/\.json$/, '')}`; // same id on every device, so it's never added twice
@@ -451,7 +459,7 @@ async function alexaInbox() {
   }
   const said = files.filter((f) => f.name.startsWith('inbox-')).length;
   if (said) toast(`${said === 1 ? 'Added 1 thing' : `Added ${said} things`} from Alexa`);
-  if (spends) toast(`Logged ${spends === 1 ? '1 purchase' : `${spends} purchases`} in Money`);
+  if (spends) toast(`Logged ${spends === 1 ? '1 purchase' : `${spends} purchases`} in Finances`);
 }
 
 async function driveSync() {

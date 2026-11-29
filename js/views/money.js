@@ -6,7 +6,7 @@ import { icon } from '../icons.js';
 import { bus } from '../bus.js';
 import * as G from '../google.js';
 
-export const CATEGORIES = ['Food', 'Groceries', 'Shopping', 'Beauty', 'Home', 'Transport', 'Fun', 'Health', 'Bills', 'Other'];
+export const CATEGORIES = ['Coffee/cafes', 'Restaurants', 'Shopping', 'Groceries', 'Subscriptions', 'Other'];
 const state = { tab: localStorage.getItem('sp-money-tab') || 'spending', month: D.startOfMonth(D.todayKey()) };
 const money = (n) => `$${(Math.round((Number(n) || 0) * 100) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 // "TRADER JOE S #540" -> "Trader Joe's"
@@ -17,20 +17,64 @@ export function cleanMerchant(m) {
   t = t.replace(/\b(Joe|Macy|Kohl|Dillard|Wendy|Denny|Trader Joe) S\b/g, "$1's").replace(/\bUsa\b/g, '').trim();
   return t || 'Purchase';
 }
+const SUB_WORDS = /netflix|spotify|hulu|disney\s?\+|disney plus|hbo|\bmax\b|apple\.com\/bill|apple music|apple tv|icloud|youtube (?:premium|tv)|amazon prime|prime video|audible|kindle unlimited|peacock|paramount|crunchyroll|adobe|canva|figma|notion|chatgpt|openai|claude|anthropic|duolingo|headspace|calm\b|noom|classpass|equinox|planet fitness|peloton|patreon|substack|nyt|new york times|wsj|linkedin premium|dropbox|google one|google storage|microsoft 365|xbox game pass|playstation plus|nintendo online|rent the runway|ipsy|birchbox|fabfitfun|hellofresh|blue apron|factor\b|verizon|at&t|t-mobile|mint mobile/i;
 const CAT_WORDS = [
-  ['Groceries', /trader joe|whole foods|wegmans|safeway|kroger|aldi|costco|fairway|key food|h ?mart|instacart|publix|stop ?& ?shop|shoprite|food bazaar|grocery|market/i],
-  ['Food', /starbucks|dunkin|coffee|cafe|caf\u00e9|doordash|uber ?eats|grubhub|seamless|chipotle|sweetgreen|pizza|restaurant|bar\b|grill|kitchen|bagel|sushi|taco|ramen|boba|tea\b|bakery|mcdonald|shake shack|dig\b|cava|pret/i],
-  ['Transport', /uber(?! ?eats)|lyft|mta|omny|metro|nj ?transit|amtrak|shell|exxon|chevron|bp\b|citgo|parking|toll|e-?zpass|airline|delta|united|jetblue|american air/i],
-  ['Beauty', /sephora|ulta|glossier|bluemercury|nail|salon|spa\b|beauty|lush|mac cosmetics/i],
-  ['Health', /cvs|walgreens|duane reade|rite aid|pharmacy|doctor|dental|clinic|hospital|one medical|zocdoc/i],
-  ['Bills', /netflix|spotify|hulu|disney|hbo|max\b|apple\.com|icloud|youtube|verizon|at&t|t-mobile|con ?ed|electric|internet|insurance|rent/i],
-  ['Fun', /amc|regal|ticketmaster|eventbrite|steam|playstation|xbox|nintendo|museum|movie|concert|bowling/i],
-  ['Home', /ikea|home depot|lowe|bed bath|wayfair|crate|west elm|homegoods|container store/i],
-  ['Shopping', /amazon|target|walmart|zara|h&m|uniqlo|nike|aritzia|macy|nordstrom|old navy|gap\b|shein|etsy|best buy|apple store|tj ?maxx|marshalls|urban outfitters|anthropologie/i],
+  ['Subscriptions', SUB_WORDS],
+  ['Coffee/cafes', /starbucks|dunkin|coffee|cafe|café|espresso|blue bottle|la colombe|joe & the juice|bluestone lane|ralph'?s coffee|matcha|boba|bubble tea|tea house|chai|pret\b|bakery|patisserie|bagel|donut|doughnut|tim hortons|gregorys|birch coffee|think coffee|devocion/i],
+  ['Groceries', /trader joe|whole foods|wegmans|safeway|kroger|aldi|costco|fairway|key food|h ?mart|instacart|publix|stop ?& ?shop|shoprite|food bazaar|grocery|supermarket|market\b|patel brothers|morton williams|gristedes|food emporium|fresh direct|freshdirect|amazon fresh|sprouts|bj'?s wholesale|sam'?s club/i],
+  ['Restaurants', /doordash|uber ?eats|grubhub|seamless|caviar|chipotle|sweetgreen|pizza|restaurant|\bbar\b|grill|kitchen|sushi|taco|ramen|mcdonald|shake shack|\bdig\b|cava|panera|chick-?fil-?a|wendy|burger|five guys|popeyes|kfc|subway|domino|diner|bistro|trattoria|cantina|eatery|thai|indian|halal|noodle|dumpling|bbq|steakhouse|wingstop|sbarro|panda express|naya|just salad|tst\*|toast/i],
+  ['Shopping', /amazon|target|walmart|zara|h&m|uniqlo|nike|aritzia|macy|nordstrom|old navy|\bgap\b|shein|etsy|best buy|apple store|tj ?maxx|marshalls|urban outfitters|anthropologie|sephora|ulta|glossier|bluemercury|lush|mac cosmetics|ikea|home depot|lowe|wayfair|crate|west elm|homegoods|container store|cvs|walgreens|duane reade|rite aid|kendra scott|madewell|coach|aerie|american eagle|lululemon|abercrombie|free people|michaels|joann|ebay|calpak|ugg|mango|cos\b|everlane|skims|revolve|bloomingdale|saks|marshall|burlington|ross\b|kohl|dillard|jcpenney|five below|dollar tree|daiso|muji|barnes|staples/i],
 ];
 export function guessCategory(name) {
   for (const [c, re] of CAT_WORDS) if (re.test(name || '')) return c;
   return 'Other';
+}
+// older entries used a longer list of categories
+const OLD_CATS = { Food: null, Beauty: 'Shopping', Home: 'Shopping', Transport: 'Other', Fun: 'Other', Health: 'Other', Bills: null };
+export function catOf(b) {
+  const c = b.category || 'Other';
+  if (CATEGORIES.includes(c)) return c;
+  if (c in OLD_CATS) {
+    if (OLD_CATS[c]) return OLD_CATS[c];
+    const g = guessCategory(b.title);
+    return g !== 'Other' ? g : c === 'Food' ? 'Restaurants' : 'Other';
+  }
+  return 'Other';
+}
+const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const sameName = (a, b) => { const x = norm(a), y = norm(b); return !x || !y || x === 'purchase' || y === 'purchase' || x.slice(0, 6) === y.slice(0, 6) || x.includes(y) || y.includes(x); };
+// Is this purchase already logged? Same day and amount, and the same store (or it came in another way, like a text and an email for one purchase)
+export function findTwin(list, p) {
+  return list.find((b) => b.id !== p.id && b.date === p.date && Math.abs((Number(b.amount) || 0) - (Number(p.amount) || 0)) < 0.01
+    && (sameName(b.title, p.title) || (b.source || 'manual') !== (p.source || 'manual')));
+}
+// The first email script picked up store promo emails by mistake: those entries came in before this time.
+const BAD_EMAIL_BEFORE = 1795994223134;
+// One-time and ongoing tidy up: drop promo-email junk, merge doubles, move old categories, list subscriptions.
+export function tidyMoney(sec) {
+  if (!sec) return;
+  const buys = store.all('notes').filter((n) => n.section === sec.id && n.kind === 'buy');
+  const keep = [];
+  for (const b of buys.sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0))) {
+    if (b.source === 'email' && b.auto && (b.createdAt || 0) < BAD_EMAIL_BEFORE) { store.remove('notes', b.id); continue; }
+    const twin = findTwin(keep, b);
+    if (twin) {
+      if (norm(twin.title) === 'purchase' && norm(b.title) !== 'purchase') store.put('notes', { id: twin.id, title: b.title, category: catOf(b) });
+      store.remove('notes', b.id);
+      continue;
+    }
+    if (!CATEGORIES.includes(b.category)) store.put('notes', { id: b.id, category: catOf(b) });
+    keep.push(b);
+  }
+  for (const b of keep) if (catOf(b) === 'Subscriptions') trackSub(sec, b);
+}
+// A subscription charge shows up: make sure it's on the subscriptions list
+export function trackSub(sec, b) {
+  const subsList = store.all('notes').filter((n) => n.section === sec.id && n.kind === 'sub');
+  const s = subsList.find((x) => sameName(x.title, b.title) && norm(x.title) !== 'purchase');
+  const next = b.date ? D.addMonths(b.date, 1) : null;
+  if (!s) { store.put('notes', { id: `sub:${norm(b.title).slice(0, 24)}`, section: sec.id, kind: 'sub', auto: true, createdAt: Date.now(), title: b.title, price: Number(b.amount) || 0, cycle: 'monthly', renews: next, lastCharged: b.date }); return; }
+  if (b.date && (!s.lastCharged || b.date > s.lastCharged)) store.put('notes', { id: s.id, lastCharged: b.date, renews: s.cycle === 'monthly' ? next : s.renews, price: s.auto ? Number(b.amount) || s.price : s.price, cancelled: false });
 }
 
 const of = (sid, kind) => store.all('notes').filter((n) => n.section === sid && n.kind === kind);
@@ -44,7 +88,51 @@ function nextRenewal(s, today = D.todayKey()) {
   return d;
 }
 
+// ---------- monthly budget ----------
+const monthSpent = (sid, m) => of(sid, 'buy').filter((b) => (b.date || '').startsWith(m)).reduce((t, b) => t + (Number(b.amount) || 0), 0);
+const budgetOf = (sec) => Number(store.get('sections', sec.id)?.budget) || 0;
+function daysLeftIn(monthKey) {
+  const today = D.todayKey();
+  if (!today.startsWith(monthKey)) return 0;
+  const last = D.addDays(D.addMonths(D.startOfMonth(today), 1), -1);
+  return Number(last.slice(8, 10)) - Number(today.slice(8, 10)) + 1;
+}
+function budgetCard(sec, m, { compact = false } = {}) {
+  const budget = budgetOf(sec);
+  if (!budget) return h('div', { class: 'budget-card empty' },
+    h('div', { class: 'budget-top' }, h('span', { class: 'budget-label' }, 'Monthly budget'), h('button', { class: 'btn sm', onclick: () => editBudget(sec) }, 'Set a budget')),
+    compact ? null : h('p', { class: 'subs-empty' }, 'Pick how much you want to spend each month. You will see what is left and get a heads up before you go over.'));
+  const spent = monthSpent(sec.id, m);
+  const left = budget - spent;
+  const pct = spent / budget;
+  const days = daysLeftIn(m);
+  const state = pct >= 1 ? 'over' : pct >= 0.8 ? 'close' : 'ok';
+  const line = pct >= 1 ? `Over by ${money(-left)}` : `${money(left)} left of ${money(budget)}`;
+  const daily = days && left > 0 ? `About ${money(left / days)} a day for ${days} more day${days === 1 ? '' : 's'}` : pct >= 1 ? 'Try to pause extra spending until next month' : '';
+  return h('div', { class: `budget-card ${state}` },
+    h('div', { class: 'budget-top' }, h('span', { class: 'budget-label' }, 'Monthly budget'), h('button', { class: 'link-btn', onclick: () => editBudget(sec) }, 'Edit')),
+    h('div', { class: 'budget-line' }, line),
+    h('div', { class: 'budget-bar' }, h('span', { style: { width: `${Math.min(100, Math.round(pct * 100))}%` } })),
+    h('div', { class: 'budget-sub' }, `${money(spent)} spent${daily ? `  ·  ${daily}` : ''}`));
+}
+function editBudget(sec) {
+  let v = String(budgetOf(sec) || '');
+  sheet('Monthly budget', h('div', { class: 'form' },
+    h('label', {}, 'How much for the month', h('input', { value: v, inputmode: 'decimal', placeholder: 'e.g. 1500', oninput: (e) => { v = e.target.value.replace(/[^\d.]/g, ''); } }))), {
+    actions: [{ label: 'Cancel' }, { label: 'Save', kind: 'primary', run: () => { store.put('sections', { id: sec.id, budget: Number(v) || 0 }); bus.rerender(); } }],
+  });
+}
+// After a purchase is logged: heads up at 80% and when you go over.
+export function budgetWarn(sec, before, after) {
+  const budget = budgetOf(sec);
+  if (!budget) return;
+  if (before < budget && after >= budget) toast(`Over your monthly budget by ${money(after - budget)}`);
+  else if (before < budget * 0.8 && after >= budget * 0.8) toast(`Heads up: ${money(budget - after)} left in your budget this month`);
+}
+export const spentThisMonth = (sec) => monthSpent(sec.id, D.todayKey().slice(0, 7));
+
 export function renderMoney(host, sec, { compact = false } = {}) {
+  tidyMoney(sec);
   if (compact) { host.append(summary(sec)); return; }
   const tabs = h('div', { class: 'seg' });
   const body = h('div', {});
@@ -67,7 +155,7 @@ function spending(sec) {
   const buys = of(sec.id, 'buy').filter((b) => (b.date || '').startsWith(m)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
   const total = buys.reduce((t, b) => t + (Number(b.amount) || 0), 0);
   const subsMonthly = of(sec.id, 'sub').filter((s) => !s.cancelled).reduce((t, s) => t + monthlyCost(s), 0);
-  const byCat = CATEGORIES.map((c) => [c, buys.filter((b) => (b.category || 'Other') === c).reduce((t, b) => t + (Number(b.amount) || 0), 0)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const byCat = CATEGORIES.map((c) => [c, buys.filter((b) => catOf(b) === c).reduce((t, b) => t + (Number(b.amount) || 0), 0)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
   const max = Math.max(1, ...byCat.map(([, v]) => v));
   return h('div', { class: 'money-grid' },
     h('div', { class: 'money-side' },
@@ -76,13 +164,27 @@ function spending(sec) {
         h('h3', {}, D.fmtMonth(state.month)),
         h('button', { class: 'icon-btn', 'aria-label': 'Next month', onclick: () => { state.month = D.addMonths(state.month, 1); bus.rerender(); } }, icon('right'))),
       h('div', { class: 'big-total' }, money(total)),
-      h('div', { class: 'total-l' }, `spent this month, plus ${money(subsMonthly)} in subscriptions`),
+      h('div', { class: 'total-l' }, 'spent this month'),
+      budgetCard(sec, m),
       h('div', { class: 'cat-bars' }, byCat.map(([c, v]) => h('div', { class: 'cat-row' },
-        h('span', { class: 'cat-name' }, c), h('span', { class: 'cat-bar' }, h('span', { style: { width: `${Math.round(v / max * 100)}%` } })), h('span', { class: 'cat-amt' }, money(v)))))),
+        h('span', { class: 'cat-name' }, c), h('span', { class: 'cat-bar' }, h('span', { style: { width: `${Math.round(v / max * 100)}%` } })), h('span', { class: 'cat-amt' }, money(v))))),
+      subsBlock(sec, subsMonthly)),
     h('div', { class: 'money-list' }, buys.length ? buys.map((b) => h('button', { class: 'money-row', onclick: () => editBuy(sec, b) },
       h('span', { class: 'mr-date' }, b.date ? D.fmtShort(b.date) : ''),
-      h('span', { class: 'mr-what' }, b.title || 'Purchase', h('span', { class: 'mr-cat' }, [b.category || 'Other', b.card || null, b.source === 'email' ? 'from email' : b.source === 'text' ? 'from a text' : b.source === 'statement' ? 'from statement' : null].filter(Boolean).join('  ·  '))),
+      h('span', { class: 'mr-what' }, b.title || 'Purchase', h('span', { class: 'mr-cat' }, [catOf(b), b.card || null, b.source === 'email' ? 'from email' : b.source === 'text' ? 'from a text' : b.source === 'statement' ? 'from statement' : null].filter(Boolean).join('  ·  '))),
       h('span', { class: 'mr-amt' }, money(b.amount)))) : h('p', { class: 'collage-empty' }, 'Nothing logged this month.')));
+}
+
+function subsBlock(sec, mo) {
+  const list = of(sec.id, 'sub').filter((s) => !s.cancelled).sort((a, b) => (nextRenewal(a) || '9').localeCompare(nextRenewal(b) || '9'));
+  const soon = D.addDays(D.todayKey(), 7);
+  return h('div', { class: 'subs-block' },
+    h('div', { class: 'subs-block-head' }, h('h4', {}, 'Subscriptions'), h('span', {}, `${money(mo)} a month`)),
+    list.length ? list.map((s) => { const nx = nextRenewal(s); return h('button', { class: 'subs-line', onclick: () => editSub(sec, s) },
+      h('span', { class: 'sl-name' }, s.title || 'Subscription'),
+      h('span', { class: `sl-when ${nx && nx <= soon ? 'soon' : ''}` }, nx ? `renews ${D.fmtShort(nx)}` : ''),
+      h('span', { class: 'sl-amt' }, money(s.price))); })
+      : h('p', { class: 'subs-empty' }, 'Subscription charges show up here on their own. You can also add them by hand.'));
 }
 
 function subs(sec) {
@@ -103,7 +205,7 @@ function subs(sec) {
 }
 
 function editBuy(sec, b = null) {
-  const f = { title: '', amount: '', category: 'Shopping', date: D.todayKey(), note: '', ...(b || {}) };
+  const f = { title: '', amount: '', category: 'Shopping', ...(b ? { category: catOf(b) } : {}), date: D.todayKey(), note: '', ...(b || {}) };
   const body = h('div', { class: 'form' },
     h('label', {}, 'What', h('input', { value: f.title, placeholder: 'e.g. Sephora haul', oninput: (e) => { f.title = e.target.value; } })),
     h('label', {}, 'Amount', h('input', { value: f.amount, inputmode: 'decimal', placeholder: '0.00', oninput: (e) => { f.amount = e.target.value.replace(/[^\d.]/g, ''); } })),
@@ -114,7 +216,11 @@ function editBuy(sec, b = null) {
     b ? { label: 'Delete', run: async () => { if (!(await confirmSheet('Delete this purchase?', '', 'Delete'))) return false; store.remove('notes', b.id); bus.rerender(); } } : { label: 'Cancel' },
     { label: 'Save', kind: 'primary', run: () => {
       if (!f.title.trim() || !Number(f.amount)) { toast('Add what it was and how much'); return false; }
-      store.put('notes', { id: b?.id || store.uid(), section: sec.id, kind: 'buy', createdAt: b?.createdAt || Date.now(), title: f.title.trim(), amount: Number(f.amount), category: f.category, date: f.date, note: f.note });
+      const rec = { id: b?.id || store.uid(), section: sec.id, kind: 'buy', createdAt: b?.createdAt || Date.now(), title: f.title.trim(), amount: Number(f.amount), category: f.category, date: f.date, note: f.note };
+      const before = spentThisMonth(sec);
+      store.put('notes', rec);
+      if (!b && rec.date.startsWith(D.todayKey().slice(0, 7))) budgetWarn(sec, before, spentThisMonth(sec));
+      if (f.category === 'Subscriptions') trackSub(sec, rec);
     } }] });
 }
 
@@ -136,11 +242,19 @@ function editSub(sec, s = null) {
 
 function summary(sec) {
   const m = D.todayKey().slice(0, 7);
-  const spent = of(sec.id, 'buy').filter((b) => (b.date || '').startsWith(m)).reduce((t, b) => t + (Number(b.amount) || 0), 0);
-  const mo = of(sec.id, 'sub').filter((s) => !s.cancelled).reduce((t, s) => t + monthlyCost(s), 0);
-  return h('div', { class: 'job-summary' },
-    h('div', { class: 'job-stat' }, h('div', { class: 'job-stat-n' }, money(spent)), h('div', { class: 'job-stat-l' }, 'Spent this month')),
-    h('div', { class: 'job-stat' }, h('div', { class: 'job-stat-n' }, money(mo)), h('div', { class: 'job-stat-l' }, 'Subscriptions a month')));
+  const spent = monthSpent(sec.id, m);
+  const active = of(sec.id, 'sub').filter((x) => !x.cancelled);
+  const mo = active.reduce((t, x) => t + monthlyCost(x), 0);
+  const soon = D.addDays(D.todayKey(), 7);
+  const renewing = active.map((x) => [x, nextRenewal(x)]).filter(([, d]) => d && d <= soon).sort((a, b) => a[1].localeCompare(b[1]));
+  const recent = of(sec.id, 'buy').sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 3);
+  return h('div', { class: 'money-dash' },
+    budgetCard(sec, m, { compact: true }),
+    h('div', { class: 'job-summary' },
+      h('div', { class: 'job-stat' }, h('div', { class: 'job-stat-n' }, money(spent)), h('div', { class: 'job-stat-l' }, 'Spent this month')),
+      h('div', { class: 'job-stat' }, h('div', { class: 'job-stat-n' }, money(mo)), h('div', { class: 'job-stat-l' }, 'Subscriptions a month'))),
+    renewing.length ? h('div', { class: 'dash-renew' }, renewing.map(([x, d]) => h('div', { class: 'subs-line static' }, h('span', { class: 'sl-name' }, x.title), h('span', { class: 'sl-when soon' }, `renews ${D.fmtShort(d)}`), h('span', { class: 'sl-amt' }, money(x.price))))) : null,
+    recent.length ? h('div', { class: 'dash-recent' }, recent.map((r) => h('div', { class: 'subs-line static' }, h('span', { class: 'sl-name' }, r.title || 'Purchase'), h('span', { class: 'sl-when' }, r.date ? D.fmtShort(r.date) : ''), h('span', { class: 'sl-amt' }, money(r.amount))))) : null);
 }
 
 // ---------- statement import (CSV from your bank or Apple Card) ----------

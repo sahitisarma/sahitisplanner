@@ -220,20 +220,31 @@ async function writeInbox(accessToken, prefix, data) {
 // ---------- purchases from alerts ----------
 const NOT_A_PURCHASE = /(payment (?:received|posted|thank)|thank you for your payment|autopay|deposit|direct dep|refund|credit (?:posted|issued)|statement (?:is )?(?:ready|available)|balance|transfer(?:red)? (?:to|from) (?:savings|checking)|declined|verification code|one-time code)/i;
 
+const BANKS = /\b(discover|capital ?one|chase|american express|amex|citi(?:bank)?|bank of america|wells fargo|u\.?s\.? bank|apple card|synchrony|barclays|ally|navy federal|schwab|td bank|pnc|marcus|bilt|venture ?x|quicksilver|savor|sapphire|freedom)\b/i;
+const ALERT = /(ending in|card ending|account ending|ending \d{4}|\bx{2,}\d{4}|\*\d{4}|transaction|was (?:charged|used|made)|purchase (?:of|at|was|in the amount)|you (?:made|spent)|charged|authorization|spent \$)/i;
+const PROMO = /(\d+\s?% off|sale\b|shop now|free shipping|coupon|promo code|deals?\b|gift with|limited[- ]time|ends (?:soon|tonight|tomorrow)|new arrivals|sitewide|black friday|cyber monday)/i;
+const cardName = (s) => { const m = s.match(BANKS); return m ? m[1].replace(/\b\w/g, (c) => c.toUpperCase()).replace(/^Amex$/i, 'Amex') : ''; };
+
 function parseSpend(raw) {
   const s = String(raw || '').replace(/\s+/g, ' ').trim();
+  const top = s.slice(0, 600);
   if (!s || NOT_A_PURCHASE.test(s.slice(0, 300))) return null; // only the top: email footers mention payments and balances
+  if (!ALERT.test(top) || PROMO.test(s.slice(0, 200))) return null; // store promos are not purchases
   const m = s.match(/\$\s?([\d,]+(?:\.\d{2})?)/);
   if (!m) return null;
   const amount = Number(m[1].replace(/,/g, ''));
   if (!amount || amount > 50000) return null;
   const stop = '(?=\\s+(?:on|using|with your|was|has|for|in the amount|exceeds|at \\d)\\b|[.,;!]|\\s+-\\s|$)';
   const after = s.slice(m.index + m[0].length);
+  const before = s.slice(Math.max(0, m.index - 160), m.index);
   let mm = after.match(new RegExp(`^\\s*(?:USD\\s*)?(?:was\\s+)?(?:made\\s+|charged\\s+|spent\\s+|purchase\\s+)?(?:at|with|to)\\s+(.{2,48}?)${stop}`, 'i'))
+        // Discover/Capital One: "on Nov. 29, 2026, at ShopRite Supermarkets, a pending authorization or purchase in the amount of $9.27"
+        || before.match(/\bat ([^,;.]{2,48}), (?:a |an )?(?:pending authorization|purchase|transaction|charge)/i)
         || s.match(new RegExp(`(?:purchase|transaction|charge|payment) (?:at|with|to) (.{2,48}?)${stop}`, 'i'))
         || s.match(new RegExp(`\\b(?:at|with) ([A-Z0-9][^.,;]{1,46}?)${stop}`));
-  const merchant = mm ? mm[1].replace(/\*+/g, ' ').replace(/\s{2,}/g, ' ').trim() : '';
-  return { amount, merchant };
+  let merchant = mm ? mm[1].replace(/\*+/g, ' ').replace(/\s{2,}/g, ' ').trim() : '';
+  if (/^(?:your|the|a|an|this|least|any|our)\b/i.test(merchant) || BANKS.test(merchant)) merchant = '';
+  return { amount, merchant, card: cardName(top) };
 }
 
 async function aiSpend(env, raw) {
@@ -259,7 +270,8 @@ async function spend(req, env) {
   if (!want || key !== want) return out({ error: 'wrong_key' }, 403);
   const raw = body.text || '';
   let found = body.amount ? { amount: Number(String(body.amount).replace(/[^\d.]/g, '')), merchant: String(body.merchant || '').trim() } : parseSpend(raw);
-  if ((!found || !found.merchant) && raw && !NOT_A_PURCHASE.test(String(raw).slice(0, 300))) found = (await aiSpend(env, raw)) || found;
+  const looksLikeAlert = raw && ALERT.test(String(raw).replace(/\s+/g, ' ').slice(0, 600)) && !PROMO.test(String(raw).slice(0, 200)) && !NOT_A_PURCHASE.test(String(raw).slice(0, 300));
+  if ((!found || !found.merchant) && looksLikeAlert) { const ai = await aiSpend(env, raw); if (ai) found = { ...ai, card: found?.card || cardName(String(raw).slice(0, 600)) }; }
   if (!found || !found.amount) return out({ ok: true, skipped: 'not_a_purchase' });
   const when = body.date ? new Date(body.date) : new Date();
   const date = etDate(isNaN(when) ? new Date() : when);
@@ -271,7 +283,7 @@ async function spend(req, env) {
   if (!owner) return out({ error: 'planner_not_connected' }, 409);
   const tok = await googleToken(env, { refresh_token: owner.rt, grant_type: 'refresh_token' });
   if (!tok.access_token) return out({ error: 'google' }, 502);
-  const ok = await writeInbox(tok.access_token, 'spend', { merchant, amount: found.amount, date, card: String(body.card || '').slice(0, 40), source: String(body.source || '').slice(0, 20), at: Date.now() });
+  const ok = await writeInbox(tok.access_token, 'spend', { merchant, amount: found.amount, date, card: String(body.card || found.card || '').slice(0, 40), source: String(body.source || '').slice(0, 20), at: Date.now() });
   if (!ok) return out({ error: 'drive' }, 502);
   await env.SP_KV.put(dkey, '1', { expirationTtl: 3 * 86400 });
   return out({ ok: true, merchant, amount: found.amount, date });

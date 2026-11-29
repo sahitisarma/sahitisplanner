@@ -61,7 +61,7 @@ export const SECTION_TYPES = {
   board: { label: 'Post-its', icon: '▢' },
   content: { label: 'Content', icon: '✦' },
   jobs: { label: 'Job Search', icon: '◇' },
-  money: { label: 'Money', icon: '$' },
+  money: { label: 'Finances', icon: '$' },
 };
 
 const DEFAULT_SECTIONS = [
@@ -77,7 +77,8 @@ const NEW_SECTIONS = [
   { id: 'postits', type: 'board', name: 'Post-its', color: '#D8B4A0' },
   { id: 'content', type: 'content', name: 'Content', color: '#C9536B' },
   { id: 'jobs', type: 'jobs', name: 'Job Search', color: '#5B6C8F' },
-  { id: 'money', type: 'money', name: 'Money', color: '#8C6A5D' },
+  { id: 'money', type: 'money', name: 'Finances', color: '#8C6A5D' },
+  { id: 'chores', type: 'list', name: 'Chores', color: '#9C4A5E' },
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -106,8 +107,8 @@ export const DEFAULT_SETTINGS = {
 
 export const DEFAULT_LAYOUT = {
   // Everything view: two pages like an open planner.
-  left: ['calendar'],
-  right: ['todos', 'errands', 'tobuy', 'notes'],
+  left: ['calendar', 'money'],
+  right: ['todos', 'chores', 'errands', 'tobuy'],
   split: 0.48, // left page width share (landscape)
   sizes: {}, // panelId -> flex-grow weight
   collapsed: {}, // panelId -> true
@@ -171,6 +172,33 @@ export function seed() {
     let order = have.reduce((m, x) => Math.max(m, x.order ?? 0), 0) + 1;
     for (const s of NEW_SECTIONS) if (!have.some((x) => x.id === s.id)) store.put('sections', { ...s, order: order++, hidden: false }, { silent: true });
     store.setMeta('local:migr-sections-nov', true, { silent: true });
+  }
+  // Money is now called Finances
+  if (!store.meta('local:migr-finances')) {
+    for (const sec of store.all('sections')) if (sec.type === 'money' && sec.name === 'Money') store.put('sections', { id: sec.id, name: 'Finances' });
+    store.setMeta('local:migr-finances', true, { silent: true });
+  }
+  // Dashboard shows what matters most: chores and finances up top
+  if (!store.meta('local:migr-dash-dec')) {
+    const all = store.all('sections', true);
+    let chores = all.find((x) => !x.deleted && /chore/i.test(x.name || ''));
+    if (!chores) {
+      const order = all.reduce((m, x) => Math.max(m, x.order ?? 0), 0) + 1;
+      chores = store.put('sections', { id: 'chores', type: 'list', name: 'Chores', color: '#9C4A5E', order, hidden: false });
+    } else if (chores.hidden) store.put('sections', { id: chores.id, hidden: false });
+    const L = layout();
+    const left = L.left.filter((x) => x !== chores.id && x !== 'money');
+    const right = L.right.filter((x) => x !== chores.id && x !== 'money');
+    left.splice(Math.min(1, left.length), 0, 'money');
+    const at = right.indexOf('todos');
+    right.splice(at >= 0 ? at + 1 : 0, 0, chores.id);
+    saveLayout({ left, right });
+    // tabs follow the dashboard order
+    const dash = [...left, ...right];
+    const secs = store.all('sections').sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    [...dash.map((d) => secs.find((x) => x.id === d)).filter(Boolean), ...secs.filter((x) => !dash.includes(x.id))]
+      .forEach((x, k) => { if (x.order !== k) store.put('sections', { id: x.id, order: k }); });
+    store.setMeta('local:migr-dash-dec', true, { silent: true });
   }
   if (!store.all('stores', true).length) {
     ['Target', 'Trader Joe’s', 'Pharmacy'].forEach((name, i) =>

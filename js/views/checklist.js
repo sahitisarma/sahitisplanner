@@ -41,7 +41,7 @@ function toggle(inkId, r, el) {
 }
 
 // A full checklist page (zoomable). opts: height (css), minRows, compact
-export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'Checklist page' } = {}) {
+export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'Checklist page', endless = minRows >= 30 } = {}) {
   const rec = store.get('ink', inkId);
   const host = h('div', { class: 'cl-host paper-checklist' });
   const viewport = h('div', { style: { '--vh': height } }, host);
@@ -103,6 +103,18 @@ export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'C
     });
     registerLive(inkId, surf, host);
     drawMarks(surf);
+    // Never-ending: more lines appear as you scroll toward the bottom.
+    if (endless) {
+      const more = h('div', { class: 'cl-more', 'aria-hidden': 'true' });
+      wrap.append(more);
+      const io = new IntersectionObserver((es) => {
+        if (!es.some((e) => e.isIntersecting)) return;
+        if (!wrap.isConnected) { io.disconnect(); return; }
+        surf.logicalH += ROW * 15; surf.resize(); drawMarks(surf);
+        io.unobserve(more); requestAnimationFrame(() => io.observe(more));
+      }, { rootMargin: '0px 0px 500px 0px' });
+      io.observe(more);
+    }
     const z = makeZoomable(viewport, host, { onZoom: (sc) => { chip.hidden = sc <= 1.01; chip.textContent = `${Math.round(sc * 100)}%  ·  Reset`; } });
     chip.onclick = () => z.set(1);
   });
