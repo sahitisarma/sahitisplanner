@@ -9,7 +9,7 @@ import * as D from '../dates.js';
 import { registerLive } from './inkpad.js';
 
 export const ROW = 70; // logical units per line (page is 1000 wide)
-const TOP = 12;
+export const TOP = 12;
 
 export function rowOfStroke(s) {
   let y0 = Infinity, y1 = -Infinity;

@@ -10,6 +10,8 @@ import { mountDock } from './dock.js';
 import { renderEverything } from './views/everything.js';
 import { renderSection } from './views/section.js';
 import { renderSettings } from './views/settings.js';
+import { renderReview } from './views/review.js';
+import { openSearch } from './views/search.js';
 import { renderNotes } from './views/notes.js';
 import { openCapture } from './views/capture.js';
 import { openEventEditor, openDaySheet, timeBlock } from './views/calendar.js';
@@ -148,6 +150,7 @@ function render({ resetScroll = false, force = false } = {}) {
   main.className = `route-${route.split('/')[0]}`;
   if (route === 'everything') renderEverything(main);
   else if (route === 'settings') renderSettings(main);
+  else if (route === 'review') renderReview(main);
   else if (route.startsWith('notes/')) {
     const id = route.split('/')[1];
     const n = store.get('notes', id);
@@ -205,14 +208,19 @@ function renderTopTabs() {
   const nav = $('#toptabs');
   if (!nav) return;
   const cur = route.split('/')[0] === 'notes' && route.includes('/') ? 'notes' : route;
-  const folded = localStorage.getItem('sp-side-folded') === '1';
+  const pref = localStorage.getItem('sp-side-folded');
+  // portrait gets the slim rail by default, so there's more room to write
+  const folded = pref == null ? matchMedia('(orientation: portrait)').matches : pref === '1';
   document.documentElement.classList.toggle('side-hidden', localStorage.getItem('sp-side-hidden') === '1');
   document.documentElement.classList.toggle('side-folded', folded);
   const item = (id, label, color) => h('button', { class: `side-item ${cur === id ? 'on' : ''}`, style: { '--c': color }, title: label, onclick: () => navigate(id) },
     h('span', { class: 'side-dot' }), h('span', { class: 'side-label' }, label));
   const groupOf = (s) => (['content', 'projects', 'notes', 'voice', 'board'].includes(s.type) ? 1 : ['money', 'jobs'].includes(s.type) ? 2 : 0);
   const secs = model.sections();
-  const kids = [item('everything', 'Dashboard', '#3A1C22')];
+  const kids = [
+    h('button', { class: 'side-item side-search', title: 'Search', onclick: () => openSearch() }, h('span', { class: 'side-dot ico' }, icon('search', 14)), h('span', { class: 'side-label' }, 'Search')),
+    item('everything', 'Dashboard', '#3A1C22'),
+    item('review', 'This week', '#B8868F')];
   ['Plan', 'Make', 'Life'].forEach((name, g) => {
     const list = secs.filter((s) => groupOf(s) === g);
     if (list.length) kids.push(h('div', { class: 'side-head' }, name), ...list.map((s) => item(s.id, s.name, s.color)));

@@ -22,6 +22,8 @@ const open = (n) => openCard(n, { content: true });
 
 export function renderContent(host, sec, { compact = false } = {}) {
   if (compact) { host.append(miniUpcoming(sec)); return; }
+  const jump = localStorage.getItem('sp-idea-open');
+  if (jump) { localStorage.removeItem('sp-idea-open'); const n = store.get('notes', jump); if (n) setTimeout(() => open(n), 50); }
   const setTab = (t) => { state.tab = t; try { localStorage.setItem('sp-content-tab', t); } catch {} draw(); };
   const tabs = h('div', { class: 'seg' });
   const btns = h('span', {});

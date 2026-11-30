@@ -434,7 +434,7 @@ function addPurchase(id, data) {
   if (twin) { if (/^purchase$/i.test(twin.title || '') && title !== 'Purchase') store.put('notes', { id: twin.id, title, category: rec.category }); return false; }
   const before = spentThisMonth(money);
   store.put('notes', rec);
-  if (rec.date.startsWith(todayKey().slice(0, 7))) budgetWarn(money, before, spentThisMonth(money));
+  if (rec.date.startsWith(todayKey().slice(0, 7))) budgetWarn(money, before, spentThisMonth(money), rec);
   if (rec.category === 'Subscriptions') trackSub(money, rec);
   return true;
 }

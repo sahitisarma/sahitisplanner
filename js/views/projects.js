@@ -24,6 +24,8 @@ export function progressOf(p) {
 
 export function renderProjects(host, sec, { compact = false } = {}) {
   if (compact) { host.append(miniList(sec)); return; }
+  const jump = localStorage.getItem('sp-proj-open');
+  if (jump) { localStorage.removeItem('sp-proj-open'); state.open = jump; }
   const p = state.open && store.get('notes', state.open);
   if (p && p.section === sec.id) { host.append(projectPage(sec, p)); return; }
   state.open = null;

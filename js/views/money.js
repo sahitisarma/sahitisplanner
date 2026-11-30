@@ -4,6 +4,7 @@ import * as store from '../store.js';
 import * as D from '../dates.js';
 import { icon } from '../icons.js';
 import { bus } from '../bus.js';
+import { syncCal } from '../calsync.js';
 import * as G from '../google.js';
 
 export const CATEGORIES = ['Coffee/cafes', 'Restaurants', 'Shopping', 'Groceries', 'Subscriptions', 'Other'];
@@ -115,15 +116,29 @@ function budgetCard(sec, m, { compact = false } = {}) {
     h('div', { class: 'budget-bar' }, h('span', { style: { width: `${Math.min(100, Math.round(pct * 100))}%` } })),
     h('div', { class: 'budget-sub' }, `${money(spent)} spent${daily ? `  ·  ${daily}` : ''}`));
 }
+const catBudgetsOf = (sec) => store.get('sections', sec.id)?.catBudgets || {};
 function editBudget(sec) {
   let v = String(budgetOf(sec) || '');
-  sheet('Monthly budget', h('div', { class: 'form' },
-    h('label', {}, 'How much for the month', h('input', { value: v, inputmode: 'decimal', placeholder: 'e.g. 1500', oninput: (e) => { v = e.target.value.replace(/[^\d.]/g, ''); } }))), {
-    actions: [{ label: 'Cancel' }, { label: 'Save', kind: 'primary', run: () => { store.put('sections', { id: sec.id, budget: Number(v) || 0 }); bus.rerender(); } }],
+  const cats = { ...catBudgetsOf(sec) };
+  sheet('Budget', h('div', { class: 'form' },
+    h('label', {}, 'Whole month', h('input', { value: v, inputmode: 'decimal', placeholder: 'e.g. 1500', oninput: (e) => { v = e.target.value.replace(/[^\d.]/g, ''); } })),
+    h('p', { class: 'job-hint' }, 'Optional: a limit for any category. Leave blank for no limit.'),
+    h('div', { class: 'cat-budget-grid' }, CATEGORIES.filter((c) => c !== 'Subscriptions').map((c) => h('label', {}, c,
+      h('input', { value: cats[c] ? String(cats[c]) : '', inputmode: 'decimal', placeholder: 'No limit', oninput: (e) => { const n = Number(e.target.value.replace(/[^\d.]/g, '')); if (n) cats[c] = n; else delete cats[c]; } }))))), {
+    actions: [{ label: 'Cancel' }, { label: 'Save', kind: 'primary', run: () => { store.put('sections', { id: sec.id, budget: Number(v) || 0, catBudgets: cats }); bus.rerender(); } }],
   });
 }
 // After a purchase is logged: heads up at 80% and when you go over.
-export function budgetWarn(sec, before, after) {
+export function budgetWarn(sec, before, after, rec) {
+  if (rec) {
+    const lim = catBudgetsOf(sec)[catOf(rec)];
+    if (lim) {
+      const m = (rec.date || '').slice(0, 7);
+      const spent = of(sec.id, 'buy').filter((b) => (b.date || '').startsWith(m) && catOf(b) === catOf(rec)).reduce((t, b) => t + (Number(b.amount) || 0), 0);
+      const prev = spent - (Number(rec.amount) || 0);
+      if (prev < lim && spent >= lim) { toast(`Over your ${catOf(rec)} budget by ${money(spent - lim)}`); return; }
+    }
+  }
   const budget = budgetOf(sec);
   if (!budget) return;
   if (before < budget && after >= budget) toast(`Over your monthly budget by ${money(after - budget)}`);
@@ -155,8 +170,9 @@ function spending(sec) {
   const buys = of(sec.id, 'buy').filter((b) => (b.date || '').startsWith(m)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
   const total = buys.reduce((t, b) => t + (Number(b.amount) || 0), 0);
   const subsMonthly = of(sec.id, 'sub').filter((s) => !s.cancelled).reduce((t, s) => t + monthlyCost(s), 0);
-  const byCat = CATEGORIES.map((c) => [c, buys.filter((b) => catOf(b) === c).reduce((t, b) => t + (Number(b.amount) || 0), 0)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
-  const max = Math.max(1, ...byCat.map(([, v]) => v));
+  const catB = catBudgetsOf(sec);
+  const byCat = CATEGORIES.map((c) => [c, buys.filter((b) => catOf(b) === c).reduce((t, b) => t + (Number(b.amount) || 0), 0)]).filter(([c, v]) => v > 0 || catB[c]).sort((a, b) => b[1] - a[1]);
+  const max = Math.max(1, ...byCat.map(([c, v]) => Math.max(v, catB[c] || 0)));
   return h('div', { class: 'money-grid' },
     h('div', { class: 'money-side' },
       h('div', { class: 'month-step' },
@@ -166,8 +182,14 @@ function spending(sec) {
       h('div', { class: 'big-total' }, money(total)),
       h('div', { class: 'total-l' }, 'spent this month'),
       budgetCard(sec, m),
-      h('div', { class: 'cat-bars' }, byCat.map(([c, v]) => h('div', { class: 'cat-row' },
-        h('span', { class: 'cat-name' }, c), h('span', { class: 'cat-bar' }, h('span', { style: { width: `${Math.round(v / max * 100)}%` } })), h('span', { class: 'cat-amt' }, money(v))))),
+      h('div', { class: 'cat-bars' }, byCat.map(([c, v]) => {
+        const lim = catB[c];
+        const over = lim && v > lim;
+        return h('div', { class: `cat-row ${over ? 'over' : ''}`, title: lim ? `${money(v)} of ${money(lim)}` : money(v) },
+          h('span', { class: 'cat-name' }, c),
+          h('span', { class: 'cat-bar' }, h('span', { style: { width: `${Math.round(v / max * 100)}%` } }), lim ? h('i', { class: 'cat-limit', style: { left: `${Math.round(lim / max * 100)}%` } }) : null),
+          h('span', { class: 'cat-amt' }, lim ? `${money(v)} / ${money(lim)}` : money(v)));
+      })),
       subsBlock(sec, subsMonthly)),
     h('div', { class: 'money-list' }, buys.length ? buys.map((b) => h('button', { class: 'money-row', onclick: () => editBuy(sec, b) },
       h('span', { class: 'mr-date' }, b.date ? D.fmtShort(b.date) : ''),
@@ -198,7 +220,7 @@ function subs(sec) {
     h('div', { class: 'money-list' }, list.length ? list.map((s) => {
       const nx = nextRenewal(s);
       return h('button', { class: `money-row ${s.cancelled ? 'off' : ''}`, onclick: () => editSub(sec, s) },
-        h('span', { class: `mr-date ${nx && nx <= soon && !s.cancelled ? 'soon' : ''}` }, s.cancelled ? 'Cancelled' : nx ? `Renews ${D.fmtShort(nx)}` : ''),
+        h('span', { class: `mr-date ${(nx && nx <= soon && !s.cancelled) || s.plan === 'cancel' ? 'soon' : ''}` }, s.cancelled ? 'Cancelled' : s.plan === 'cancel' && nx ? `Cancel by ${D.fmtShort(D.addDays(nx, -1))}` : nx ? `Renews ${D.fmtShort(nx)}` : ''),
         h('span', { class: 'mr-what' }, s.title || 'Subscription', h('span', { class: 'mr-cat' }, s.cycle || 'monthly')),
         h('span', { class: 'mr-amt' }, money(s.price)));
     }) : h('p', { class: 'collage-empty' }, 'Add Spotify, Netflix, iCloud and the rest to see what they cost you.')));
@@ -219,24 +241,33 @@ function editBuy(sec, b = null) {
       const rec = { id: b?.id || store.uid(), section: sec.id, kind: 'buy', createdAt: b?.createdAt || Date.now(), title: f.title.trim(), amount: Number(f.amount), category: f.category, date: f.date, note: f.note };
       const before = spentThisMonth(sec);
       store.put('notes', rec);
-      if (!b && rec.date.startsWith(D.todayKey().slice(0, 7))) budgetWarn(sec, before, spentThisMonth(sec));
+      if (!b && rec.date.startsWith(D.todayKey().slice(0, 7))) budgetWarn(sec, before, spentThisMonth(sec), rec);
       if (f.category === 'Subscriptions') trackSub(sec, rec);
     } }] });
 }
 
 function editSub(sec, s = null) {
-  const f = { title: '', price: '', cycle: 'monthly', renews: null, cancelled: false, ...(s || {}) };
+  const f = { title: '', price: '', cycle: 'monthly', renews: null, cancelled: false, plan: 'keep', ...(s || {}) };
+  if (f.cancelled) f.plan = 'cancelled';
+  const planRow = h('div', { class: 'stage-pick' });
+  const PLANS = [['keep', 'Keep it'], ['cancel', 'Cancel before it renews'], ['cancelled', 'Already cancelled']];
+  const drawPlan = () => fill(planRow, PLANS.map(([k, l]) => h('button', { class: f.plan === k ? 'on' : '', onclick: () => { f.plan = k; drawPlan(); } }, l)));
+  drawPlan();
   const body = h('div', { class: 'form' },
     h('label', {}, 'Name', h('input', { value: f.title, placeholder: 'e.g. Spotify', oninput: (e) => { f.title = e.target.value; } })),
     h('label', {}, 'Price', h('input', { value: f.price, inputmode: 'decimal', placeholder: '0.00', oninput: (e) => { f.price = e.target.value.replace(/[^\d.]/g, ''); } })),
     h('label', {}, 'Billed', h('select', { onchange: (e) => { f.cycle = e.target.value; } }, ['weekly', 'monthly', 'yearly'].map((c) => h('option', { value: c, selected: f.cycle === c }, c)))),
-    h('label', {}, 'Next renewal', dateButton(f.renews, (d) => { f.renews = d; }, { placeholder: 'Pick a day' })),
-    s ? h('label', { class: 'check-row' }, h('input', { type: 'checkbox', checked: !!f.cancelled, onchange: (e) => { f.cancelled = e.target.checked; } }), 'I cancelled this') : null);
+    h('label', {}, 'Next renewal (or when a free trial ends)', dateButton(f.renews, (d) => { f.renews = d; }, { placeholder: 'Pick a day' })),
+    h('div', { class: 'pick-field col' }, h('span', { class: 'pick-label' }, 'Plan'), planRow),
+    h('p', { class: 'job-hint' }, 'Pick "Cancel before it renews" and you will get a reminder on your calendar 3 days before.'));
   sheet(s ? (s.title || 'Subscription') : 'Add a subscription', body, { actions: [
-    s ? { label: 'Delete', run: async () => { if (!(await confirmSheet('Delete this subscription?', '', 'Delete'))) return false; store.remove('notes', s.id); bus.rerender(); } } : { label: 'Cancel' },
+    s ? { label: 'Delete', run: async () => { if (!(await confirmSheet('Delete this subscription?', '', 'Delete'))) return false; syncCal(s.id, 'cancel', null); store.remove('notes', s.id); bus.rerender(); } } : { label: 'Cancel' },
     { label: 'Save', kind: 'primary', run: () => {
       if (!f.title.trim() || !Number(f.price)) { toast('Add a name and price'); return false; }
-      store.put('notes', { id: s?.id || store.uid(), section: sec.id, kind: 'sub', createdAt: s?.createdAt || Date.now(), title: f.title.trim(), price: Number(f.price), cycle: f.cycle, renews: f.renews, cancelled: !!f.cancelled });
+      const rec = store.put('notes', { id: s?.id || store.uid(), section: sec.id, kind: 'sub', createdAt: s?.createdAt || Date.now(), title: f.title.trim(), price: Number(f.price), cycle: f.cycle, renews: f.renews, cancelled: f.plan === 'cancelled', plan: f.plan });
+      const nx = nextRenewal(rec);
+      syncCal(rec.id, 'cancel', f.plan === 'cancel' && nx ? { date: D.addDays(nx, -3) < D.todayKey() ? D.todayKey() : D.addDays(nx, -3), summary: `Cancel ${rec.title} before it renews` } : null);
+      bus.rerender();
     } }] });
 }
 

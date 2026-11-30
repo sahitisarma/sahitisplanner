@@ -39,17 +39,41 @@ export function toast(msg, { action, onAction, ms = 3200 } = {}) {
 }
 
 // ---------- sheet (modal) ----------
+// Pop-ups with a writing area borrow the pen toolbar (pen, colors, eraser, undo) while open.
+const toolStack = [];
+function borrowTools(slot) {
+  const host = document.getElementById('toolbar-host');
+  const tb = host?.firstElementChild || toolStack[toolStack.length - 1]?.tb;
+  if (!tb) return null;
+  const from = tb.parentElement;
+  slot.append(tb);
+  const entry = { tb, from };
+  toolStack.push(entry);
+  return entry;
+}
+function returnTools(entry) {
+  if (!entry) return;
+  const i = toolStack.indexOf(entry);
+  if (i >= 0) toolStack.splice(i, 1);
+  entry.from?.append(entry.tb);
+}
 export function sheet(title, body, { actions = [], wide = false, onClose } = {}) {
-  const close = () => { wrap.remove(); onClose?.(); };
+  let borrowed = null;
+  const close = () => { if (!wrap.isConnected) return; document.removeEventListener('keydown', onKey); returnTools(borrowed); borrowed = null; wrap.remove(); onClose?.(); };
+  const tools = h('div', { class: 'sheet-tools' });
   const wrap = h('div', { class: 'sheet-wrap', onclick: (e) => { if (e.target === wrap) close(); } },
     h('div', { class: `sheet${wide ? ' wide' : ''}`, role: 'dialog', 'aria-label': title },
       h('div', { class: 'sheet-head' },
         h('h2', {}, title),
+        tools,
         h('button', { class: 'icon-btn', 'aria-label': 'Close', onclick: close }, icon('close'))),
       h('div', { class: 'sheet-body' }, body),
       actions.length ? h('div', { class: 'sheet-actions' }, actions.map((a) =>
         h('button', { class: `btn ${a.kind || ''}`, onclick: async () => { const r = await a.run?.(); if (r !== false) close(); } }, a.label))) : null));
   document.body.append(wrap);
+  const onKey = (e) => { if (e.key === 'Escape' && wrap === [...document.querySelectorAll('.sheet-wrap')].pop()) { e.preventDefault(); close(); } };
+  document.addEventListener('keydown', onKey);
+  setTimeout(() => { if (wrap.isConnected && wrap.querySelector('canvas')) { borrowed = borrowTools(tools); wrap.classList.add('has-tools'); } }, 60);
   return { close, el: wrap };
 }
 

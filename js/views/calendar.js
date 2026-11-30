@@ -16,6 +16,8 @@ try { Object.assign(calState, JSON.parse(localStorage.getItem('sp-cal') || '{}')
 const saveCal = () => { try { localStorage.setItem('sp-cal', JSON.stringify({ view: calState.view })); } catch {} };
 
 export function renderCalendar(host, { compact = false } = {}) {
+  const jump = !compact && localStorage.getItem('sp-cal-day');
+  if (jump) { localStorage.removeItem('sp-cal-day'); calState.day = jump; calState.view = 'day'; }
   const view = calState.view;
   const wrap = h('div', { class: `cal cal-${view} ${compact ? 'compact' : ''}` });
   const title = view === 'month' ? D.fmtMonth(calState.day)
