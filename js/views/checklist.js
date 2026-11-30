@@ -7,6 +7,7 @@ import { InkSurface, makeZoomable, thumbnail } from '../ink.js';
 import * as store from '../store.js';
 import * as D from '../dates.js';
 import { registerLive } from './inkpad.js';
+import { projLabel } from '../projlabel.js';
 
 export const ROW = 70; // logical units per line (page is 1000 wide)
 export const TOP = 12;
@@ -215,7 +216,7 @@ export function projectSteps({ limit = 40 } = {}) {
           onpointerup: (e) => { if (e.pointerType === 'pen') { e.currentTarget.dataset.pen = '1'; const on = toggle(id, r, e.currentTarget); line.classList.toggle('done', on); } },
           onclick: (e) => { if (e.currentTarget.dataset.pen) { delete e.currentTarget.dataset.pen; return; } const on = toggle(id, r, e.currentTarget); line.classList.toggle('done', on); } }),
         h('div', { class: 'carried-ink' }),
-        h('span', { class: 'carried-from proj-from' }, p.name || 'Project'));
+        h('span', { class: 'carried-from proj-from' }, projLabel(p, { w: 120, maxH: 24, fallback: 'Project' })));
       queueMicrotask(() => { const w = line.querySelector('.carried-ink'); w.append(thumbnail(strokes, Math.max(200, w.clientWidth || 500), 1000, ROW)); });
       return line;
     }));

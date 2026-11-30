@@ -11,6 +11,7 @@ import { bus } from '../bus.js';
 import { collage } from './board.js';
 import { copyInk, sendToContent, ensureProjectBoard, openContentBoard, contentSection, briefBlock, briefCount, copyBrief, removeBrief, BRIEF } from './ideaflow.js';
 import { recognize } from '../ink.js';
+import { projLabel } from '../projlabel.js';
 
 export const PROJECT_STATUS = ['Active', 'Paused', 'Done'];
 const ACTIVE_LIMIT = 3;
@@ -35,6 +36,8 @@ export function progressOf(p) {
 
 export function renderProjects(host, sec, { compact = false } = {}) {
   if (compact) { host.append(miniList(sec)); return; }
+  const vj = localStorage.getItem('sp-proj-view-jump');
+  if (vj) { localStorage.removeItem('sp-proj-view-jump'); state.view = vj; state.open = null; }
   const jump = localStorage.getItem('sp-proj-open');
   if (jump) { localStorage.removeItem('sp-proj-open'); state.open = jump; }
   const p = state.open && store.get('notes', state.open);
@@ -207,7 +210,7 @@ function miniList(sec) {
   return h('div', { class: 'proj-mini' }, list.map((p) => {
     const pr = progressOf(p);
     return h('button', { class: 'proj-mini-row', style: { '--pc': p.color || COLORS[0] }, onclick: () => { state.open = p.id; bus.navigate(sec.id); } },
-      h('span', { class: 'sl-name proj-mini-name' }, p.name || (() => { const t = store.get('ink', `proj:${p.id}:title`); const c = t?.strokes?.length ? inkPreview(t.strokes, 160, { maxH: 34, maxScale: 0.3 }) : null; return c || 'Untitled project'; })()),
+      h('span', { class: 'sl-name proj-mini-name' }, projLabel(p, { maxH: 34 })),
       h('span', { class: 'budget-bar proj-bar' }, h('span', { style: { width: `${Math.round(pr.pct * 100)}%` } })),
       h('span', { class: 'sl-when' }, pr.total ? `${pr.done}/${pr.total}` : p.due ? D.fmtShort(p.due) : ''));
   }));

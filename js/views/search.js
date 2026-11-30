@@ -50,6 +50,7 @@ function placeOfInk(id) {
   if ((m = id.match(/^list:(.+)$/))) { const s = sec(m[1]); return s && { where: s.name, go: () => bus.navigate(s.id) }; }
   if ((m = id.match(/^day:(\d{4}-\d\d-\d\d)/))) return { where: `Day page, ${D.fmtShort(m[1])}`, go: () => { localStorage.setItem('sp-cal-day', m[1]); bus.navigate('calendar'); } };
   if ((m = id.match(/^note:(.+)$/))) { const n = store.get('notes', m[1]); return n && { where: `Notes${n.title ? `: ${n.title}` : ''}`, go: () => bus.navigate(`notes/${n.id}`) }; }
+  if ((m = id.match(/^brief:([^:]+)/))) { const n = store.get('notes', m[1]); return n && placeOfNote(n); }
   if ((m = id.match(/^(?:postit|parts):(.+)$/))) { const n = store.get('notes', m[1]); return n && placeOfNote(n); }
   if ((m = id.match(/^job:([^:]+)/))) { const n = store.get('notes', m[1]); return n && placeOfNote(n); }
   if ((m = id.match(/^(?:hooks-page|hooks|ccal|desk):([^:]+)/))) { const s = sec(m[1]); return s && { where: `${s.name}`, go: () => bus.navigate(s.id) }; }
@@ -59,6 +60,9 @@ function placeOfNote(n) {
   const s = model.sections({ includeHidden: true }).find((x) => x.id === n.section);
   const name = s?.name || '';
   if (n.kind === 'job') return { where: `${name}: job`, go: () => { localStorage.setItem('sp-job-open', n.id); bus.navigate(n.section); } };
+  const host = store.get('notes', n.section);
+  if (n.kind === 'postit' && host?.kind === 'project') return { where: 'Project post-it', go: () => { localStorage.setItem(`sp-proj-tab-${host.id}`, 'wall'); localStorage.setItem('sp-proj-open', host.id); bus.navigate(host.section); } };
+  if (n.kind === 'postit' && s?.type === 'projects') return { where: 'Projects: brainstorm', go: () => { localStorage.setItem('sp-proj-view-jump', 'brainstorm'); bus.navigate(s.id); } };
   if (n.kind === 'project') return { where: 'Project', go: () => { localStorage.setItem('sp-proj-open', n.id); bus.navigate(n.section); } };
   if (n.kind === 'idea') return { where: `${name}: ${n.role === 'hook' ? 'hook' : 'post'}`, go: () => { localStorage.setItem('sp-idea-open', n.id); bus.navigate(n.section); } };
   if (n.kind === 'buy' || n.kind === 'sub') return { where: `${name}: ${n.kind === 'buy' ? `purchase ${n.date ? D.fmtShort(n.date) : ''}` : 'subscription'}`, go: () => bus.navigate(n.section) };

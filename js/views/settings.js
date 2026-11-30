@@ -156,7 +156,7 @@ function googleCard(s) {
 // ---------- data ----------
 const KIND_LABEL = { job: 'Job', idea: 'Post or idea', project: 'Project', buy: 'Purchase', sub: 'Subscription', postit: 'Post-it', goal: 'Savings goal' };
 // ink that belongs to a note, so restoring the note brings its handwriting back too
-const inkFor = (n) => store.all('ink', true).filter((r) => [`note:${n.id}`, `postit:${n.id}`, `parts:${n.id}`, `list:proj:${n.id}`].includes(r.id) || r.id.startsWith(`job:${n.id}`) || r.id.startsWith(`proj:${n.id}:`));
+const inkFor = (n) => store.all('ink', true).filter((r) => [`note:${n.id}`, `postit:${n.id}`, `parts:${n.id}`, `list:proj:${n.id}`].includes(r.id) || r.id.startsWith(`job:${n.id}`) || r.id.startsWith(`proj:${n.id}:`) || r.id.startsWith(`brief:${n.id}:`));
 function deletedRecently() {
   const since = Date.now() - 30 * 86400000;
   const notes = store.all('notes', true).filter((n) => n.deleted && (n.updatedAt || 0) > since && !n.fresh);

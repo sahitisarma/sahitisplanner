@@ -1748,3 +1748,10 @@ html.side-folded .side-item { padding: 10px 0; }
 .proj-flow button b { background: var(--cherry, #C0283A); color: #fff; font-size: 11.5px; font-weight: 600; line-height: 1; padding: 3px 6px; border-radius: 6px; min-width: 18px; text-align: center; }
 .proj-flow button:not(.on) b { background: color-mix(in srgb, var(--cherry, #C0283A) 55%, #fff); }
 .proj-flow button.on { color: var(--ink); border-bottom-color: var(--cherry, #C0283A); }
+/* audit fixes */
+.job-board { min-width: 0; width: 100%; }
+.jobs-view, .job-tracker { min-width: 0; }
+.proj-label-ink { display: inline-block; vertical-align: middle; height: auto; max-height: 34px; width: auto !important; }
+@media (max-width: 900px) { .job-board { grid-template-columns: repeat(5, minmax(124px, 1fr)); gap: 8px; } }
+.ov-pipes .ov-row { grid-template-columns: 92px minmax(16px, 1fr) 18px; }
+@media (max-width: 900px) { .job-col-head { font-size: 11.5px; gap: 6px; letter-spacing: .02em; } }

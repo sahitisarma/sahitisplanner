@@ -10,6 +10,7 @@ import { needsNudge } from './jobs.js';
 import { progressOf } from './projects.js';
 import { occurrences } from '../events.js';
 import { bus } from '../bus.js';
+import { projLabel } from '../projlabel.js';
 
 const money = (n) => `$${(Math.round((Number(n) || 0) * 100) / 100).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 
@@ -86,10 +87,10 @@ export function renderReview(host) {
         !nudges.length && !lateposts.length && !lateProjects.length ? h('p', { class: 'job-hint' }, 'Nothing overdue. Nice.') : null,
         nudges.map((j) => row(j.company || 'A job', 'Follow up', () => { localStorage.setItem('sp-job-open', j.id); bus.navigate(j.section); })),
         lateposts.map((n) => row(n.title || 'A post', `Was planned ${D.fmtShort(n.date)}`, () => { localStorage.setItem('sp-idea-open', n.id); bus.navigate(n.section); })),
-        lateProjects.map((p) => row(p.name || 'A project', `Was due ${D.fmtShort(p.due)}`, () => { localStorage.setItem('sp-proj-open', p.id); bus.navigate(p.section); }))),
+        lateProjects.map((p) => row(projLabel(p, { fallback: 'A project' }), `Was due ${D.fmtShort(p.due)}`, () => { localStorage.setItem('sp-proj-open', p.id); bus.navigate(p.section); }))),
       card('Projects',
         projects.length ? projects.map((p) => { const pr = progressOf(p); return h('button', { class: 'proj-mini-row', style: { '--pc': p.color }, onclick: () => { localStorage.setItem('sp-proj-open', p.id); bus.navigate(p.section); } },
-          h('span', { class: 'sl-name' }, p.name || 'Untitled project'), h('span', { class: 'budget-bar proj-bar' }, h('span', { style: { width: `${Math.round(pr.pct * 100)}%` } })), h('span', { class: 'sl-when' }, pr.total ? `${pr.done}/${pr.total}` : '')); })
+          h('span', { class: 'sl-name' }, projLabel(p)), h('span', { class: 'budget-bar proj-bar' }, h('span', { style: { width: `${Math.round(pr.pct * 100)}%` } })), h('span', { class: 'sl-when' }, pr.total ? `${pr.done}/${pr.total}` : '')); })
           : h('p', { class: 'job-hint' }, 'No active projects.')),
       card('Coming up next week',
         h('div', { class: 'job-summary' }, stat(nextEvents.length, 'Events'), stat(nextPosts.length, 'Posts planned'), stat(nextInterviews.length, 'Interviews')),
