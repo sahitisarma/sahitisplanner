@@ -1684,3 +1684,21 @@ html.side-folded .side-item { padding: 10px 0; }
 .ov-row.tap:hover .ov-rl { text-decoration: underline; text-underline-offset: 3px; }
 .dash-goals { margin-top: 10px; }
 .empty-tip { background: var(--card); border-radius: 12px; padding: 14px 16px; font-size: 14px; color: var(--muted); margin: 0 0 14px; box-shadow: var(--soft); max-width: 720px; }
+.list-actions { gap: 10px; margin-bottom: 16px; align-items: center; }
+
+/* Notes: tidy alignment */
+.note-facts { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 18px; }
+.note-fact { display: flex; align-items: center; gap: 12px; min-height: 32px; }
+.note-fact .fact-v { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 0; margin: 0; }
+.note-fact .date-btn, .note-fact .link-add { background: none !important; border: 0; padding: 0 !important; min-height: 0; margin: 0; font: inherit; font-size: 14px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--edge-strong); cursor: pointer; }
+.note-fact .date-btn.empty { color: var(--muted); }
+.note-mode { margin-bottom: 10px; }
+.note-mode button:first-child { padding-left: 0 !important; }
+.note-head { align-items: center; }
+.note-title { padding-left: 0; }
+
+/* pen tools in pop-ups: own row under the title, no shadow */
+.sheet-wrap.has-tools .sheet-head { flex-wrap: wrap; row-gap: 8px; }
+.sheet-wrap.has-tools .sheet-head h2 { flex: 1; max-width: none; }
+.sheet-tools { order: 3; flex: 1 0 100%; justify-content: flex-start; }
+.sheet-tools > * { box-shadow: none !important; transform: none; }
