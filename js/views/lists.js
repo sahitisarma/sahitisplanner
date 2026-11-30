@@ -5,7 +5,7 @@ import * as store from '../store.js';
 import * as model from '../model.js';
 import * as D from '../dates.js';
 import { itemList } from './items.js';
-import { checklistPage } from './checklist.js';
+import { checklistPage, projectSteps } from './checklist.js';
 import { bus } from '../bus.js';
 import { sendToPhone } from '../share.js';
 
@@ -22,6 +22,7 @@ export function renderList(host, sec, { compact = false } = {}) {
   add(host, h('div', { class: `listview ${compact ? 'compact' : ''}`, style: { '--c': sec.color } },
     send,
     typed.length ? h('div', { class: 'typed-items' }, itemList(typed, { day: D.todayKey() })) : null,
+    sec.id === 'todos' || sec.type === 'todos' ? projectSteps({ limit: compact ? 5 : 40 }) : null,
     checklistPage(`list:${sec.id}`, { height: compact ? 'auto' : 'auto', minRows: compact ? 8 : 30, label: `${sec.name} page` })));
 }
 

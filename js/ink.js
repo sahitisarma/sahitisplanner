@@ -207,8 +207,11 @@ export class InkSurface {
   }
 
   toLogical(e) {
+    // Measure against the canvas as it is drawn on screen, so zooming or a scaled
+    // page (pinch zoom, the idea board, a preview) still puts ink under the Pencil.
     const r = this.canvas.getBoundingClientRect();
-    return [(e.clientX - r.left) / this.scale, (e.clientY - r.top) / this.scale];
+    const k = r.width ? this.logicalW / r.width : 1 / this.scale;
+    return [(e.clientX - r.left) * k, (e.clientY - r.top) * k];
   }
 
   bind() {

@@ -32,10 +32,16 @@ async function boot() {
       h('header', { id: 'topbar' },
         h('button', { class: 'logo', onclick: () => navigate('everything'), 'aria-label': 'Dashboard' }, 'Sahiti’s Planner'),
         h('button', { id: 'section-pick', 'aria-haspopup': 'menu', 'aria-label': 'Go to a section' }),
+        h('button', { id: 'side-toggle', class: 'icon-btn', 'aria-label': 'Show or hide the sections', title: 'Show or hide the sections', onclick: () => {
+          const hidden = localStorage.getItem('sp-side-hidden') === '1';
+          localStorage.setItem('sp-side-hidden', hidden ? '0' : '1');
+          document.documentElement.classList.toggle('side-hidden', !hidden);
+        } }, h('span', { class: 'side-toggle-ico' })),
         h('div', { id: 'toolbar-host' }),
         h('div', { class: 'top-right' },
           h('button', { id: 'status', class: 'status', 'aria-live': 'polite', onclick: onStatusTap }),
           h('button', { class: 'icon-btn', 'aria-label': 'Settings', title: 'Settings', onclick: () => navigate('settings') }, icon('gear', 22)))),
+      h('nav', { id: 'toptabs', class: 'sidenav', 'aria-label': 'Sections' }),
       h('main', { id: 'main', 'data-scroll-key': 'main' })),
     h('nav', { id: 'tabs', 'aria-label': 'Sections' }),
     h('div', { id: 'toasts', 'aria-live': 'polite' }));
@@ -173,6 +179,7 @@ function restoreScroll(s) {
 
 // Sections live in one dropdown at the top left, instead of tabs down the side.
 function renderTabs() {
+  renderTopTabs();
   const pick = $('#section-pick');
   if (!pick) return;
   const cur = route.split('/')[0] === 'notes' && route.includes('/') ? 'notes' : route;
@@ -191,6 +198,29 @@ function renderTabs() {
       item('settings', 'Edit sections and settings', 'transparent'),
     ]);
   };
+}
+
+// Sections in a roomy sidebar on the left, grouped. It folds down to a slim rail.
+function renderTopTabs() {
+  const nav = $('#toptabs');
+  if (!nav) return;
+  const cur = route.split('/')[0] === 'notes' && route.includes('/') ? 'notes' : route;
+  const folded = localStorage.getItem('sp-side-folded') === '1';
+  document.documentElement.classList.toggle('side-hidden', localStorage.getItem('sp-side-hidden') === '1');
+  document.documentElement.classList.toggle('side-folded', folded);
+  const item = (id, label, color) => h('button', { class: `side-item ${cur === id ? 'on' : ''}`, style: { '--c': color }, title: label, onclick: () => navigate(id) },
+    h('span', { class: 'side-dot' }), h('span', { class: 'side-label' }, label));
+  const groupOf = (s) => (['content', 'projects', 'notes', 'voice', 'board'].includes(s.type) ? 1 : ['money', 'jobs'].includes(s.type) ? 2 : 0);
+  const secs = model.sections();
+  const kids = [item('everything', 'Dashboard', '#3A1C22')];
+  ['Plan', 'Make', 'Life'].forEach((name, g) => {
+    const list = secs.filter((s) => groupOf(s) === g);
+    if (list.length) kids.push(h('div', { class: 'side-head' }, name), ...list.map((s) => item(s.id, s.name, s.color)));
+  });
+  kids.push(h('div', { class: 'side-foot' },
+    h('button', { class: `side-item small ${cur === 'settings' ? 'on' : ''}`, style: { '--c': 'var(--muted)' }, title: 'Edit sections', onclick: () => navigate('settings') }, h('span', { class: 'side-dot' }), h('span', { class: 'side-label' }, 'Edit sections')),
+    h('button', { class: 'side-fold', 'aria-label': folded ? 'Open the sidebar' : 'Fold the sidebar', onclick: () => { localStorage.setItem('sp-side-folded', folded ? '0' : '1'); renderTopTabs(); } }, icon(folded ? 'right' : 'left', 16))));
+  fill(nav, kids);
 }
 
 function textOn(hex) {

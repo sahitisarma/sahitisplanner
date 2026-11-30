@@ -1531,3 +1531,52 @@ html.focus #section-pick { display: none; }
 .ov-half .ov-tick { font-size: 13px; }
 .ov-pipes .ov-row { grid-template-columns: 62px minmax(0, 1fr) 16px; font-size: 11.5px; gap: 6px; }
 #main.route-everything .spread { min-height: max(1500px, calc(100vh - 120px)); }
+/* overview cards share one height */
+.overview { align-items: stretch !important; grid-auto-rows: 1fr; }
+.ov-card { height: 100%; justify-content: flex-start; }
+.ov-card > .ov-svg, .ov-card > .ov-rows, .ov-card > .ov-pipes { margin-top: auto; }
+/* pipelines card gets more room */
+.overview { grid-template-columns: 1fr 1fr 1fr 1.5fr; }
+@media (max-width: 1100px) { .overview { grid-template-columns: 1fr 1fr; } }
+.ov-pipes { gap: 22px; }
+.ov-pipes .ov-rows { gap: 7px; }
+.ov-pipes .ov-row { grid-template-columns: 78px minmax(0, 1fr) 18px; font-size: 12px; gap: 8px; }
+
+/* Sections in a sidebar on the left */
+#section-pick { display: none !important; }
+#app { grid-template-columns: auto minmax(0, 1fr) !important; grid-template-rows: auto minmax(0, 1fr) !important; }
+#topbar { grid-column: 1 / -1; }
+#toptabs { grid-column: 1; grid-row: 2; width: 196px; display: flex; flex-direction: column; gap: 2px; padding: 14px 10px 12px 14px; overflow-y: auto; border-right: 1px solid var(--edge); transition: width .2s; }
+#main { grid-column: 2; grid-row: 2; }
+.side-head { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); padding: 14px 10px 4px; }
+.side-item { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; border-radius: 8px; padding: 9px 10px; font: inherit; font-size: 14.5px; color: var(--ink); text-align: left; cursor: pointer; white-space: nowrap; }
+.side-item:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.side-item.on { background: color-mix(in srgb, var(--c) 14%, var(--paper)); font-weight: 500; }
+.side-dot { width: 9px; height: 9px; border-radius: 3px; background: var(--c); flex: none; }
+.side-item.small { font-size: 13px; color: var(--muted); }
+.side-foot { margin-top: auto; padding-top: 12px; display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--edge); }
+.side-fold { background: none; border: 0; padding: 8px; border-radius: 8px; color: var(--muted); cursor: pointer; flex: none; }
+html.side-folded #toptabs { width: 58px; padding-left: 10px; padding-right: 8px; }
+html.side-folded .side-label, html.side-folded .side-head { display: none; }
+html.side-folded .side-item { justify-content: center; padding: 11px 0; }
+html.side-folded .side-head + .side-item { margin-top: 10px; }
+html.side-folded .side-foot { flex-direction: column; }
+html.focus #toptabs { display: none; }
+@media (orientation: portrait) { #toptabs { width: 172px; } }
+/* hide the sidebar completely */
+#side-toggle { order: -1; flex: none; width: 38px; height: 38px; margin-right: 2px; }
+.side-toggle-ico { display: inline-block; width: 20px; height: 16px; border: 1.6px solid currentColor; border-radius: 4px; position: relative; }
+.side-toggle-ico::before { content: ''; position: absolute; left: 5px; top: 0; bottom: 0; width: 1.6px; background: currentColor; }
+html.side-hidden #toptabs { display: none; }
+html.side-hidden #main { grid-column: 1 / -1; }
+html.side-hidden .side-toggle-ico::before { left: 0; width: 6px; opacity: .25; }
+/* dashboard: panels line up with the chart cards above */
+#main.route-everything .everything > .page { padding: 0 !important; }
+#main.route-everything .everything { grid-template-columns: calc(var(--split) * 100% - 7px) 14px 1fr; }
+.proj-steps { margin-bottom: 12px; }
+.proj-steps .carried-line { border-left: 3px solid var(--pc); padding-left: 8px; }
+.proj-from { color: var(--ink); opacity: .7; }
+/* project cards: tinted paper in the project's color, no top bar */
+.proj-card { border-top: 0 !important; background: color-mix(in srgb, var(--pc) 10%, var(--card)) !important; box-shadow: none; border: 1px solid color-mix(in srgb, var(--pc) 22%, transparent) !important; }
+.proj-card .proj-name { color: color-mix(in srgb, var(--pc) 70%, var(--ink)); }
+.proj-card .proj-bar { background: color-mix(in srgb, var(--pc) 16%, transparent); }

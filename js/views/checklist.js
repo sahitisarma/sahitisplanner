@@ -170,3 +170,29 @@ export function lineThumbs(inkId, widthPx = 360) {
       h('div', { class: 'carried-ink' }, thumbnail(strokes, widthPx, 1000, ROW)));
   });
 }
+
+// Open steps from active projects, shown on the To-Dos page. Checking one checks the step in its project.
+export function projectSteps({ limit = 40 } = {}) {
+  const projects = store.all('notes').filter((n) => n.kind === 'project' && (n.status || 'Active') === 'Active');
+  const out = [];
+  for (const p of projects) {
+    const id = `list:proj:${p.id}`;
+    const rec = store.get('ink', id);
+    if (!rec?.strokes?.length) continue;
+    for (const r of usedRows(rec)) if (!rec.checked?.[r]) out.push({ id, r, rec, p });
+  }
+  if (!out.length) return null;
+  return h('div', { class: 'carried proj-steps' },
+    h('div', { class: 'carried-h' }, 'From your projects'),
+    out.slice(0, limit).map(({ id, r, rec, p }) => {
+      const strokes = rec.strokes.filter((s) => rowOfStroke(s) === r).map((s) => ({ ...s, pts: s.pts.map((v, k) => (k % 3 === 1 ? v - (TOP + r * ROW) : v)) }));
+      const line = h('div', { class: `carried-line ${rec.sub?.[r] ? 'sub' : ''}`, style: { '--pc': p.color || 'var(--accent)' } },
+        h('button', { class: 'cl-box static', 'aria-label': 'Check off',
+          onpointerup: (e) => { if (e.pointerType === 'pen') { e.currentTarget.dataset.pen = '1'; const on = toggle(id, r, e.currentTarget); line.classList.toggle('done', on); } },
+          onclick: (e) => { if (e.currentTarget.dataset.pen) { delete e.currentTarget.dataset.pen; return; } const on = toggle(id, r, e.currentTarget); line.classList.toggle('done', on); } }),
+        h('div', { class: 'carried-ink' }),
+        h('span', { class: 'carried-from proj-from' }, p.name || 'Project'));
+      queueMicrotask(() => { const w = line.querySelector('.carried-ink'); w.append(thumbnail(strokes, Math.max(200, w.clientWidth || 500), 1000, ROW)); });
+      return line;
+    }));
+}
