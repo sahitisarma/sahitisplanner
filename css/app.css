@@ -1768,11 +1768,11 @@ html.side-folded .side-item { padding: 10px 0; }
 /* Bigger highlighter swipe on checked lines */
 .cl-done.on::after { height: calc(var(--u, 1px) * 32); min-height: 14px; border-radius: 4px; background: color-mix(in srgb, #D0273A 26%, transparent); }
 /* Priority: a highlighter swipe behind the handwriting */
-.paper-checklist, .carried { --p-high: #C0283A; --p-med: #EE8FAE; --p-low: #A9B4CF; }
+.paper-checklist, .carried { --p-high: #6A2463; --p-med: #EE8FAE; --p-low: #A9B4CF; }
 .cl-prio-layer { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
 .cl-host > canvas { position: relative; z-index: 1; }
 .cl-swipe { position: absolute; border-radius: calc(var(--u, 1px) * 6); }
-.cl-swipe.p-high { background: color-mix(in srgb, var(--p-high) 30%, transparent); }
+.cl-swipe.p-high { background: color-mix(in srgb, var(--p-high) 38%, transparent); }
 .cl-swipe.p-med { background: color-mix(in srgb, var(--p-med) 45%, transparent); }
 .cl-swipe.p-low { background: color-mix(in srgb, var(--p-low) 45%, transparent); }
 .carried-ink.has-prio { border-radius: 6px; }
