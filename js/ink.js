@@ -33,6 +33,84 @@ let strokeSeq = 0;
 const sid = () => `s${Date.now().toString(36)}${(strokeSeq++).toString(36)}`;
 const clone = (strokes) => strokes.map((s) => ({ ...s, pts: s.pts.slice() }));
 
+
+// ---------- hold to snap: straight lines and clean shapes (like GoodNotes) ----------
+function rdp(pts, eps) { // pts: [[x,y],...]
+  if (pts.length < 3) return pts;
+  const [ax, ay] = pts[0], [bx, by] = pts[pts.length - 1];
+  const len = Math.hypot(bx - ax, by - ay) || 1;
+  let dmax = 0, idx = 0;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const d = Math.abs((by - ay) * pts[i][0] - (bx - ax) * pts[i][1] + bx * ay - by * ax) / len;
+    if (d > dmax) { dmax = d; idx = i; }
+  }
+  if (dmax <= eps) return [pts[0], pts[pts.length - 1]];
+  const a = rdp(pts.slice(0, idx + 1), eps), b = rdp(pts.slice(idx), eps);
+  return a.slice(0, -1).concat(b);
+}
+function densify(corners, pr, closed = false) {
+  const out = [];
+  const list = closed ? [...corners, corners[0]] : corners;
+  for (let i = 0; i < list.length - 1; i++) {
+    const [x0, y0] = list[i], [x1, y1] = list[i + 1];
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 4));
+    for (let k = 0; k < n; k++) out.push(r1(x0 + ((x1 - x0) * k) / n), r1(y0 + ((y1 - y0) * k) / n), pr);
+  }
+  const [lx, ly] = list[list.length - 1];
+  out.push(r1(lx), r1(ly), pr);
+  return out;
+}
+export function snapShape(flat) {
+  const pts = [];
+  let pr = 0;
+  for (let i = 0; i < flat.length; i += 3) { pts.push([flat[i], flat[i + 1]]); pr += flat[i + 2]; }
+  if (pts.length < 4) return null;
+  pr = r1(pr / pts.length);
+  let L = 0, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  pts.forEach(([x, y], i) => { if (i) L += Math.hypot(x - pts[i - 1][0], y - pts[i - 1][1]); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
+  const D = Math.hypot(x1 - x0, y1 - y0);
+  if (D < 40) return null; // small marks are handwriting, leave them alone
+  const [sx, sy] = pts[0], [ex, ey] = pts[pts.length - 1];
+  const chord = Math.hypot(ex - sx, ey - sy);
+  // a straight line
+  if (chord > 0.85 * L) {
+    let a = Math.atan2(ey - sy, ex - sx);
+    const snapA = Math.round(a / (Math.PI / 4)) * (Math.PI / 4); // nudge to flat, upright or 45° when close
+    if (Math.abs(a - snapA) < 0.07) a = snapA;
+    return { kind: 'line', pts: densify([[sx, sy], [sx + Math.cos(a) * chord, sy + Math.sin(a) * chord]], pr) };
+  }
+  const closed = chord < Math.max(24, 0.22 * D);
+  const eps = Math.max(6, 0.07 * D);
+  if (closed) {
+    let poly = rdp(pts, eps);
+    if (poly.length > 2 && Math.hypot(poly[0][0] - poly[poly.length - 1][0], poly[0][1] - poly[poly.length - 1][1]) < eps * 2) poly = poly.slice(0, -1);
+    // drop a corner that sits on the line between its neighbours
+    const corners = poly.filter((p, i) => {
+      const a = poly[(i - 1 + poly.length) % poly.length], b = poly[(i + 1) % poly.length];
+      const ang = Math.abs(Math.atan2(a[1] - p[1], a[0] - p[0]) - Math.atan2(b[1] - p[1], b[0] - p[0]));
+      const t = ang > Math.PI ? 2 * Math.PI - ang : ang;
+      return t < Math.PI * 0.8;
+    });
+    if (corners.length === 3) return { kind: 'triangle', pts: densify(corners, pr, true) };
+    if (corners.length === 4) {
+      const axis = corners.every((c, i) => { const n = corners[(i + 1) % 4]; const a = Math.abs(Math.atan2(n[1] - c[1], n[0] - c[0])) % (Math.PI / 2); return a < 0.25 || a > Math.PI / 2 - 0.25; });
+      return { kind: 'rect', pts: densify(axis ? [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] : corners, pr, true) };
+    }
+    // otherwise an ellipse (a circle when it's nearly round)
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    let rx = (x1 - x0) / 2, ry = (y1 - y0) / 2;
+    if (Math.abs(rx - ry) < 0.12 * Math.max(rx, ry)) rx = ry = (rx + ry) / 2;
+    const n = Math.max(48, Math.ceil((Math.PI * (rx + ry)) / 4)), out = [];
+    const start = Math.atan2(sy - cy, sx - cx);
+    for (let k = 0; k <= n; k++) { const t = start + (k / n) * Math.PI * 2; out.push(r1(cx + rx * Math.cos(t)), r1(cy + ry * Math.sin(t)), pr); }
+    return { kind: 'ellipse', pts: out };
+  }
+  // an open zig-zag of a few straight pieces (an angle, an arrow head, a check)
+  const poly = rdp(pts, eps);
+  if (poly.length <= 5) return { kind: 'poly', pts: densify(poly, pr) };
+  return null;
+}
+
 // ---------- rendering ----------
 export function drawStroke(ctx, s, scale) {
   const p = s.pts;
@@ -265,6 +343,7 @@ export class InkSurface {
     this.cur = { tool, pid: e.pointerId, before: clone(this.strokes) };
     if (tool === 'pen' || tool === 'hl') {
       this.cur.stroke = { id: sid(), tool, color: Pen.color, w: tool === 'hl' ? Math.max(8, Pen.w) : Pen.w, pts: [r1(x), r1(y), r1(e.pressure || 0.5)] };
+      this.armSnap(x, y);
     } else if (tool === 'eraser') {
       this.cur.erased = false;
       this.cur.ex = x; this.cur.ey = y;
@@ -283,9 +362,22 @@ export class InkSurface {
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
     for (const ev of (evs.length ? evs : [e])) {
       const [x, y] = this.toLogical(ev);
-      if (c.stroke) {
+      if (c.stroke && c.snapped) {
+        // after snapping a line, the far end follows the pen so you can aim it
+        if (c.snapped === 'line') {
+          const p = c.stroke.pts;
+          const pr = p[2];
+          let a = Math.atan2(y - p[1], x - p[0]);
+          const sa = Math.round(a / (Math.PI / 4)) * (Math.PI / 4);
+          if (Math.abs(a - sa) < 0.07) a = sa;
+          const len = Math.hypot(x - p[0], y - p[1]);
+          c.stroke.pts = densify([[p[0], p[1]], [p[0] + Math.cos(a) * len, p[1] + Math.sin(a) * len]], pr);
+        }
+        continue;
+      } else if (c.stroke) {
         const p = c.stroke.pts;
         const lx = p[p.length - 3], ly = p[p.length - 2];
+        if (Math.hypot(x - c.holdX, y - c.holdY) > 4) this.armSnap(x, y);
         if (Math.hypot(x - lx, y - ly) < 0.6) continue;
         p.push(r1(x), r1(y), r1(ev.pressure || 0.5));
       } else if (c.tool === 'eraser') {
@@ -345,9 +437,27 @@ export class InkSurface {
     }
   }
 
+  armSnap(x, y) {
+    const c = this.cur;
+    if (!c) return;
+    c.holdX = x; c.holdY = y;
+    clearTimeout(this.snapTimer);
+    this.snapTimer = setTimeout(() => {
+      const cc = this.cur;
+      if (!cc || cc !== c || !cc.stroke || cc.snapped || cc.stroke.pts.length < 12) return;
+      const shape = snapShape(cc.stroke.pts);
+      if (!shape) return;
+      cc.stroke.pts = shape.pts;
+      cc.snapped = shape.kind;
+      this.drawLive();
+      try { navigator.vibrate?.(8); } catch {}
+    }, 500);
+  }
+
   up(e, cancelled = false) {
     const c = this.cur;
     if (!c || e.pointerId !== c.pid) return;
+    clearTimeout(this.snapTimer);
     this.cur = null;
     this.host.classList.remove('writing');
     this.justWrote = true;
