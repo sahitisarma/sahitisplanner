@@ -156,9 +156,9 @@ export function renderMoney(host, sec, { compact = false } = {}) {
     fill(addBtn, h('div', { class: 'head-btns' },
       state.tab === 'spending' ? h('button', { class: 'btn', onclick: () => autoLogSheet() }, 'Auto-log') : null,
       state.tab === 'spending' ? h('button', { class: 'btn', onclick: () => importStatement(sec) }, 'Import statement') : null,
-      h('button', { class: 'btn primary', onclick: () => (state.tab === 'subs' ? editSub(sec) : editBuy(sec)) }, state.tab === 'subs' ? 'Add a subscription' : 'Add a purchase')));
-    fill(tabs, [['spending', 'Spending'], ['subs', 'Subscriptions']].map(([k, l]) => h('button', { class: state.tab === k ? 'on' : '', onclick: () => { state.tab = k; try { localStorage.setItem('sp-money-tab', k); } catch {} draw(); } }, l)));
-    fill(body, state.tab === 'subs' ? subs(sec) : spending(sec));
+      h('button', { class: 'btn primary', onclick: () => (state.tab === 'subs' ? editSub(sec) : state.tab === 'goals' ? editGoal(sec) : editBuy(sec)) }, state.tab === 'subs' ? 'Add a subscription' : state.tab === 'goals' ? 'Add a goal' : 'Add a purchase')));
+    fill(tabs, [['spending', 'Spending'], ['subs', 'Subscriptions'], ['goals', 'Savings goals']].map(([k, l]) => h('button', { class: state.tab === k ? 'on' : '', onclick: () => { state.tab = k; try { localStorage.setItem('sp-money-tab', k); } catch {} draw(); } }, l)));
+    fill(body, state.tab === 'subs' ? subs(sec) : state.tab === 'goals' ? goals(sec) : spending(sec));
   };
   draw();
   host.append(h('div', { class: 'money-view' }, h('div', { class: 'sub-head' }, tabs,
@@ -285,8 +285,55 @@ function summary(sec) {
       h('div', { class: 'job-stat' }, h('div', { class: 'job-stat-n' }, money(spent)), h('div', { class: 'job-stat-l' }, 'Spent this month')),
       h('div', { class: 'job-stat' }, h('div', { class: 'job-stat-n' }, money(mo)), h('div', { class: 'job-stat-l' }, 'Subscriptions a month'))),
     renewing.length ? h('div', { class: 'dash-renew' }, renewing.map(([x, d]) => h('div', { class: 'subs-line static' }, h('span', { class: 'sl-name' }, x.title), h('span', { class: 'sl-when soon' }, `renews ${D.fmtShort(d)}`), h('span', { class: 'sl-amt' }, money(x.price))))) : null,
+    of(sec.id, 'goal').length ? h('div', { class: 'dash-goals' }, of(sec.id, 'goal').slice(0, 2).map((g) => { const m = goalMath(g); return h('div', { class: 'subs-line static' }, h('span', { class: 'sl-name' }, g.title), h('span', { class: 'budget-bar proj-bar', style: { width: '80px', '--pc': '#6F9A74' } }, h('span', { style: { width: `${Math.round(m.pct * 100)}%`, background: '#6F9A74' } })), h('span', { class: 'sl-amt' }, `${Math.round(m.pct * 100)}%`)); })) : null,
     recent.length ? h('div', { class: 'dash-recent' }, recent.map((r) => h('div', { class: 'subs-line static' }, h('span', { class: 'sl-name' }, r.title || 'Purchase'), h('span', { class: 'sl-when' }, r.date ? D.fmtShort(r.date) : ''), h('span', { class: 'sl-amt' }, money(r.amount))))) : null);
 }
+
+// ---------- savings goals ----------
+function goalMath(g) {
+  const saved = Number(g.saved) || 0, target = Number(g.target) || 0;
+  const left = Math.max(0, target - saved);
+  const months = g.by ? Math.max(1, Math.ceil((D.parseKey(g.by) - D.parseKey(D.todayKey())) / (30.4 * 86400000))) : 0;
+  return { saved, target, left, pct: target ? Math.min(1, saved / target) : 0, perMonth: months ? left / months : 0, months };
+}
+function goals(sec) {
+  const list = of(sec.id, 'goal').sort((a, b) => (a.by || '9').localeCompare(b.by || '9'));
+  if (!list.length) return h('p', { class: 'collage-empty' }, 'Saving for a trip, an emergency fund, a new iPad? Add a goal and see how much to set aside each month.');
+  return h('div', { class: 'goal-grid' }, list.map((g) => {
+    const m = goalMath(g);
+    return h('div', { class: 'goal-card' },
+      h('div', { class: 'goal-top' }, h('span', { class: 'goal-name' }, g.title || 'Goal'), h('button', { class: 'link-btn', onclick: () => editGoal(sec, g) }, 'Edit')),
+      h('div', { class: 'budget-line' }, `${money(m.saved)} of ${money(m.target)}`),
+      h('div', { class: 'budget-bar' }, h('span', { style: { width: `${Math.round(m.pct * 100)}%`, background: '#6F9A74' } })),
+      h('div', { class: 'budget-sub' }, m.left <= 0 ? 'You did it.' : m.perMonth ? `Set aside about ${money(m.perMonth)} a month to reach it by ${D.fmtShort(g.by)}` : `${money(m.left)} to go`),
+      h('div', { class: 'goal-add' },
+        h('button', { class: 'btn sm', onclick: () => addToGoal(g) }, 'Add money')));
+  }));
+}
+function addToGoal(g) {
+  let v = '';
+  sheet(`Add to ${g.title || 'goal'}`, h('div', { class: 'form' }, h('label', {}, 'How much did you put away?', h('input', { inputmode: 'decimal', placeholder: '50', oninput: (e) => { v = e.target.value.replace(/[^\d.]/g, ''); } }))), {
+    actions: [{ label: 'Cancel' }, { label: 'Add', kind: 'primary', run: () => { const n = Number(v); if (!n) return false; store.put('notes', { id: g.id, saved: (Number(g.saved) || 0) + n }); toast(`Added ${money(n)}`); bus.rerender(); } }],
+  });
+}
+function editGoal(sec, g = null) {
+  const f = { title: '', target: '', saved: '', by: null, ...(g || {}) };
+  sheet(g ? 'Edit goal' : 'New savings goal', h('div', { class: 'form' },
+    h('label', {}, 'What for', h('input', { value: f.title, placeholder: 'e.g. Japan trip', oninput: (e) => { f.title = e.target.value; } })),
+    h('label', {}, 'Goal amount', h('input', { value: f.target, inputmode: 'decimal', placeholder: '3000', oninput: (e) => { f.target = e.target.value.replace(/[^\d.]/g, ''); } })),
+    h('label', {}, 'Saved so far', h('input', { value: f.saved, inputmode: 'decimal', placeholder: '0', oninput: (e) => { f.saved = e.target.value.replace(/[^\d.]/g, ''); } })),
+    h('label', {}, 'By when (optional)', dateButton(f.by, (d) => { f.by = d; }, { placeholder: 'Pick a day' }))), {
+    actions: [
+      g ? { label: 'Delete', run: async () => { if (!(await confirmSheet('Delete this goal?', '', 'Delete'))) return false; store.remove('notes', g.id); bus.rerender(); } } : { label: 'Cancel' },
+      { label: 'Save', kind: 'primary', run: () => {
+        if (!f.title.trim() || !Number(f.target)) { toast('Add a name and an amount'); return false; }
+        store.put('notes', { id: g?.id || store.uid(), section: sec.id, kind: 'goal', createdAt: g?.createdAt || Date.now(), title: f.title.trim(), target: Number(f.target), saved: Number(f.saved) || 0, by: f.by });
+        bus.rerender();
+      } }],
+  });
+}
+export const goalsOf = (sid) => of(sid, 'goal');
+export { goalMath };
 
 // ---------- statement import (CSV from your bank or Apple Card) ----------
 function parseCSV(text) {

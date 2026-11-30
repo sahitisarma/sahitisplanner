@@ -400,6 +400,16 @@ function syncable(col, rec) {
   if (col === 'events' && rec.id.startsWith('g:')) return false; // comes from Google Calendar
   return true;
 }
+const strokeTime = (st) => parseInt(String(st.id || '').slice(1, 9), 36) || 0;
+function mergeInk(local, remote) {
+  const last = store.meta('local:lastSync', 0);
+  const localIds = new Set(local.strokes.map((x) => x.id));
+  const remoteIds = new Set((remote.strokes || []).map((x) => x.id));
+  // keep my strokes unless the other device erased them; add strokes the other device drew since we last synced
+  const keep = local.strokes.filter((x) => remoteIds.has(x.id) || strokeTime(x) > last);
+  const add = (remote.strokes || []).filter((x) => !localIds.has(x.id) && strokeTime(x) > last);
+  return { ...remote, ...local, strokes: [...keep, ...add], checked: { ...(remote.checked || {}), ...(local.checked || {}) }, sub: { ...(remote.sub || {}), ...(local.sub || {}) }, h: Math.max(local.h || 0, remote.h || 0) || undefined, updatedAt: Date.now() };
+}
 function newer(a, b) { // is a newer than b?
   if (!b) return true;
   if ((a.updatedAt || 0) !== (b.updatedAt || 0)) return (a.updatedAt || 0) > (b.updatedAt || 0);
@@ -481,8 +491,13 @@ async function driveSync() {
       if (!syncable(col, rec)) continue;
       const local = store.getRaw(col, rec.id);
       if (newer(rec, local)) {
-        // keep device-only fields
-        store.replace(col, { ...rec, localDirty: false }, { silent: true });
+        // Handwriting changed on two devices since the last sync: keep both sets of strokes
+        // instead of letting the newer page wipe the other one.
+        if (col === 'ink' && local?.localDirty && !local.deleted && !rec.deleted && local.strokes?.length && rec.strokes) {
+          store.replace(col, { ...mergeInk(local, rec), localDirty: true }, { silent: true });
+        } else {
+          store.replace(col, { ...rec, localDirty: false }, { silent: true });
+        }
         mergedAny = true;
       }
     }
@@ -513,6 +528,9 @@ async function driveSync() {
     }
   }
   if (mergedAny) store.put('meta', { id: 'local:mergeTick', value: Date.now() }, { fromSync: true });
+  // everything on this device is now in Drive
+  for (const col of store.SYNCED) for (const rec of store.all(col, true)) if (rec.localDirty) store.replace(col, { ...rec, localDirty: false }, { silent: true });
+  store.put('meta', { id: 'local:lastSync', value: Date.now() }, { silent: true, fromSync: true });
   await syncAudio();
 }
 

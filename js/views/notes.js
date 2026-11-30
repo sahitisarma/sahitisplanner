@@ -11,6 +11,19 @@ import { bus } from '../bus.js';
 export function notesSorted(sectionId) {
   return store.all('notes').filter(isPage).filter((n) => (n.section || 'notes') === sectionId).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
+// Page templates: printed headings behind your handwriting.
+export const TEMPLATES = {
+  script: { name: 'Video script', title: 'Video script', parts: [['Hook', 40], ['The idea', 240], ['Parts', 440], ['Call to action', 940], ['Caption and hashtags', 1140]] },
+  interview: { name: 'Interview prep', title: 'Interview prep', parts: [['About them', 40], ['Why this role', 260], ['My stories', 480], ['Questions to ask', 920], ['After: how it went', 1200]] },
+  meeting: { name: 'Meeting notes', title: 'Meeting', parts: [['Who and when', 40], ['Notes', 200], ['Decisions', 920], ['Next steps', 1160]] },
+  week: { name: 'Weekly plan', title: 'Week plan', parts: [['Top 3 this week', 40], ['Monday', 300], ['Tuesday', 480], ['Wednesday', 660], ['Thursday', 840], ['Friday', 1020], ['Weekend', 1200]] },
+  shoot: { name: 'Shoot plan', title: 'Shoot plan', parts: [['Shots', 40], ['Outfit and props', 520], ['Location and light', 760], ['Music and edit notes', 1000]] },
+};
+function templateGuide(tpl) {
+  const t = TEMPLATES[tpl];
+  if (!t) return null;
+  return h('div', { class: 'tpl-guide', 'aria-hidden': 'true' }, t.parts.map(([label, y]) => h('div', { class: 'tpl-h', style: { top: `calc(var(--u, 1px) * ${y})` } }, label)));
+}
 export function newNote(sectionId = 'notes', extra = {}) {
   return store.put('notes', { id: store.uid(), section: sectionId, title: '', paper: 'dotted', kind: 'page', links: [], text: '', createdAt: Date.now(), ...extra });
 }
@@ -28,7 +41,11 @@ export function renderNotes(host, sec, { compact = false, noteId } = {}) {
   const open = (id) => { localStorage.setItem(`sp-note-${sec.id}`, id); bus.rerender(); };
   const side = h('aside', { class: 'note-side', 'aria-label': 'Pages' },
     h('div', { class: 'note-side-new' },
-      h('button', { class: 'btn sm', onclick: () => open(newNote(sec.id).id) }, 'New page'),
+      h('button', { class: 'btn sm', onclick: (e) => menu(e.currentTarget, [
+        { label: 'Blank page', run: () => open(newNote(sec.id).id) },
+        '-',
+        ...Object.entries(TEMPLATES).map(([k, t]) => ({ label: t.name, run: () => open(newNote(sec.id, { template: k, title: t.title }).id) })),
+      ]) }, 'New page'),
       h('button', { class: 'btn sm', onclick: () => open(newNote(sec.id, { kind: 'board' }).id) }, 'New whiteboard')),
     h('div', { class: 'note-side-list' }, list.map((n) => h('button', {
       class: `note-row ${n.id === current.id ? 'on' : ''}`, onclick: () => open(n.id),
@@ -104,6 +121,7 @@ export function notePage(n, sec, { compact = false } = {}) {
     },
   });
 
+  if (n.template) queueMicrotask(() => { const pg = page.querySelector('.zoom-page'); const g = templateGuide(n.template); if (pg && g && !pg.querySelector('.tpl-guide')) pg.prepend(g); });
   const hasText = !!(n.text && n.text.replace(/<[^>]+>/g, '').trim());
   const typedView = h('div', { class: 'typed-view' }, toolbar, h('div', { class: 'typed-wrap' }, text, outline));
   let mode = localStorage.getItem(`sp-note-mode-${n.id}`) || 'write';
@@ -121,7 +139,7 @@ export function notePage(n, sec, { compact = false } = {}) {
   return h('div', { class: 'note-page' }, head, metaRow, compact ? null : seg, body);
 }
 
-export const isPage = (o) => !['postit', 'idea', 'job', 'buy', 'sub', 'project'].includes(o.kind);
+export const isPage = (o) => !['postit', 'idea', 'job', 'buy', 'sub', 'project', 'goal'].includes(o.kind);
 const noteName = (o) => o.title || (o.kind === 'board' ? 'Untitled whiteboard' : 'Untitled page');
 
 // ----- links between notes -----

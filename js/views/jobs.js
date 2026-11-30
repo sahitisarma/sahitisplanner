@@ -77,7 +77,9 @@ function nameNode(j, w = 160) {
 
 function tracker(sec) {
   const jobs = jobsOf(sec.id);
-  return h('div', {}, stats(jobs), nudges(sec, jobs), h('div', { class: 'job-board' }, JOB_STAGES.map((st) => {
+  return h('div', {}, stats(jobs), nudges(sec, jobs),
+    !jobs.length ? h('p', { class: 'empty-tip' }, 'Found a job you like? Tap Add a job and write the company and role. Drag it to the next stage as you hear back, and the planner reminds you to follow up after a week.') : null,
+    h('div', { class: 'job-board' }, JOB_STAGES.map((st) => {
     const list = jobs.filter((j) => stageOf(j) === st);
     return h('div', { class: 'job-col', 'data-stage': st },
       h('div', { class: 'job-col-head' }, h('span', {}, st), h('span', { class: 'job-count' }, String(list.length))),
@@ -211,6 +213,10 @@ function editJob(sec, j) {
   const body = h('div', { class: 'job-editor' },
     overview, who,
     section('Interviews', roundsBox),
+    section('Interview prep',
+      field('Why this company', strip(`job:${j.id}:why`, 150, 'Why this company, handwritten', true)),
+      field('Stories to tell', strip(`job:${j.id}:stories`, 220, 'Stories to tell, handwritten', true)),
+      field('Questions to ask them', strip(`job:${j.id}:ask`, 150, 'Questions to ask, handwritten', true))),
     section('People', peopleBox),
     jd,
     section('Notes', strip(`job:${j.id}`, 360, 'Notes, handwritten', true)));

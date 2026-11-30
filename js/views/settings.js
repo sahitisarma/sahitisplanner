@@ -6,7 +6,8 @@ import * as model from '../model.js';
 import * as G from '../google.js';
 import * as E from '../events.js';
 import * as sync from '../sync.js';
-import { Pen } from '../ink.js';
+import { Pen, thumbnail } from '../ink.js';
+import * as D from '../dates.js';
 import { bus } from '../bus.js';
 
 export function renderSettings(host) {
@@ -18,6 +19,7 @@ export function renderSettings(host) {
     writingCard(s),
     googleCard(s),
     dataCard(),
+    deletedCard(),
     installCard()));
 }
 
@@ -152,18 +154,64 @@ function googleCard(s) {
 }
 
 // ---------- data ----------
+const KIND_LABEL = { job: 'Job', idea: 'Post or idea', project: 'Project', buy: 'Purchase', sub: 'Subscription', postit: 'Post-it', goal: 'Savings goal' };
+// ink that belongs to a note, so restoring the note brings its handwriting back too
+const inkFor = (n) => store.all('ink', true).filter((r) => [`note:${n.id}`, `postit:${n.id}`, `parts:${n.id}`, `list:proj:${n.id}`].includes(r.id) || r.id.startsWith(`job:${n.id}`) || r.id.startsWith(`proj:${n.id}:`));
+function deletedRecently() {
+  const since = Date.now() - 30 * 86400000;
+  const notes = store.all('notes', true).filter((n) => n.deleted && (n.updatedAt || 0) > since && !n.fresh);
+  const items = store.all('items', true).filter((n) => n.deleted && (n.updatedAt || 0) > since && (n.title || n.text));
+  const secs = store.all('sections', true).filter((x) => (x.deleted || x.removed) && (x.updatedAt || 0) > since);
+  return [
+    ...notes.map((n) => ({ at: n.updatedAt, label: n.title || n.company || n.name || (KIND_LABEL[n.kind] ? `${KIND_LABEL[n.kind]} (handwritten)` : 'Page'), kind: KIND_LABEL[n.kind] || 'Page',
+      restore: () => { store.put('notes', { id: n.id, deleted: false }); for (const r of inkFor(n)) if (r.deleted) store.put('ink', { id: r.id, deleted: false }); } })),
+    ...items.map((it) => ({ at: it.updatedAt, label: it.title || it.text, kind: 'List item', restore: () => store.put('items', { id: it.id, deleted: false }) })),
+    ...secs.map((x) => ({ at: x.updatedAt, label: x.name, kind: 'Section', restore: () => store.put('sections', { id: x.id, deleted: false, removed: false, hidden: false }) })),
+  ].sort((a, b) => b.at - a.at);
+}
+function deletedCard() {
+  const list = deletedRecently();
+  return card('Recently deleted',
+    h('p', { class: 'muted small' }, 'Anything you delete stays here for 30 days.'),
+    list.length ? h('div', { class: 'deleted-list' }, list.slice(0, 60).map((d) => h('div', { class: 'deleted-row' },
+      h('span', { class: 'dl-what' }, d.label), h('span', { class: 'dl-kind' }, `${d.kind} · ${D.fmtShort(D.key(new Date(d.at)))}`),
+      h('button', { class: 'btn sm', onclick: () => { d.restore(); toast('Restored'); bus.rerender(); } }, 'Restore'))))
+      : h('p', { class: 'muted small' }, 'Nothing deleted lately.'));
+}
 function dataCard() {
-  return card('Backup',
-
+  const last = Number(localStorage.getItem('sp-last-backup')) || 0;
+  return card('Backup and export',
+    h('p', { class: 'muted small' }, last ? `Last backup downloaded ${D.fmtShort(D.key(new Date(last)))}.` : 'You have not downloaded a backup yet. It takes a second and keeps a copy you control.'),
     h('div', { class: 'row gap wrap' },
-      h('button', { class: 'btn', onclick: exportData }, 'Download backup'),
-      h('label', { class: 'btn' }, 'Restore backup', h('input', { type: 'file', accept: 'application/json', hidden: true, onchange: (e) => importData(e.target.files[0]) }))));
+      h('button', { class: 'btn primary', onclick: exportData }, 'Download a backup'),
+      h('label', { class: 'btn' }, 'Restore from a backup', h('input', { type: 'file', accept: 'application/json', hidden: true, onchange: (e) => importData(e.target.files[0]) })),
+      h('button', { class: 'btn', onclick: printPages }, 'Save pages as a PDF')));
+}
+// Every handwritten Notes page, one per sheet, for "Save as PDF" in the print menu.
+function printPages() {
+  const pages = store.all('notes').filter((n) => !n.kind || n.kind === 'page' || n.kind === 'whiteboard').sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  const root = h('div', { id: 'print-root' });
+  for (const n of pages) {
+    const ink = store.get('ink', `note:${n.id}`);
+    const pg = h('section', { class: 'print-page' }, h('h1', {}, n.title || 'Untitled page'), n.day ? h('p', {}, D.fmtShort(n.day)) : null);
+    if (ink?.strokes?.length) pg.append(thumbnail(ink.strokes, 1400, ink.w || 1000, Math.max(1414, ink.h || 1414)));
+    if (n.text) pg.append(h('div', { class: 'print-text' }, n.text));
+    root.append(pg);
+  }
+  if (!pages.length) { toast('No Notes pages yet'); return; }
+  document.body.append(root);
+  document.documentElement.classList.add('printing');
+  const done = () => { document.documentElement.classList.remove('printing'); root.remove(); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  setTimeout(() => window.print(), 300);
+  setTimeout(() => { if (root.isConnected && !matchMedia('print').matches) done(); }, 60000);
 }
 function exportData() {
   const snap = store.snapshot();
   const blob = new Blob([JSON.stringify({ app: 'sahitis-planner', v: 1, at: new Date().toISOString(), data: snap })], { type: 'application/json' });
   const a = h('a', { href: URL.createObjectURL(blob), download: `sahitis-planner-backup-${new Date().toISOString().slice(0, 10)}.json` });
   document.body.append(a); a.click(); a.remove();
+  try { localStorage.setItem('sp-last-backup', String(Date.now())); } catch {}
 }
 async function importData(file) {
   if (!file) return;

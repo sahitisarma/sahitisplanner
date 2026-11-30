@@ -3,6 +3,7 @@
 // then you see the message, can fix it, and tap Send text.
 import { h, sheet, toast } from './ui.js';
 import * as store from './store.js';
+import { bus } from './bus.js';
 import * as model from './model.js';
 import { recognize } from './ink.js';
 import * as G from './google.js';
@@ -103,6 +104,25 @@ const typedLines = (items) => items.filter((i) => !i.done).map((i) => ({ text: i
 const fmt = (lines) => lines.map((l) => `${l.sub ? '   - ' : '- '}${l.text}`).join('\n');
 
 // groups: [{ title, inkId, items }]
+// Read a handwritten list and turn it into typed text you can copy, or typed items in the list.
+export async function makeTyped(sec, inkId) {
+  toast('Reading your handwriting…');
+  const lines = await inkLines(inkId, `${sec.name} list`);
+  if (!lines.length) { toast('Nothing to read. Everything is checked off or the page is empty.'); return; }
+  const text = h('textarea', { class: 'send-text', 'aria-label': 'Typed list' });
+  text.value = lines.map((l) => `${l.sub ? '    ' : ''}${l.text}`).join('\n');
+  const ui = sheet('Typed list', h('div', { class: 'send-sheet' },
+    h('p', { class: 'job-hint' }, 'Fix anything it read wrong, then copy it or add it as typed items.'),
+    text,
+    h('div', { class: 'send-actions' },
+      h('button', { class: 'btn', onclick: async () => { try { await navigator.clipboard.writeText(text.value); toast('Copied'); } catch { text.select(); toast('Selected. Use Copy.'); } } }, 'Copy'),
+      h('button', { class: 'btn primary', onclick: () => {
+        const rows = text.value.split('\n').map((t) => t.trim()).filter(Boolean);
+        for (const t of rows) model.newItem({ title: t, section: sec.id });
+        toast(`Added ${rows.length} typed item${rows.length === 1 ? '' : 's'}`); ui.close(); bus.rerender();
+      } }, 'Add as typed items'))));
+}
+
 export async function sendToPhone(title, groups) {
   toast('Getting your list ready…');
   const parts = [];

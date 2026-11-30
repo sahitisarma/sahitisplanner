@@ -4,7 +4,7 @@ import { dragTo } from '../drag.js';
 import * as store from '../store.js';
 import * as D from '../dates.js';
 import { icon } from '../icons.js';
-import { notesOf, newCard, openCard, NOTE_COLORS, STAGES, pillarsOf } from './board.js';
+import { notesOf, newCard, openCard, NOTE_COLORS, STAGES, pillarsOf, PLATFORMS } from './board.js';
 import { syncPostEvent } from './contentcal.js';
 import { occurrences, eventColor } from '../events.js';
 import { bus } from '../bus.js';
@@ -29,7 +29,7 @@ export function renderContent(host, sec, { compact = false } = {}) {
   const btns = h('span', {});
   const body = h('div', {});
   const draw = () => {
-    fill(tabs, [['plan', 'Pipeline'], ['calendar', 'Calendar'], ['brainstorm', 'Idea boards'], ['hooks', 'Hooks']].map(([k, l]) => h('button', { class: state.tab === k ? 'on' : '', onclick: () => setTab(k) }, l)));
+    fill(tabs, [['plan', 'Pipeline'], ['calendar', 'Calendar'], ['brainstorm', 'Idea boards'], ['hooks', 'Hooks'], ['results', 'Results']].map(([k, l]) => h('button', { class: state.tab === k ? 'on' : '', onclick: () => setTab(k) }, l)));
     fill(btns, h('div', { class: 'head-btns' },
       state.tab === 'plan' ? h('button', { class: 'btn', onclick: () => editPillars(sec) }, 'Pillars') : null,
       ['plan', 'calendar'].includes(state.tab) ? h('button', { class: 'btn primary', onclick: () => open(newCard(sec.id, 'idea', { stage: 'Idea', role: 'post' })) }, 'New post') : null));
@@ -37,6 +37,7 @@ export function renderContent(host, sec, { compact = false } = {}) {
       state.tab === 'plan' ? pipeline(sec)
         : state.tab === 'brainstorm' ? ideaBoard(sec)
           : state.tab === 'hooks' ? hooks(sec)
+            : state.tab === 'results' ? results(sec)
             : calendar(sec));
   };
   draw();
@@ -178,6 +179,31 @@ function calendar(sec) {
     unscheduled.length ? unscheduled.map(chip) : h('p', { class: 'subs-empty' }, 'Every post has a day.'));
   return h('div', { class: 'ccal' }, head, h('div', { class: 'ccal-split' }, grid, tray),
     h('p', { class: 'ccal-tip' }, 'Write on any day with your Pencil. Tap a day with your finger to plan a post there. Drag posts between days.'));
+}
+
+// Results: which pillars and platforms do best, from the numbers you log on posted posts.
+function results(sec) {
+  const done = posts(sec).filter((n) => n.results && Object.keys(n.results).length);
+  if (!done.length) return h('p', { class: 'collage-empty' }, 'When a post goes up, open it and fill in its views, likes and saves. This page then shows which pillars and platforms do best.');
+  const pillars = pillarsOf(sec);
+  const avg = (list, k) => (list.length ? list.reduce((t, n) => t + (Number(n.results[k]) || 0), 0) / list.length : 0);
+  const fmt = (v) => (v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k` : String(Math.round(v)));
+  const rowsBy = (keyOf, names, color) => {
+    const data = names.map((name) => { const list = done.filter((n) => keyOf(n) === name); return { name, n: list.length, views: avg(list, 'views'), saves: avg(list, 'saves') }; }).filter((d) => d.n).sort((a, b) => b.views - a.views);
+    const max = Math.max(1, ...data.map((d) => d.views));
+    return h('div', { class: 'ov-rows' }, data.map((d) => h('div', { class: 'ov-row res-row', title: `${d.n} post${d.n > 1 ? 's' : ''}` },
+      h('span', { class: 'ov-rl' }, d.name), h('span', { class: 'ov-rb' }, h('span', { style: { width: `${Math.max(3, Math.round((d.views / max) * 100))}%`, background: typeof color === 'function' ? color(d.name) : color } })),
+      h('span', { class: 'ov-rv' }, `${fmt(d.views)} views · ${fmt(d.saves)} saves`))));
+  };
+  const top = [...done].sort((a, b) => (Number(b.results.views) || 0) - (Number(a.results.views) || 0)).slice(0, 5);
+  const card = (t, ...k) => h('section', { class: 'rv-card' }, h('h3', { class: 'proj-h' }, t), ...k);
+  return h('div', { class: 'rv-grid' },
+    card('Average by pillar', rowsBy((n) => n.pillar || 'No pillar', [...pillars.map((p) => p.name), 'No pillar'], (name) => pillars.find((p) => p.name === name)?.color || '#B8868F')),
+    card('Average by platform', rowsBy((n) => n.platform || 'Not set', [...PLATFORMS, 'Not set'], '#C9536B')),
+    card('Top posts', h('div', { class: 'mini-list' }, top.map((n) => h('button', { class: 'mini-row', onclick: () => open(n) },
+      h('span', { class: 'mini-date' }, n.date ? D.fmtShort(n.date) : ''), h('span', {}, n.title || n.platform || 'Post'), h('span', { class: 'mini-stage' }, `${fmt(Number(n.results.views) || 0)} views`))))),
+    card('Totals', h('div', { class: 'job-summary' },
+      ...[['views', 'Views'], ['likes', 'Likes'], ['saves', 'Saves'], ['follows', 'New followers']].map(([k, l]) => h('div', { class: 'job-stat' }, h('div', { class: 'job-stat-n' }, fmt(done.reduce((t, n) => t + (Number(n.results[k]) || 0), 0))), h('div', { class: 'job-stat-l' }, l))))));
 }
 
 // Hooks: a lined page to write on. No checkboxes.

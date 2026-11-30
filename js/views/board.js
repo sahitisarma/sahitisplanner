@@ -119,6 +119,14 @@ export function openCard(n, { content = false } = {}) {
       chips('Also post on', PLATFORMS.filter((x) => x !== 'Other'), 'repurpose', { multi: true }),
       h('div', { class: 'pick-field' }, h('span', { class: 'pick-label' }, 'Post on'), dateButton(n.date || null, (d) => { n.date = d; save({ date: d }); syncPostEvent(n.id); }, { placeholder: 'Pick a day' })));
     partsPad = h('div', { class: 'parts-pad lined' });
+    // how the post did, once it's up
+    const METRICS = [['views', 'Views'], ['likes', 'Likes'], ['saves', 'Saves'], ['shares', 'Shares'], ['comments', 'Comments'], ['follows', 'New followers']];
+    const res = { ...(n.results || {}) };
+    const saveRes = debounce(() => save({ results: { ...res } }), 400);
+    extra.append(h('div', { class: 'results-box' },
+      h('span', { class: 'pick-label' }, 'Results (after it goes up)'),
+      h('div', { class: 'results-grid' }, METRICS.map(([k, l]) => h('label', { class: 'res-field' }, l,
+        h('input', { inputmode: 'numeric', value: res[k] ?? '', placeholder: '0', oninput: (e) => { const v = Number(e.target.value.replace(/[^\d]/g, '')); if (e.target.value === '') delete res[k]; else res[k] = v; if (n.stage !== 'Posted' && e.target.value) { n.stage = 'Posted'; save({ stage: 'Posted' }); } saveRes(); } }))))));
   }
   body.append(h('div', { class: 'postit-tools' }, colors,
     h('button', { class: 'btn sm', onclick: () => { n.pinned = !n.pinned; save({ pinned: n.pinned }); toast(n.pinned ? 'Pinned to the top' : 'Unpinned'); } }, n.pinned ? 'Unpin' : 'Pin')),

@@ -171,13 +171,27 @@ export function seed() {
   if (!store.meta('local:migr-sections-nov')) {
     const have = store.all('sections', true);
     let order = have.reduce((m, x) => Math.max(m, x.order ?? 0), 0) + 1;
-    for (const s of NEW_SECTIONS) if (!have.some((x) => x.id === s.id)) store.put('sections', { ...s, order: order++, hidden: false }, { silent: true });
+    const dup = (s) => have.some((x) => !x.deleted && (x.id === s.id || (s.id === 'chores' && /chore/i.test(x.name || '')) || (s.type !== 'list' && x.type === s.type)));
+    for (const s of NEW_SECTIONS) if (!dup(s)) store.put('sections', { ...s, order: order++, hidden: false }, { silent: true });
     store.setMeta('local:migr-sections-nov', true, { silent: true });
   }
   // Money is now called Finances
   if (!store.meta('local:migr-finances')) {
     for (const sec of store.all('sections')) if (sec.type === 'money' && sec.name === 'Money') store.put('sections', { id: sec.id, name: 'Finances' });
     store.setMeta('local:migr-finances', true, { silent: true });
+  }
+  // Only one Chores list: if a second, empty one got added, remove it
+  {
+    const chores = store.all('sections').filter((x) => /^chores?$/i.test((x.name || '').trim()));
+    if (chores.length > 1) {
+      const used = (x) => store.get('ink', `list:${x.id}`)?.strokes?.length || store.all('items').some((i) => i.section === x.id);
+      const keep = chores.find(used) || chores.find((x) => x.id !== 'chores') || chores[0];
+      for (const x of chores) if (x.id !== keep.id && !used(x)) {
+        store.remove('sections', x.id);
+        const L = layout();
+        saveLayout({ left: L.left.map((v) => (v === x.id ? keep.id : v)).filter((v, i, a) => a.indexOf(v) === i), right: L.right.map((v) => (v === x.id ? keep.id : v)).filter((v, i, a) => a.indexOf(v) === i) });
+      }
+    }
   }
   // Dashboard shows what matters most: chores and finances up top
   if (!store.meta('local:migr-dash-dec')) {

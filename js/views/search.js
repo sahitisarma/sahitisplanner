@@ -72,7 +72,7 @@ export function search(q) {
   const snip = (t) => { const s = String(t); const i = s.toLowerCase().indexOf(q); return (i > 30 ? '…' : '') + s.slice(Math.max(0, i - 30), i + q.length + 50).replace(/\s+/g, ' '); };
   const res = [];
   const secs = model.sections({ includeHidden: true });
-  for (const it of store.all('items')) if (hit(it.text)) { const s = secs.find((x) => x.id === it.section); res.push({ text: snip(it.text), where: s?.name || 'List', go: () => bus.navigate(it.section || 'todos') }); }
+  for (const it of store.all('items')) if (hit(it.title || it.text)) { const s = secs.find((x) => x.id === it.section); res.push({ text: snip(it.title || it.text), where: s?.name || 'List', go: () => bus.navigate(it.section || 'todos') }); }
   for (const n of store.all('notes')) {
     const fields = [n.title, n.text, n.company, n.role, n.name, n.jd, n.next, n.notes, n.salary, n.resume, n.platform, n.pillar].filter(Boolean);
     const f = fields.find(hit);

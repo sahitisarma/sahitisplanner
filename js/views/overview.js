@@ -38,15 +38,15 @@ function columns(values, labels, { color, height = 90, fmt = String, every = 1 }
   return s;
 }
 
-function rows(items, { color, fmt = String }) {
+function rows(items, { color, fmt = String, go }) {
   const max = Math.max(1, ...items.map(([, v]) => v));
-  return h('div', { class: 'ov-rows' }, items.map(([label, v]) => h('div', { class: 'ov-row', title: `${label}: ${fmt(v)}` },
+  return h('div', { class: 'ov-rows' }, items.map(([label, v]) => h(go ? 'button' : 'div', { class: `ov-row ${go ? 'tap' : ''}`, title: `${label}: ${fmt(v)}`, onclick: go ? (e) => { e.stopPropagation(); go(label); } : null },
     h('span', { class: 'ov-rl' }, label),
     h('span', { class: 'ov-rb' }, h('span', { style: { width: `${Math.max(v ? 3 : 0, Math.round((v / max) * 100))}%`, background: color } })),
     h('span', { class: 'ov-rv' }, fmt(v)))));
 }
 
-const card = (title, big, sub, chart, go) => h('button', { class: 'ov-card', onclick: go },
+const card = (title, big, sub, chart, go) => h('div', { class: 'ov-card', role: 'button', tabindex: 0, onclick: go },
   h('div', { class: 'ov-title' }, title),
   big != null ? h('div', { class: 'ov-big' }, big) : null,
   sub ? h('div', { class: 'ov-sub' }, sub) : null,
@@ -82,19 +82,19 @@ export function overview() {
     for (const d of Object.values(rec.checked)) { const i = week.indexOf(d); if (i >= 0) done[i]++; }
   }
   cards.push(card('Checked off this week', String(done.reduce((a, b) => a + b, 0)), 'tasks, chores and errands',
-    columns(done, week.map((d) => D.DOW_SHORT[D.parseKey(d).getDay()]), { color: '#C0283A' }), () => bus.navigate('todos')));
+    columns(done, week.map((d) => D.DOW_SHORT[D.parseKey(d).getDay()]), { color: '#C0283A' }), () => bus.navigate('review')));
 
   const pipe = [];
   if (contentSec) {
     const posts = notes.filter((n) => n.section === contentSec.id && n.kind === 'idea' && (!n.role || n.role === 'post'));
     const wk = posts.filter((n) => n.date && n.date >= today && n.date <= D.addDays(today, 6) && n.stage !== 'Posted').length;
-    pipe.push(h('div', { class: 'ov-half' }, h('div', { class: 'ov-sub2' }, `Content  ·  ${wk} this week`), rows(STAGES.map((s) => [s, posts.filter((n) => (n.stage || 'Idea') === s).length]), { color: '#C9536B' })));
+    pipe.push(h('div', { class: 'ov-half' }, h('div', { class: 'ov-sub2' }, `Content  ·  ${wk} this week`), rows(STAGES.map((s) => [s, posts.filter((n) => (n.stage || 'Idea') === s).length]), { color: '#C9536B', go: () => { localStorage.setItem('sp-content-tab', 'plan'); bus.navigate(contentSec.id); } })));
   }
   if (jobsSec) {
     const jobs = notes.filter((n) => n.section === jobsSec.id && n.kind === 'job');
-    pipe.push(h('div', { class: 'ov-half' }, h('div', { class: 'ov-sub2' }, 'Job search'), rows(JOB_STAGES.map((s) => [s, jobs.filter((j) => (j.stage === 'Closed' ? 'Rejected' : j.stage || 'Saved') === s).length]), { color: '#5B6C8F' })));
+    pipe.push(h('div', { class: 'ov-half' }, h('div', { class: 'ov-sub2' }, 'Job search'), rows(JOB_STAGES.map((s) => [s, jobs.filter((j) => (j.stage === 'Closed' ? 'Rejected' : j.stage || 'Saved') === s).length]), { color: '#5B6C8F', go: () => bus.navigate(jobsSec.id) })));
   }
-  if (pipe.length) cards.push(card('Pipelines', null, null, h('div', { class: 'ov-pipes' }, pipe), () => contentSec && bus.navigate(contentSec.id)));
+  if (pipe.length) cards.push(card('Pipelines', null, null, h('div', { class: 'ov-pipes' }, pipe), null));
 
   return h('div', { class: 'overview' }, cards);
 }

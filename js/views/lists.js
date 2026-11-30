@@ -7,7 +7,7 @@ import * as D from '../dates.js';
 import { itemList } from './items.js';
 import { checklistPage, projectSteps } from './checklist.js';
 import { bus } from '../bus.js';
-import { sendToPhone } from '../share.js';
+import { sendToPhone, makeTyped } from '../share.js';
 
 const add = (el, ...kids) => el.append(...kids.flat(Infinity).filter((k) => k != null && k !== false));
 const tabKey = (id) => `sp-tab-${id}`;
@@ -18,6 +18,7 @@ export function renderList(host, sec, { compact = false } = {}) {
   // Typed items (from quick capture or Google Tasks) show above the paper, if there are any.
   const typed = model.sectionItems(sec.id);
   const send = compact ? null : h('div', { class: 'list-actions' },
+    h('button', { class: 'chip', onclick: () => makeTyped(sec, `list:${sec.id}`) }, 'Make it typed'),
     h('button', { class: 'chip', onclick: () => sendToPhone(sec.name, [{ title: sec.name, inkId: `list:${sec.id}`, items: typed }]) }, 'Text to my phone'));
   add(host, h('div', { class: `listview ${compact ? 'compact' : ''}`, style: { '--c': sec.color } },
     send,

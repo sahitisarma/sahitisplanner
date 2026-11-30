@@ -213,20 +213,23 @@ function renderTopTabs() {
   const folded = pref == null ? matchMedia('(orientation: portrait)').matches : pref === '1';
   document.documentElement.classList.toggle('side-hidden', localStorage.getItem('sp-side-hidden') === '1');
   document.documentElement.classList.toggle('side-folded', folded);
-  const item = (id, label, color) => h('button', { class: `side-item ${cur === id ? 'on' : ''}`, style: { '--c': color }, title: label, onclick: () => navigate(id) },
-    h('span', { class: 'side-dot' }), h('span', { class: 'side-label' }, label));
+  const ICON_BY_TYPE = { calendar: 'calendar', todos: 'todo', errands: 'errands', tobuy: 'cart', notes: 'note', voice: 'mic', money: 'wallet', jobs: 'briefcase', projects: 'folder', content: 'camera', board: 'board' };
+  const iconFor = (id, s) => (id === 'everything' ? 'dashboard' : id === 'review' ? 'week' : id === 'settings' ? 'gear'
+    : ICON_BY_TYPE[s?.type] || ICON_BY_TYPE[id] || (/chore|clean/i.test(s?.name || '') ? 'chores' : /errand/i.test(s?.name || '') ? 'errands' : /buy|shop|grocer/i.test(s?.name || '') ? 'cart' : 'list'));
+  const item = (id, label, color, s) => h('button', { class: `side-item ${cur === id ? 'on' : ''}`, style: { '--c': color }, title: label, onclick: () => navigate(id) },
+    h('span', { class: 'side-ico' }, icon(iconFor(id, s), 18)), h('span', { class: 'side-label' }, label));
   const groupOf = (s) => (['content', 'projects', 'notes', 'voice', 'board'].includes(s.type) ? 1 : ['money', 'jobs'].includes(s.type) ? 2 : 0);
   const secs = model.sections();
   const kids = [
-    h('button', { class: 'side-item side-search', title: 'Search', onclick: () => openSearch() }, h('span', { class: 'side-dot ico' }, icon('search', 14)), h('span', { class: 'side-label' }, 'Search')),
+    h('button', { class: 'side-item side-search', title: 'Search', onclick: () => openSearch() }, h('span', { class: 'side-ico' }, icon('search', 17)), h('span', { class: 'side-label' }, 'Search')),
     item('everything', 'Dashboard', '#3A1C22'),
     item('review', 'This week', '#B8868F')];
   ['Plan', 'Make', 'Life'].forEach((name, g) => {
     const list = secs.filter((s) => groupOf(s) === g);
-    if (list.length) kids.push(h('div', { class: 'side-head' }, name), ...list.map((s) => item(s.id, s.name, s.color)));
+    if (list.length) kids.push(h('div', { class: 'side-head' }, name), ...list.map((s) => item(s.id, s.name, s.color, s)));
   });
   kids.push(h('div', { class: 'side-foot' },
-    h('button', { class: `side-item small ${cur === 'settings' ? 'on' : ''}`, style: { '--c': 'var(--muted)' }, title: 'Edit sections', onclick: () => navigate('settings') }, h('span', { class: 'side-dot' }), h('span', { class: 'side-label' }, 'Edit sections')),
+    h('button', { class: `side-item small ${cur === 'settings' ? 'on' : ''}`, style: { '--c': 'var(--muted)' }, title: 'Edit sections', onclick: () => navigate('settings') }, h('span', { class: 'side-ico' }, icon('gear', 17)), h('span', { class: 'side-label' }, 'Edit sections')),
     h('button', { class: 'side-fold', 'aria-label': folded ? 'Open the sidebar' : 'Fold the sidebar', onclick: () => { localStorage.setItem('sp-side-folded', folded ? '0' : '1'); renderTopTabs(); } }, icon(folded ? 'right' : 'left', 16))));
   fill(nav, kids);
 }

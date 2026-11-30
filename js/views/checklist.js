@@ -41,7 +41,24 @@ function toggle(inkId, r, el) {
 }
 
 // A full checklist page (zoomable). opts: height (css), minRows, compact
+// Repeating lines (chores like laundry) uncheck themselves when a new day, week or month starts.
+export function resetRepeats(inkId) {
+  const rec = store.get('ink', inkId);
+  if (!rec?.repeat || !rec.checked) return;
+  const today = D.todayKey();
+  const weekStart = D.addDays(today, -((D.parseKey(today).getDay() + 6) % 7));
+  const checked = { ...rec.checked };
+  let changed = false;
+  for (const [r, every] of Object.entries(rec.repeat)) {
+    const d = checked[r];
+    if (!d) continue;
+    const stale = every === 'daily' ? d < today : every === 'weekly' ? d < weekStart : d.slice(0, 7) < today.slice(0, 7);
+    if (stale) { delete checked[r]; changed = true; }
+  }
+  if (changed) store.put('ink', { id: inkId, checked }, { quiet: true });
+}
 export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'Checklist page', endless = minRows >= 30 } = {}) {
+  resetRepeats(inkId);
   const rec = store.get('ink', inkId);
   const host = h('div', { class: 'cl-host paper-checklist' });
   const viewport = h('div', { style: { '--vh': height } }, host);
@@ -54,13 +71,14 @@ export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'C
     const cur = store.get('ink', inkId);
     const checked = cur?.checked || {};
     const sub = cur?.sub || {};
+    const repeat = cur?.repeat || {};
     const rows = Math.ceil((surf.logicalH - TOP) / ROW);
     marks.replaceChildren();
     for (let r = 0; r < rows; r++) {
       const isSub = !!sub[r];
       const box = h('button', {
         class: `cl-box ${isSub ? 'sub' : ''} ${checked[r] ? 'on' : ''}`, 'data-r': r,
-        'aria-label': `${isSub ? 'Subtask' : 'Task'} on line ${r + 1}. Hold for subtask options`,
+        'aria-label': `${isSub ? 'Subtask' : 'Task'} on line ${r + 1}. Hold for subtask and repeat options`,
         style: { top: `calc(var(--u) * ${TOP + r * ROW + ROW / 2 - (isSub ? 12 : 15)})` },
         // The Pencil never sends a "click" on iPad (the page blocks it so writing
         // doesn't scroll), so pen taps are handled on pointerup instead.
@@ -77,6 +95,7 @@ export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'C
       ['pointerleave', 'pointercancel'].forEach((ev) => box.addEventListener(ev, () => clearTimeout(timer)));
       const done = h('div', { class: `cl-done ${isSub ? 'sub' : ''} ${checked[r] ? 'on' : ''}`, 'data-r': r, style: { top: `calc(var(--u) * ${TOP + r * ROW})`, height: `calc(var(--u) * ${ROW})` } });
       marks.append(box, done);
+      if (repeat[r]) marks.append(h('span', { class: 'cl-repeat', title: `Repeats ${repeat[r]}`, style: { top: `calc(var(--u) * ${TOP + r * ROW + ROW / 2 - 9})` } }, ({ daily: 'every day', weekly: 'every week', monthly: 'every month' })[repeat[r]]));
     }
   };
 
@@ -85,9 +104,14 @@ export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'C
     const cur = store.get('ink', inkId) || { id: inkId, strokes: [] };
     const sub = { ...(cur.sub || {}) };
     const isSub = !!sub[r];
+    const rep = { ...(cur.repeat || {}) };
+    const setRep = (v) => { if (v) rep[r] = v; else delete rep[r]; store.put('ink', { id: inkId, repeat: rep }, { quiet: true }); drawMarks(surfRef); };
     menu(anchor, [
       isSub ? { label: 'Make it a main task', run: () => { delete sub[r]; store.put('ink', { id: inkId, sub }, { quiet: true }); drawMarks(surfRef); } }
             : { label: 'Make it a subtask', run: () => { sub[r] = true; store.put('ink', { id: inkId, sub }, { quiet: true }); drawMarks(surfRef); } },
+      '-',
+      ...[['daily', 'Repeat every day'], ['weekly', 'Repeat every week'], ['monthly', 'Repeat every month']].map(([k, l]) => ({ label: `${rep[r] === k ? '✓  ' : ''}${l}`, run: () => setRep(rep[r] === k ? null : k) })),
+      rep[r] ? { label: 'Stop repeating', run: () => setRep(null) } : null,
     ].filter(Boolean));
   };
 
