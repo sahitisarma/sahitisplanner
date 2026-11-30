@@ -5,6 +5,7 @@ import { h, menu, sheet, colorRow, toast } from '../ui.js';
 import * as store from '../store.js';
 import * as model from '../model.js';
 import { renderSection } from './section.js';
+import { overview } from './overview.js';
 import { bus } from '../bus.js';
 
 export function renderEverything(host) {
@@ -35,6 +36,7 @@ export function renderEverything(host) {
         ...unused.map((s) => ({ label: s.name, run: () => model.saveLayout({ right: [...model.layout().right, s.id] }) })),
       ]) }, 'Add section'),
       h('button', { class: 'chip', onclick: () => model.saveLayout({ ...model.DEFAULT_LAYOUT }) }, 'Reset layout')),
+    overview(),
     spread));
 }
 

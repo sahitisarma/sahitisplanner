@@ -38,15 +38,22 @@ function tracker(sec) {
 }
 
 function jobCard(sec, j) {
-  const ink = store.get('ink', `job:${j.id}`);
-  const hasInk = ink?.strokes?.length;
+  const inkOf = (k) => store.get('ink', `job:${j.id}${k}`)?.strokes || [];
+  const co = inkOf(':company'), ro = inkOf(':role'), notes = inkOf('');
+  const hasInk = co.length || ro.length || notes.length;
   const el = h('div', { class: 'job-card', role: 'button', tabindex: 0 },
-    j.company ? h('div', { class: 'job-co' }, j.company) : null,
-    j.role ? h('div', { class: 'job-role' }, j.role) : null,
-    hasInk ? h('div', { class: 'job-ink' }) : null,
+    j.company ? h('div', { class: 'job-co' }, j.company) : co.length ? h('div', { class: 'job-ink co' }) : null,
+    j.role ? h('div', { class: 'job-role' }, j.role) : ro.length ? h('div', { class: 'job-ink ro' }) : null,
+    !j.company && !co.length && !ro.length && notes.length ? h('div', { class: 'job-ink nt' }) : null,
     !j.company && !hasInk ? h('div', { class: 'job-role faint' }, 'Empty') : null,
-    h('div', { class: 'job-meta' }, [j.applied ? `Applied ${D.fmtShort(j.applied)}` : null, j.next ? `Next: ${j.next}` : null].filter(Boolean).join('  ·  ')));
-  if (hasInk) queueMicrotask(() => { const w = el.querySelector('.job-ink'); if (w) { const t = inkPreview(ink.strokes.slice(0, 600), Math.max(120, w.clientWidth || 160)); if (t) w.append(t); } });
+    h('div', { class: 'job-meta' }, [j.applied ? `Applied ${D.fmtShort(j.applied)}` : null, j.link ? 'Has link' : null].filter(Boolean).join('  ·  ')));
+  queueMicrotask(() => {
+    const w = Math.max(120, (el.clientWidth || 170) - 24);
+    for (const [cls, strokes, mh] of [['co', co, 46], ['ro', ro, 36], ['nt', notes, 90]]) {
+      const box = el.querySelector(`.job-ink.${cls}`);
+      if (box && strokes.length) { const t = inkPreview(strokes, w, { maxH: mh, maxScale: 0.45 }); if (t) box.append(t); }
+    }
+  });
   dragToStage(el, sec, j);
   return el;
 }
@@ -80,25 +87,29 @@ function editJob(sec, j) {
     h('label', { class: 'mini-field' }, 'Link', h('input', { value: j.link || '', placeholder: 'Paste the posting link', oninput: (e) => saveLater({ link: e.target.value.trim() }) })),
     j.link ? h('a', { class: 'link-add', href: j.link, target: '_blank', rel: 'noopener' }, 'Open posting') : null);
   drawStages(); fill(dates, datesRow());
-  const pad = h('div', { class: 'job-pad paper-dots' });
+  // A lined strip to write each part by hand
+  const FIELDS = [['company', 'Company', 110], ['role', 'Role', 110], ['next', 'Next step', 110], ['notes', 'Notes', 360]];
+  const strips = FIELDS.map(([k, label, hgt]) => {
+    const pad = h('div', { class: 'job-strip lined' });
+    queueMicrotask(() => inkPad(pad, k === 'notes' ? `job:${j.id}` : `job:${j.id}:${k}`, { logicalH: hgt, grow: k === 'notes', minH: hgt, label: `${label}, handwritten` }));
+    return h('div', { class: 'job-field' }, h('span', { class: 'pick-label' }, label), pad);
+  });
   const typed = (j.company || j.role || j.next || j.notes) ? h('div', { class: 'job-typed' },
     [j.company, j.role, j.next ? `Next: ${j.next}` : '', j.notes].filter(Boolean).map((t) => h('div', {}, t))) : null;
-  const body = h('div', { class: 'job-editor' }, stageRow, dates, typed,
-    h('p', { class: 'job-hint' }, 'Write the company, the role, and any notes'), pad);
+  const body = h('div', { class: 'job-editor' }, stageRow, dates, typed, ...strips);
   sheet(j.company || 'Job', body, {
     wide: true,
     onClose: () => {
-      const ink = store.get('ink', `job:${j.id}`);
-      if (j.fresh && !ink?.strokes?.length && !j.company) store.remove('notes', j.id);
+      const any = ['', ':company', ':role', ':next'].some((k) => store.get('ink', `job:${j.id}${k}`)?.strokes?.length);
+      if (j.fresh && !any && !j.company) store.remove('notes', j.id);
       else if (j.fresh) store.put('notes', { id: j.id, fresh: false }, { quiet: true });
       bus.rerender();
     },
     actions: [
-      { label: 'Delete', run: async () => { if (!(await confirmSheet('Delete this job?', 'Its handwriting goes too.', 'Delete'))) return false; store.remove('notes', j.id); store.remove('ink', `job:${j.id}`); } },
+      { label: 'Delete', run: async () => { if (!(await confirmSheet('Delete this job?', 'Its handwriting goes too.', 'Delete'))) return false; store.remove('notes', j.id); ['', ':company', ':role', ':next'].forEach((k) => store.remove('ink', `job:${j.id}${k}`)); } },
       { label: 'Done', kind: 'primary' },
     ],
   });
-  queueMicrotask(() => inkPad(pad, `job:${j.id}`, { logicalH: 600, grow: true, minH: 600, label: 'Job handwriting' }));
 }
 
 function summary(sec) {

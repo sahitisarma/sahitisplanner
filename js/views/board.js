@@ -6,11 +6,16 @@ import * as D from '../dates.js';
 import { thumbnail } from '../ink.js';
 import { inkPad } from './inkpad.js';
 import { bus } from '../bus.js';
+import { syncPostEvent, removePostEvent } from './contentcal.js';
 
 export const NOTE_COLORS = ['#FFF6C9', '#FBD9E1', '#DDEFD9', '#D9E8F5', '#E9DDF3', '#FFE3CC', '#FFFFFF'];
 export const PLATFORMS = ['Instagram', 'TikTok', 'YouTube', 'Pinterest', 'Other'];
 export const STAGES = ['Idea', 'Scripting', 'Filming', 'Editing', 'Scheduled', 'Posted'];
-export const DEFAULT_PILLARS = [{ name: 'Educate', color: '#5B6C8F' }, { name: 'Inspire', color: '#C9536B' }, { name: 'Behind the scenes', color: '#8C6A5D' }, { name: 'Personal', color: '#D9849A' }];
+export const DEFAULT_PILLARS = [
+  { name: 'Educate', color: '#5B6C8F' }, { name: 'Inspire', color: '#C9536B' }, { name: 'Behind the scenes', color: '#8C6A5D' },
+  { name: 'UX/Product', color: '#6F9A74' }, { name: 'Typography', color: '#3A1C22' }, { name: 'Branding', color: '#C0283A' },
+  { name: 'Posters', color: '#E0A458' }, { name: 'Illustration', color: '#D9849A' },
+];
 export const pillarsOf = (sec) => store.get('sections', sec.id)?.pillars || DEFAULT_PILLARS;
 
 export const notesOf = (sectionId, kind) => store.all('notes')
@@ -85,10 +90,13 @@ export function openCard(n, { content = false } = {}) {
   const title = h('input', { class: 'postit-title-in', value: n.title || '', placeholder: 'Title', 'aria-label': 'Title', oninput: (e) => saveText({ title: e.target.value }) });
   const text = h('textarea', { class: 'postit-text-in', placeholder: 'Type here, or write with your Pencil', 'aria-label': 'Note text', oninput: (e) => saveText({ text: e.target.value }) });
   text.value = n.text || '';
-  const pad = h('div', { class: 'postit-pad' });
+  const role = content ? (n.role || 'post') : 'note';
+  const pad = h('div', { class: `postit-pad ${role === 'hook' ? 'lined' : ''}` });
+  if (content) { title.placeholder = role === 'hook' ? 'Hook (or write it below)' : role === 'core' ? 'Main piece of content' : 'Title (optional)'; text.style.display = 'none'; }
   paper.append(title, pad, text);
   let extra = null;
-  if (content) {
+  let partsPad = null;
+  if (content && role === 'post') {
     // tap to pick: no typing needed
     const chips = (label, opts, key, { multi = false, colors = {} } = {}) => {
       const row = h('div', { class: 'chip-row' });
@@ -109,22 +117,28 @@ export function openCard(n, { content = false } = {}) {
       chips('Platform', PLATFORMS, 'platform'),
       pillars.length ? chips('Pillar', pillars.map((p) => p.name), 'pillar', { colors: Object.fromEntries(pillars.map((p) => [p.name, p.color])) }) : null,
       chips('Also post on', PLATFORMS.filter((x) => x !== 'Other'), 'repurpose', { multi: true }),
-      h('div', { class: 'pick-field' }, h('span', { class: 'pick-label' }, 'Post on'), dateButton(n.date || null, (d) => { n.date = d; save({ date: d }); }, { placeholder: 'Pick a day' })));
+      h('div', { class: 'pick-field' }, h('span', { class: 'pick-label' }, 'Post on'), dateButton(n.date || null, (d) => { n.date = d; save({ date: d }); syncPostEvent(n.id); }, { placeholder: 'Pick a day' })));
+    partsPad = h('div', { class: 'parts-pad lined' });
   }
   body.append(h('div', { class: 'postit-tools' }, colors,
     h('button', { class: 'btn sm', onclick: () => { n.pinned = !n.pinned; save({ pinned: n.pinned }); toast(n.pinned ? 'Pinned to the top' : 'Unpinned'); } }, n.pinned ? 'Unpin' : 'Pin')),
-  ...(extra ? [extra] : []), paper);
-  const ui = sheet(content ? 'Content idea' : 'Post-it', body, {
+  ...(extra ? [extra] : []), paper,
+  ...(partsPad ? [h('div', { class: 'parts-box' }, h('h4', { class: 'proj-h' }, 'Parts in this video'), h('p', { class: 'job-hint' }, 'Doing a few things in one video? Write each part on its own line.'), partsPad)] : []));
+  const ui = sheet(content ? ({ hook: 'Hook', core: 'Main piece', post: 'Post or video' })[role] : 'Post-it', body, {
     wide: true,
     onClose: () => { saveText.flush(); bus.rerender(); },
     actions: [
       { label: 'Delete', run: async () => {
         if (!(await confirmSheet('Delete this note?', 'It will be removed with its handwriting.', 'Delete'))) return false;
-        store.remove('notes', n.id); store.remove('ink', `postit:${n.id}`);
+        removePostEvent(n);
+        store.remove('notes', n.id); store.remove('ink', `postit:${n.id}`); store.remove('ink', `parts:${n.id}`);
       } },
       { label: 'Done', kind: 'primary' },
     ],
   });
-  queueMicrotask(() => inkPad(pad, `postit:${n.id}`, { logicalH: 500, grow: true, minH: 500, label: 'Handwriting' }));
+  queueMicrotask(() => {
+    inkPad(pad, `postit:${n.id}`, { logicalH: role === 'hook' ? 260 : 500, grow: true, minH: role === 'hook' ? 260 : 500, label: 'Handwriting' });
+    if (partsPad) inkPad(partsPad, `parts:${n.id}`, { logicalH: 420, grow: true, minH: 420, label: 'Parts in this video' });
+  });
   return ui;
 }

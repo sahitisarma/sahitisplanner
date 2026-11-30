@@ -75,7 +75,6 @@ const DEFAULT_SECTIONS = [
 ];
 
 const NEW_SECTIONS = [
-  { id: 'postits', type: 'board', name: 'Post-its', color: '#D8B4A0' },
   { id: 'content', type: 'content', name: 'Content', color: '#C9536B' },
   { id: 'jobs', type: 'jobs', name: 'Job Search', color: '#5B6C8F' },
   { id: 'money', type: 'money', name: 'Finances', color: '#8C6A5D' },
@@ -109,7 +108,7 @@ export const DEFAULT_SETTINGS = {
 
 export const DEFAULT_LAYOUT = {
   // Everything view: two pages like an open planner.
-  left: ['calendar', 'money', 'projects'],
+  left: ['calendar', 'content', 'money', 'projects'],
   right: ['todos', 'chores', 'errands', 'tobuy'],
   split: 0.48, // left page width share (landscape)
   sizes: {}, // panelId -> flex-grow weight
@@ -202,6 +201,34 @@ export function seed() {
     [...dash.map((d) => secs.find((x) => x.id === d)).filter(Boolean), ...secs.filter((x) => !dash.includes(x.id))]
       .forEach((x, k) => { if (x.order !== k) store.put('sections', { id: x.id, order: k }); });
     store.setMeta('local:migr-dash-dec', true, { silent: true });
+  }
+  // Post-its folded into Content: they move to a "Post-its" board there, and the tab goes away
+  if (!store.meta('local:migr-postits-content')) {
+    const pi = store.get('sections', 'postits');
+    const content = store.all('sections').find((x) => x.type === 'content');
+    if (pi && content) {
+      const notes = store.all('notes').filter((n) => n.section === 'postits' && n.kind === 'postit');
+      if (notes.length) {
+        notes.forEach((n, i) => store.put('notes', { id: n.id, section: content.id, kind: 'idea', role: 'note', board: 'postits', x: 200 + (i % 5) * 250, y: 200 + Math.floor(i / 5) * 260 }));
+        const boards = content.boards || [{ id: 'main', name: 'Main board' }];
+        if (!boards.some((b) => b.id === 'postits')) store.put('sections', { id: content.id, boards: [...boards, { id: 'postits', name: 'Post-its' }] });
+      }
+      store.put('sections', { id: 'postits', hidden: true });
+      const L = layout();
+      saveLayout({ left: L.left.filter((x) => x !== 'postits'), right: L.right.filter((x) => x !== 'postits') });
+    }
+    store.setMeta('local:migr-postits-content', true, { silent: true });
+  }
+  // Content shows up on the dashboard
+  if (!store.meta('local:migr-dash-content')) {
+    const content = store.all('sections').find((x) => x.type === 'content' && !x.hidden);
+    const L = layout();
+    if (content && !L.left.includes(content.id) && !L.right.includes(content.id)) {
+      const left = [...L.left]; const at = left.indexOf('calendar');
+      left.splice(at >= 0 ? at + 1 : 0, 0, content.id);
+      saveLayout({ left });
+    }
+    store.setMeta('local:migr-dash-content', true, { silent: true });
   }
   if (!store.all('stores', true).length) {
     ['Target', 'Trader Joe’s', 'Pharmacy'].forEach((name, i) =>

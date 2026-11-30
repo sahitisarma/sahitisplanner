@@ -4,7 +4,7 @@ import * as store from './store.js';
 import * as model from './model.js';
 import * as sync from './sync.js';
 import * as G from './google.js';
-import { h, $, toast, menu, fill } from './ui.js';
+import { h, $, toast, menu, fill, closeMenu } from './ui.js';
 import { bus } from './bus.js';
 import { mountDock } from './dock.js';
 import { renderEverything } from './views/everything.js';
@@ -31,6 +31,7 @@ async function boot() {
     h('div', { id: 'app' },
       h('header', { id: 'topbar' },
         h('button', { class: 'logo', onclick: () => navigate('everything'), 'aria-label': 'Dashboard' }, 'Sahiti’s Planner'),
+        h('button', { id: 'section-pick', 'aria-haspopup': 'menu', 'aria-label': 'Go to a section' }),
         h('div', { id: 'toolbar-host' }),
         h('div', { class: 'top-right' },
           h('button', { id: 'status', class: 'status', 'aria-live': 'polite', onclick: onStatusTap }),
@@ -170,13 +171,26 @@ function restoreScroll(s) {
   if (s.__win) window.scrollTo(0, s.__win);
 }
 
+// Sections live in one dropdown at the top left, instead of tabs down the side.
 function renderTabs() {
-  const tabs = $('#tabs');
+  const pick = $('#section-pick');
+  if (!pick) return;
   const cur = route.split('/')[0] === 'notes' && route.includes('/') ? 'notes' : route;
-  fill(tabs, 
-    h('button', { class: `tab ${cur === 'everything' ? 'on' : ''}`, style: { '--c': 'var(--ink)' }, onclick: () => navigate('everything') }, h('span', {}, 'Dashboard')),
-    ...model.sections().map((s) => h('button', { class: `tab ${cur === s.id ? 'on' : ''}`, style: { '--c': s.color, '--tc': textOn(s.color) }, onclick: () => navigate(s.id) }, h('span', {}, s.name))),
-    h('button', { class: `tab add ${cur === 'settings' ? 'on' : ''}`, style: { '--c': 'var(--s6)' }, 'aria-label': 'Manage sections', onclick: () => navigate('settings') }, h('span', {}, 'Edit')));
+  const secs = model.sections();
+  const now = secs.find((s) => s.id === cur);
+  const name = cur === 'everything' ? 'Dashboard' : cur === 'settings' ? 'Settings' : now?.name || 'Sections';
+  fill(pick, h('span', { class: 'sp-dot', style: { background: now?.color || 'var(--ink)' } }), h('span', { class: 'sp-name' }, name), icon('down', 16));
+  pick.onclick = () => {
+    const item = (id, label, color) => ({ el: h('button', { class: `menu-item sec-item ${cur === id ? 'on' : ''}`, onclick: () => { closeMenu(); navigate(id); } },
+      h('span', { class: 'sp-dot', style: { background: color } }), label) });
+    menu(pick, [
+      item('everything', 'Dashboard', 'var(--ink)'),
+      '-',
+      ...secs.map((s) => item(s.id, s.name, s.color)),
+      '-',
+      item('settings', 'Edit sections and settings', 'transparent'),
+    ]);
+  };
 }
 
 function textOn(hex) {

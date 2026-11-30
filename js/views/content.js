@@ -1,18 +1,21 @@
-// Content: ideas as a collage of cards, and a content calendar of what posts when.
+// Content: a pipeline of posts, a content calendar linked to Google, idea boards and hooks.
 import { h, fill, sheet, toast, menu, confirmSheet } from '../ui.js';
 import { dragTo } from '../drag.js';
 import * as store from '../store.js';
 import * as D from '../dates.js';
 import { icon } from '../icons.js';
 import { notesOf, newCard, openCard, NOTE_COLORS, STAGES, pillarsOf } from './board.js';
-import { checklistPage } from './checklist.js';
+import { syncPostEvent } from './contentcal.js';
+import { occurrences, eventColor } from '../events.js';
 import { bus } from '../bus.js';
 import { inkPad } from './inkpad.js';
 import { thumbnail, inkPreview } from '../ink.js';
 
 const state = { tab: localStorage.getItem('sp-content-tab') || 'plan', month: D.startOfMonth(D.todayKey()) };
 if (state.tab === 'ideas') state.tab = 'brainstorm';
-const posts = (sec) => notesOf(sec.id, 'idea');
+if (state.tab === 'todo') state.tab = 'plan';
+const allIdeas = (sec) => notesOf(sec.id, 'idea');
+const posts = (sec) => allIdeas(sec).filter((n) => !n.role || n.role === 'post');
 const stageOf = (n) => n.stage || 'Idea';
 const thumbOf = (n, w) => { const ink = store.get('ink', `postit:${n.id}`); return ink?.strokes?.length ? inkPreview(ink.strokes.slice(0, 600), w) : null; };
 const open = (n) => openCard(n, { content: true });
@@ -24,67 +27,90 @@ export function renderContent(host, sec, { compact = false } = {}) {
   const btns = h('span', {});
   const body = h('div', {});
   const draw = () => {
-    fill(tabs, [['plan', 'Pipeline'], ['calendar', 'Calendar'], ['brainstorm', 'Brainstorm'], ['hooks', 'Hooks'], ['todo', 'To-do']].map(([k, l]) => h('button', { class: state.tab === k ? 'on' : '', onclick: () => setTab(k) }, l)));
+    fill(tabs, [['plan', 'Pipeline'], ['calendar', 'Calendar'], ['brainstorm', 'Idea boards'], ['hooks', 'Hooks']].map(([k, l]) => h('button', { class: state.tab === k ? 'on' : '', onclick: () => setTab(k) }, l)));
     fill(btns, h('div', { class: 'head-btns' },
       state.tab === 'plan' ? h('button', { class: 'btn', onclick: () => editPillars(sec) }, 'Pillars') : null,
-      ['plan', 'calendar'].includes(state.tab) ? h('button', { class: 'btn primary', onclick: () => open(newCard(sec.id, 'idea', { stage: 'Idea' })) }, 'New idea') : null));
+      ['plan', 'calendar'].includes(state.tab) ? h('button', { class: 'btn primary', onclick: () => open(newCard(sec.id, 'idea', { stage: 'Idea', role: 'post' })) }, 'New post') : null));
     fill(body,
       state.tab === 'plan' ? pipeline(sec)
         : state.tab === 'brainstorm' ? ideaBoard(sec)
           : state.tab === 'hooks' ? hooks(sec)
-            : state.tab === 'todo' ? checklistPage(`list:${sec.id}`, { minRows: 30, label: 'Content to-do page' })
-              : calendar(sec));
+            : calendar(sec));
   };
   draw();
   host.append(h('div', { class: 'content-view' }, h('div', { class: 'sub-head' }, tabs, btns), body));
 }
 
-// One card per post. It moves left to right as you make it.
+// One card per post. It moves left to right as you make it, grouped by when it goes up.
+const showAllPosted = new Set();
 function pipeline(sec) {
-  const all = posts(sec);
+  const pf = state.pillar || 'All';
+  const all = posts(sec).filter((n) => pf === 'All' || n.pillar === pf);
   const today = D.todayKey(), weekEnd = D.addDays(today, 6);
   const thisWeek = all.filter((n) => n.date && n.date >= today && n.date <= weekEnd && stageOf(n) !== 'Posted').length;
   const ready = all.filter((n) => ['Editing', 'Scheduled'].includes(stageOf(n))).length;
   const postedMonth = all.filter((n) => stageOf(n) === 'Posted' && (n.date || '').startsWith(today.slice(0, 7))).length;
   const pillars = pillarsOf(sec);
   const pColor = (name) => pillars.find((p) => p.name === name)?.color;
+  const card = (n) => {
+    const late = n.date && n.date < today && stageOf(n) !== 'Posted';
+    const parts = store.get('ink', `parts:${n.id}`)?.strokes?.length;
+    const el = h('div', { class: 'job-card pipe-card', role: 'button', tabindex: 0, style: { '--pc': pColor(n.pillar) || 'transparent' } },
+      h('div', { class: 'pipe-top' },
+        h('span', { class: `pipe-date ${late ? 'late' : ''}` }, n.date ? D.fmtShort(n.date) : 'No date'),
+        n.platform ? h('span', { class: 'pipe-plat' }, n.platform) : null),
+      n.title ? h('div', { class: 'job-co' }, n.title) : null,
+      h('div', { class: 'job-ink' }),
+      !n.title && !store.get('ink', `postit:${n.id}`)?.strokes?.length ? h('div', { class: 'job-role faint' }, 'Untitled post') : null,
+      (n.pillar || parts) ? h('div', { class: 'job-meta' }, [n.pillar, parts ? 'Has parts' : null].filter(Boolean).join('  ·  ')) : null);
+    queueMicrotask(() => { const t = thumbOf(n, Math.max(140, el.clientWidth - 24 || 180)); if (t) el.querySelector('.job-ink').append(t); });
+    dragTo(el, { targets: '.pipe-board .job-col', onTap: () => open(n), onDrop: (z) => {
+      const st2 = z.dataset.stage; if (!st2 || st2 === stageOf(n)) return;
+      store.put('notes', { id: n.id, stage: st2 }); toast(`Moved to ${st2}`); bus.rerender();
+    } });
+    return el;
+  };
+  const groups = (list, st) => {
+    if (st === 'Posted') {
+      const sorted = list.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      const showAll = showAllPosted.has(sec.id);
+      return [sorted.slice(0, showAll ? 999 : 4).map(card), sorted.length > 4 ? h('button', { class: 'link-btn', onclick: () => { showAll ? showAllPosted.delete(sec.id) : showAllPosted.add(sec.id); bus.rerender(); } }, showAll ? 'Show less' : `Show all ${sorted.length}`) : null];
+    }
+    const by = { week: [], later: [], none: [], late: [] };
+    for (const n of list) by[!n.date ? 'none' : n.date < today ? 'late' : n.date <= weekEnd ? 'week' : 'later'].push(n);
+    for (const k of Object.keys(by)) by[k].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+    return [['late', 'Past due'], ['week', 'This week'], ['later', 'Later'], ['none', 'No date yet']].filter(([k]) => by[k].length)
+      .map(([k, l]) => [h('div', { class: `pipe-group ${k}` }, l), by[k].map(card)]);
+  };
+  const filterRow = h('div', { class: 'pillar-filter' }, ['All', ...pillars.map((p) => p.name)].map((name) => h('button', {
+    class: `pf ${pf === name ? 'on' : ''}`, style: { '--pc': pColor(name) || 'var(--ink)' }, onclick: () => { state.pillar = name; bus.rerender(); } }, name)));
   return h('div', {},
+    filterRow,
     h('div', { class: 'job-summary content-stats' },
       stat(thisWeek, 'Posting this week'), stat(ready, 'Almost ready'), stat(all.filter((n) => stageOf(n) === 'Idea').length, 'Ideas waiting'), stat(postedMonth, 'Posted this month')),
-    h('div', { class: 'job-board pipe-board' }, STAGES.map((st) => {
-      const list = all.filter((n) => stageOf(n) === st).sort((a, b) => (a.date || '9').localeCompare(b.date || '9') || (b.createdAt || 0) - (a.createdAt || 0));
+    h('div', { class: 'pipe-scroll' }, h('div', { class: 'job-board pipe-board' }, STAGES.map((st) => {
+      const list = all.filter((n) => stageOf(n) === st);
       return h('div', { class: 'job-col', 'data-stage': st },
         h('div', { class: 'job-col-head' }, h('span', {}, st), h('span', { class: 'job-count' }, String(list.length))),
         st === 'Idea' ? quickWrite(sec) : null,
-        list.map((n) => {
-          const el = h('div', { class: 'job-card pipe-card', role: 'button', tabindex: 0, style: { '--pc': pColor(n.pillar) || 'transparent' } },
-            n.title ? h('div', { class: 'job-co' }, n.title) : null,
-            h('div', { class: 'job-ink' }),
-            !n.title && !store.get('ink', `postit:${n.id}`)?.strokes?.length ? h('div', { class: 'job-role faint' }, n.text?.slice(0, 60) || 'Untitled idea') : null,
-            h('div', { class: 'job-meta' }, [n.platform, n.pillar, n.date ? D.fmtShort(n.date) : null].filter(Boolean).join('  ·  ')));
-          queueMicrotask(() => { const t = thumbOf(n, Math.max(120, el.clientWidth - 24 || 150)); if (t) el.querySelector('.job-ink').append(t); });
-          dragTo(el, { targets: '.pipe-board .job-col', onTap: () => open(n), onDrop: (z) => {
-            const st2 = z.dataset.stage; if (!st2 || st2 === stageOf(n)) return;
-            store.put('notes', { id: n.id, stage: st2 }); toast(`Moved to ${st2}`); bus.rerender();
-          } });
-          return el;
-        }));
-    })),
-    h('p', { class: 'ccal-tip' }, 'Drag a card to the next step. Press and hold first if you are using your finger.'));
+        groups(list, st));
+    }))),
+    h('p', { class: 'ccal-tip' }, 'Drag a card to the next step. With your finger, press and hold first.'));
 }
+
 // Write an idea straight onto the board: when you stop writing, it becomes a card.
 function quickWrite(sec) {
   const id = `quick:${sec.id}`;
   const pad = h('div', { class: 'quick-pad', 'data-nodrag': '' });
-  const wrap = h('div', { class: 'quick-wrap' }, pad, h('div', { class: 'quick-tip' }, 'Write an idea here'));
+  const wrap = h('div', { class: 'quick-wrap' }, pad, h('div', { class: 'quick-tip' }, 'Write a post idea here'));
   let t = null;
-  queueMicrotask(() => inkPad(pad, id, { logicalH: 640, label: 'Write a new idea', onChange: (strokes) => {
+  queueMicrotask(() => inkPad(pad, id, { logicalH: 640, label: 'Write a new post idea', onChange: (strokes) => {
     clearTimeout(t);
     if (!strokes.length) return;
     t = setTimeout(() => {
       const cur = store.get('ink', id);
       if (!cur?.strokes?.length) return;
-      const n = newCard(sec.id, 'idea', { stage: 'Idea' });
+      const n = newCard(sec.id, 'idea', { stage: 'Idea', role: 'post' });
       store.put('ink', { id: `postit:${n.id}`, strokes: cur.strokes, h: 500 });
       store.put('ink', { id, strokes: [] });
       bus.rerender();
@@ -95,6 +121,8 @@ function quickWrite(sec) {
 
 const stat = (n, l) => h('div', { class: 'job-stat' }, h('div', { class: 'job-stat-n' }, String(n)), h('div', { class: 'job-stat-l' }, l));
 
+// Content calendar: write on the days with your Pencil, drag posts around, see your Google events.
+// A post with a day also goes on your Google Calendar.
 function calendar(sec) {
   const all = posts(sec);
   const dated = all.filter((n) => n.date);
@@ -105,42 +133,70 @@ function calendar(sec) {
   const today = D.todayKey();
   const pillars = pillarsOf(sec);
   const pColor = (name) => pillars.find((p) => p.name === name)?.color;
+  let gEvents = [];
+  try { const mine = new Set(all.map((n) => n.eventId).filter(Boolean)); gEvents = occurrences(start, D.addDays(start, 41)).filter((o) => !mine.has(o.ev.id) && !/^Post: /.test(o.ev.summary || '')); } catch {}
+  const evDay = (o) => D.key(o.start);
   const step = (k) => { state.month = D.addMonths(state.month, k); bus.rerender(); };
   const head = h('div', { class: 'ccal-head' },
     h('button', { class: 'icon-btn', 'aria-label': 'Previous month', onclick: () => step(-1) }, icon('left')),
     h('h3', { class: 'ccal-title' }, D.fmtMonth(m)),
-    h('button', { class: 'icon-btn', 'aria-label': 'Next month', onclick: () => step(1) }, icon('right')));
+    h('button', { class: 'icon-btn', 'aria-label': 'Next month', onclick: () => step(1) }, icon('right')),
+    h('span', { class: 'ccal-legend' }, 'Posts sync to your Google Calendar'));
   const chip = (n) => {
     const el = h('div', { class: `ccal-post ${stageOf(n) === 'Posted' ? 'done' : ''}`, role: 'button', style: { background: n.color || NOTE_COLORS[0], '--pc': pColor(n.pillar) || 'transparent' } },
-      h('span', { class: 'ccal-post-t' }, n.title || n.text?.slice(0, 30) || 'Untitled'), h('span', { class: 'ccal-post-s' }, [n.platform, stageOf(n) !== 'Idea' ? stageOf(n) : null].filter(Boolean).join(' · ')));
+      h('span', { class: 'ccal-post-t' }, n.title || (n.platform ? `${n.platform} post` : 'Post')), h('span', { class: 'ccal-post-s' }, stageOf(n)));
     dragTo(el, { targets: '.ccal-cell[data-day], .ccal-tray', onTap: () => open(n), onDrop: (z) => {
       const day = z.dataset.day || null;
       if (day === (n.date || null)) return;
-      store.put('notes', { id: n.id, date: day }); toast(day ? `Moved to ${D.fmtShort(day)}` : 'Moved to unscheduled'); bus.rerender();
+      store.put('notes', { id: n.id, date: day }); syncPostEvent(n.id);
+      toast(day ? `Moved to ${D.fmtShort(day)}` : 'Moved to not scheduled'); bus.rerender();
     } });
     return el;
   };
-  const grid = h('div', { class: 'ccal-grid' }, D.DOW_SHORT.map((d) => h('div', { class: 'ccal-dow' }, d)));
+  const cells = h('div', { class: 'ccal-cells' });
   for (let i = 0; i < 42; i++) {
     const day = D.addDays(start, i);
     const inMonth = day.slice(0, 7) === m.slice(0, 7);
-    grid.append(h('div', { class: `ccal-cell ${inMonth ? '' : 'out'} ${day === today ? 'today' : ''}`, 'data-day': day,
-      onclick: (e) => { if (e.target.closest('.ccal-post')) return; open(newCard(sec.id, 'idea', { date: day, stage: 'Idea' })); } },
+    const evs = gEvents.filter((o) => evDay(o) === day).slice(0, 2);
+    cells.append(h('div', { class: `ccal-cell ${inMonth ? '' : 'out'} ${day === today ? 'today' : ''}`, 'data-day': day,
+      onclick: (e) => { if (e.target.closest('.ccal-post')) return; open(newCard(sec.id, 'idea', { date: day, stage: 'Idea', role: 'post' })); } },
       h('span', { class: 'ccal-num' }, String(D.parseKey(day).getDate())),
+      evs.map((o) => h('span', { class: 'ccal-gev', style: { '--ec': eventColor(o.ev) } }, o.ev.summary || 'Event')),
       dated.filter((n) => n.date === day).map(chip)));
   }
+  const grid = h('div', { class: 'ccal-gridwrap' },
+    h('div', { class: 'ccal-dows' }, D.DOW_SHORT.map((d) => h('div', { class: 'ccal-dow' }, d))),
+    h('div', { class: 'ccal-body' }, cells, h('div', { class: 'ink-overlay' })));
+  queueMicrotask(() => {
+    const ov = grid.querySelector('.ink-overlay');
+    if (ov) inkPad(ov, `ccal:${sec.id}:${m.slice(0, 7)}`, { mode: 'fill', penOnly: true, eventTarget: grid.querySelector('.ccal-body'), label: 'Write on the content calendar' });
+  });
   const tray = h('div', { class: 'ccal-tray' },
     h('h4', {}, 'Not scheduled yet'),
-    unscheduled.length ? unscheduled.map(chip) : h('p', { class: 'subs-empty' }, 'Every idea has a day.'));
+    unscheduled.length ? unscheduled.map(chip) : h('p', { class: 'subs-empty' }, 'Every post has a day.'));
   return h('div', { class: 'ccal' }, head, h('div', { class: 'ccal-split' }, grid, tray),
-    h('p', { class: 'ccal-tip' }, 'Tap a day to plan a post. Drag posts between days, or from the list onto a day.'));
+    h('p', { class: 'ccal-tip' }, 'Write on any day with your Pencil. Tap a day with your finger to plan a post there. Drag posts between days.'));
 }
 
-// A lined page for hooks, caption lines and title ideas.
+// Hooks: a lined page to write on. No checkboxes.
 function hooks(sec) {
+  const pad = h('div', { class: 'hooks-page lined' });
+  queueMicrotask(() => inkPad(pad, `hooks-page:${sec.id}`, { logicalH: 1400, grow: true, minH: 1400, label: 'Hooks page' }));
   return h('div', { class: 'hooks-view' },
-    h('p', { class: 'job-hint' }, 'Hooks, first lines, caption ideas and titles. Check one off when you use it.'),
-    checklistPage(`hooks:${sec.id}`, { minRows: 30, label: 'Hooks page' }));
+    h('p', { class: 'job-hint' }, 'First lines, hooks, caption ideas and titles. Hooks you add on an idea board show up there too.'),
+    hooksFromBoards(sec), pad);
+}
+function hooksFromBoards(sec) {
+  const list = allIdeas(sec).filter((n) => n.role === 'hook');
+  if (!list.length) return null;
+  const boards = boardsOf(sec);
+  return h('div', { class: 'hook-cards' }, list.map((n) => {
+    const el = h('button', { class: 'hook-card', onclick: () => open(n) },
+      n.title ? h('div', { class: 'hook-t' }, n.title) : h('div', { class: 'hook-ink' }),
+      h('div', { class: 'hook-from' }, boards.find((b) => b.id === (n.board || 'main'))?.name || ''));
+    queueMicrotask(() => { if (!n.title) { const t = thumbOf(n, 200); if (t) el.querySelector('.hook-ink')?.append(t); } });
+    return el;
+  }));
 }
 
 function editPillars(sec) {
@@ -158,14 +214,22 @@ function editPillars(sec) {
   });
 }
 
+// Dashboard: the next 7 days of posts, then what's coming after.
 function miniUpcoming(sec) {
   const today = D.todayKey();
   const all = posts(sec);
-  const next = all.filter((n) => n.date && n.date >= today && stageOf(n) !== 'Posted').sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
-  return h('div', {},
-    h('div', { class: 'job-summary' }, stat(next.filter((n) => n.date <= D.addDays(today, 6)).length, 'This week'), stat(all.filter((n) => stageOf(n) === 'Idea').length, 'Ideas')),
-    h('div', { class: 'mini-list' }, next.length ? next.map((n) => h('button', { class: 'mini-row', onclick: () => open(n) },
-      h('span', { class: 'mini-date' }, D.fmtShort(n.date)), h('span', {}, n.title || 'Untitled'), h('span', { class: 'mini-stage' }, stageOf(n)))) : h('p', { class: 'collage-empty' }, 'No posts planned yet.')));
+  const days = Array.from({ length: 7 }, (_, i) => D.addDays(today, i));
+  const later = all.filter((n) => n.date && n.date > days[6] && stageOf(n) !== 'Posted').sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
+  return h('div', { class: 'mini-content' },
+    h('div', { class: 'week-strip' }, days.map((d) => {
+      const list = all.filter((n) => n.date === d);
+      return h('div', { class: `ws-day ${d === today ? 'today' : ''}` },
+        h('div', { class: 'ws-head' }, h('span', {}, D.DOW_SHORT[D.parseKey(d).getDay()]), h('span', { class: 'ws-num' }, String(D.parseKey(d).getDate()))),
+        list.map((n) => h('button', { class: `ws-post ${stageOf(n) === 'Posted' ? 'done' : ''}`, style: { background: n.color || NOTE_COLORS[0] }, onclick: () => open(n) }, n.title || n.platform || 'Post')));
+    })),
+    later.length ? h('div', { class: 'mini-list' }, later.map((n) => h('button', { class: 'mini-row', onclick: () => open(n) },
+      h('span', { class: 'mini-date' }, D.fmtShort(n.date)), h('span', {}, n.title || n.platform || 'Post'), h('span', { class: 'mini-stage' }, stageOf(n))))) : null,
+    !all.some((n) => n.date && n.date >= today) ? h('p', { class: 'collage-empty' }, 'No posts planned yet. Add them in Content.') : null);
 }
 
 // ---------- brainstorm boards: like a Miro board, one per project ----------
@@ -186,7 +250,7 @@ function boardMenu(anchor, sec, cur, setBoard) {
     { label: 'Rename this board', run: () => nameSheet('Rename board', boards.find((b) => b.id === cur)?.name || '', (name) => { store.put('sections', { id: sec.id, boards: boards.map((b) => (b.id === cur ? { ...b, name } : b)) }); bus.rerender(); }) },
     boards.length > 1 ? { label: 'Delete this board', danger: true, run: async () => {
       if (!(await confirmSheet('Delete this board?', 'Its notes and drawing go too.', 'Delete'))) return;
-      for (const n of posts(sec).filter((x) => (x.board || 'main') === cur)) { store.remove('notes', n.id); store.remove('ink', `postit:${n.id}`); }
+      for (const n of allIdeas(sec).filter((x) => (x.board || 'main') === cur)) { store.remove('notes', n.id); store.remove('ink', `postit:${n.id}`); }
       store.remove('ink', deskInk(sec, cur));
       store.put('sections', { id: sec.id, boards: boards.filter((b) => b.id !== cur) });
       setBoard(boards.find((b) => b.id !== cur).id);
@@ -195,7 +259,7 @@ function boardMenu(anchor, sec, cur, setBoard) {
 }
 function nameSheet(title, value, done) {
   let v = value;
-  const input = h('input', { value: v, placeholder: 'e.g. Holiday campaign, Brand refresh', oninput: (e) => { v = e.target.value; } });
+  const input = h('input', { value: v, placeholder: 'e.g. Studio tour video, Holiday campaign', oninput: (e) => { v = e.target.value; } });
   sheet(title, h('div', { class: 'form' }, h('label', {}, 'Name', input)), { actions: [{ label: 'Cancel' }, { label: 'Save', kind: 'primary', run: () => { if (!v.trim()) { toast('Give it a name'); return false; } done(v.trim()); } }] });
   setTimeout(() => input.focus(), 50);
 }
@@ -205,7 +269,7 @@ function ideaBoard(sec) {
   let cur = localStorage.getItem(`sp-board-${sec.id}`) || 'main';
   if (!boards.some((b) => b.id === cur)) cur = boards[0].id;
   const setBoard = (id) => { try { localStorage.setItem(`sp-board-${sec.id}`, id); } catch {} state.deskScroll = null; bus.rerender(); };
-  const ideas = posts(sec).filter((n) => (n.board || 'main') === cur);
+  const ideas = allIdeas(sec).filter((n) => (n.board || 'main') === cur);
   let zoom = Number(localStorage.getItem(zoomKey(sec, cur))) || 0.8;
 
   const scroller = h('div', { class: 'desk-scroll' });
@@ -259,8 +323,12 @@ function ideaBoard(sec) {
     }
     return c;
   };
-  const add = (color) => { const c = freeSpot(); openCard(newCard(sec.id, 'idea', { x: c.x, y: c.y, stage: 'Idea', board: cur, ...(color ? { color } : {}) }), { content: true }); };
-  const branch = (parent) => {
+  const ROLE_COLOR = { core: '#FFFFFF', post: '#FFF6C9', hook: '#FBD9E1', note: '#DDEFD9' };
+  const add = (role = 'post', color) => {
+    const c = role === 'core' && !ideas.some((n) => n.role === 'core') ? { x: Math.round(WORLD_W / 2 - 140), y: Math.round(WORLD_H / 2 - 120) } : freeSpot();
+    openCard(newCard(sec.id, 'idea', { x: c.x, y: c.y, stage: 'Idea', role, board: cur, color: color || ROLE_COLOR[role] }), { content: true });
+  };
+  const branch = (parent, role = 'post') => {
     // look for an open spot to the right of the note first, then above and below it
     const taken = (x, y) => ideas.some((n) => Math.abs(n.x - x) < NOTE_W + 10 && Math.abs(n.y - y) < 190);
     let spot = null;
@@ -269,17 +337,23 @@ function ideaBoard(sec) {
       if (!spot && !taken(x, y)) spot = { x, y };
     }
     spot = spot || freeSpot({ x: (parent.x || 0) + 290, y: parent.y || 0 });
-    openCard(newCard(sec.id, 'idea', { parentId: parent.id, board: cur, x: spot.x, y: spot.y, color: parent.color, stage: 'Idea' }), { content: true });
+    openCard(newCard(sec.id, 'idea', { parentId: parent.id, board: cur, x: spot.x, y: spot.y, role, color: role === 'note' ? parent.color : ROLE_COLOR[role], stage: 'Idea' }), { content: true });
   };
   for (const n of ideas) {
     const ink = store.get('ink', `postit:${n.id}`);
-    const el = h('div', { class: 'desk-note', style: { left: `${n.x}px`, top: `${n.y}px`, width: `${NOTE_W}px`, background: n.color || NOTE_COLORS[0], transform: `rotate(${tilt(n.id)}deg)` } },
+    const role = n.role || 'post';
+    const w = role === 'core' ? 280 : role === 'hook' ? 190 : NOTE_W;
+    const btn = (label, r) => h('button', { class: 'desk-branch', onpointerdown: (e) => e.stopPropagation(), onclick: (e) => { e.stopPropagation(); branch(n, r); } }, label);
+    const el = h('div', { class: `desk-note role-${role}`, style: { left: `${n.x}px`, top: `${n.y}px`, width: `${w}px`, background: n.color || ROLE_COLOR[role], transform: role === 'core' ? 'none' : `rotate(${tilt(n.id)}deg)` } },
+      role !== 'note' ? h('div', { class: 'desk-role' }, ({ core: 'Main piece', post: 'Post or video', hook: 'Hook' })[role]) : null,
       n.title ? h('div', { class: 'postit-title' }, n.title) : null,
       h('div', { class: 'postit-ink' }),
       n.text ? h('div', { class: 'postit-text' }, n.text) : null,
       !n.title && !n.text && !ink?.strokes?.length ? h('div', { class: 'postit-text faint' }, 'Tap to write') : null,
-      h('button', { class: 'desk-branch', onpointerdown: (e) => e.stopPropagation(), onclick: (e) => { e.stopPropagation(); branch(n); } }, '+ Branch'));
-    if (ink?.strokes?.length) queueMicrotask(() => { const t = inkPreview(ink.strokes.slice(0, 600), NOTE_W - 28, { maxH: 220 }); if (t) el.querySelector('.postit-ink').append(t); });
+      role === 'post' && (n.platform || n.date) ? h('div', { class: 'postit-meta' }, [n.platform, n.date ? D.fmtShort(n.date) : null, stageOf(n) !== 'Idea' ? stageOf(n) : null].filter(Boolean).join('  ·  ')) : null,
+      h('div', { class: 'desk-btns' },
+        role === 'core' ? [btn('+ Post', 'post'), btn('+ Hook', 'hook')] : role === 'post' ? [btn('+ Hook', 'hook')] : role === 'note' ? [btn('+ Branch', 'note')] : null));
+    if (ink?.strokes?.length) queueMicrotask(() => { const t = inkPreview(ink.strokes.slice(0, 600), w - 28, { maxH: 220 }); if (t) el.querySelector('.postit-ink').append(t); });
     let start = null;
     el.addEventListener('pointerdown', (e) => {
       if (e.target.closest('.desk-branch')) return;
@@ -292,7 +366,7 @@ function ideaBoard(sec) {
       const dx = (e.clientX - start.px) / zoom, dy = (e.clientY - start.py) / zoom;
       if (!start.moved && Math.hypot(dx, dy) < 6) return;
       start.moved = true; el.classList.add('lifted');
-      n.x = Math.max(0, Math.min(WORLD_W - NOTE_W, start.x + dx)); n.y = Math.max(0, Math.min(WORLD_H - 120, start.y + dy));
+      n.x = Math.max(0, Math.min(WORLD_W - w, start.x + dx)); n.y = Math.max(0, Math.min(WORLD_H - 120, start.y + dy));
       el.style.left = `${n.x}px`; el.style.top = `${n.y}px`;
       drawLines();
     });
@@ -339,19 +413,25 @@ function ideaBoard(sec) {
     applyZoom(z, 0, 0); scroller.scrollLeft = (minX - 20) * zoom; scroller.scrollTop = (minY - 20) * zoom;
   };
   const curName = boards.find((b) => b.id === cur)?.name || 'Main board';
-  const swatch = (c) => h('button', { class: 'desk-swatch', style: { background: c }, 'aria-label': 'New sticky note in this color', onclick: () => add(c) });
+  const swatch = (c) => h('button', { class: 'desk-swatch', style: { background: c }, 'aria-label': 'New sticky note in this color', onclick: () => add('note', c) });
   return h('div', { class: 'desk-wrap' },
     h('div', { class: 'desk-bar' },
       h('button', { class: 'board-pick', onclick: (e) => boardMenu(e.currentTarget, sec, cur, setBoard) }, curName, icon('down', 16)),
       h('span', { class: 'desk-count' }, `${boards.length} board${boards.length === 1 ? '' : 's'}`),
       h('div', { class: 'desk-tools' },
-        h('button', { class: 'btn primary', onclick: () => add() }, 'Sticky note'),
-        h('div', { class: 'desk-swatches' }, NOTE_COLORS.slice(0, 6).map(swatch)),
+        !ideas.some((n) => n.role === 'core') ? h('button', { class: 'btn primary', onclick: () => add('core') }, 'Main piece') : null,
+        h('button', { class: 'btn', onclick: () => add('post') }, 'Post idea'),
+        h('button', { class: 'btn', onclick: () => add('hook') }, 'Hook'),
+        h('div', { class: 'desk-swatches', title: 'Plain sticky note' }, NOTE_COLORS.slice(0, 6).map(swatch)),
         h('div', { class: 'desk-zoom' },
           h('button', { class: 'icon-btn', 'aria-label': 'Zoom out', onclick: () => applyZoom(zoom - 0.15) }, '−'),
           zoomLabel,
           h('button', { class: 'icon-btn', 'aria-label': 'Zoom in', onclick: () => applyZoom(zoom + 0.15) }, '+'),
           h('button', { class: 'btn sm', onclick: fit }, 'Fit')))),
-    scroller,
-    h('p', { class: 'ccal-tip' }, 'Drag notes anywhere. Tap + Branch to grow an idea. Draw on the board with your Pencil. Pinch or use the buttons to zoom.'));
+    h('div', { class: 'desk-frame' }, scroller,
+      !ideas.length ? h('div', { class: 'desk-empty' },
+        h('h3', {}, 'Start with one piece of content'),
+        h('p', {}, 'Put the main video, shoot or idea in the middle. Then branch out every post you can make from it, and the hooks you could open with.'),
+        h('button', { class: 'btn primary', onclick: () => add('core') }, 'Add the main piece')) : null),
+    h('p', { class: 'ccal-tip' }, 'Drag notes anywhere. Use + Post and + Hook to branch out. Posts you add here also show up in the Pipeline. Draw on the board with your Pencil. Pinch to zoom.'));
 }
