@@ -1767,3 +1767,9 @@ html.side-folded .side-item { padding: 10px 0; }
 .cl-box.sub { width: calc(var(--u, 1px) * 18); height: calc(var(--u, 1px) * 18); }
 /* Bigger highlighter swipe on checked lines */
 .cl-done.on::after { height: calc(var(--u, 1px) * 32); min-height: 14px; border-radius: 4px; background: color-mix(in srgb, #D0273A 26%, transparent); }
+/* Priority marks beside a task's box */
+.cl-prio { position: absolute; left: calc(var(--u, 1px) * 44); width: calc(var(--u, 1px) * 19); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: calc(var(--u, 1px) * 18); letter-spacing: -.04em; pointer-events: none; z-index: 3; }
+.cl-prio.high { color: #C0283A; }
+.cl-prio.med { color: #D9739A; }
+.cl-prio.low { color: var(--muted); }
+.cl-prio.static { position: static; width: auto; font-size: 14px; }

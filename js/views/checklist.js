@@ -58,6 +58,8 @@ export function resetRepeats(inkId) {
   }
   if (changed) store.put('ink', { id: inkId, checked }, { quiet: true });
 }
+export const PRIO_NAMES = { high: 'High', med: 'Medium', low: 'Low' };
+export const PRIO_MARK = { high: '!!!', med: '!!', low: '!' };
 export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'Checklist page', endless = minRows >= 30 } = {}) {
   resetRepeats(inkId);
   const rec = store.get('ink', inkId);
@@ -73,13 +75,14 @@ export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'C
     const checked = cur?.checked || {};
     const sub = cur?.sub || {};
     const repeat = cur?.repeat || {};
+    const prio = cur?.prio || {};
     const rows = Math.ceil((surf.logicalH - TOP) / ROW);
     marks.replaceChildren();
     for (let r = 0; r < rows; r++) {
       const isSub = !!sub[r];
       const box = h('button', {
         class: `cl-box ${isSub ? 'sub' : ''} ${checked[r] ? 'on' : ''}`, 'data-r': r,
-        'aria-label': `${isSub ? 'Subtask' : 'Task'} on line ${r + 1}. Hold for subtask and repeat options`,
+        'aria-label': `${isSub ? 'Subtask' : 'Task'} on line ${r + 1}. Hold for priority, subtask and repeat options`,
         style: { top: `calc(var(--u) * ${TOP + r * ROW + ROW / 2 - (isSub ? 9 : 12)})` },
         // The Pencil never sends a "click" on iPad (the page blocks it so writing
         // doesn't scroll), so pen taps are handled on pointerup instead.
@@ -96,6 +99,7 @@ export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'C
       ['pointerleave', 'pointercancel'].forEach((ev) => box.addEventListener(ev, () => clearTimeout(timer)));
       const done = h('div', { class: `cl-done ${isSub ? 'sub' : ''} ${checked[r] ? 'on' : ''}`, 'data-r': r, style: { top: `calc(var(--u) * ${TOP + r * ROW})`, height: `calc(var(--u) * ${ROW})` } });
       marks.append(box, done);
+      if (prio[r]) marks.append(h('span', { class: `cl-prio ${prio[r]}`, title: `${PRIO_NAMES[prio[r]]} priority`, 'aria-label': `${PRIO_NAMES[prio[r]]} priority`, style: { top: `calc(var(--u) * ${TOP + r * ROW})`, height: `calc(var(--u) * ${ROW})` } }, PRIO_MARK[prio[r]]));
       if (repeat[r]) marks.append(h('span', { class: 'cl-repeat', title: `Repeats ${repeat[r]}`, style: { top: `calc(var(--u) * ${TOP + r * ROW + ROW / 2 - 9})` } }, ({ daily: 'every day', weekly: 'every week', monthly: 'every month' })[repeat[r]]));
     }
   };
@@ -106,10 +110,15 @@ export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'C
     const sub = { ...(cur.sub || {}) };
     const isSub = !!sub[r];
     const rep = { ...(cur.repeat || {}) };
+    const pr = { ...(cur.prio || {}) };
+    const setPrio = (v) => { if (v) pr[r] = v; else delete pr[r]; store.put('ink', { id: inkId, prio: pr }, { quiet: true }); drawMarks(surfRef); };
     const setRep = (v) => { if (v) rep[r] = v; else delete rep[r]; store.put('ink', { id: inkId, repeat: rep }, { quiet: true }); drawMarks(surfRef); };
     menu(anchor, [
       isSub ? { label: 'Make it a main task', run: () => { delete sub[r]; store.put('ink', { id: inkId, sub }, { quiet: true }); drawMarks(surfRef); } }
             : { label: 'Make it a subtask', run: () => { sub[r] = true; store.put('ink', { id: inkId, sub }, { quiet: true }); drawMarks(surfRef); } },
+      '-',
+      ...['high', 'med', 'low'].map((k) => ({ label: `${pr[r] === k ? '✓  ' : ''}${PRIO_MARK[k]}  ${PRIO_NAMES[k]} priority`, run: () => setPrio(pr[r] === k ? null : k) })),
+      pr[r] ? { label: 'No priority', run: () => setPrio(null) } : null,
       '-',
       ...[['daily', 'Repeat every day'], ['weekly', 'Repeat every week'], ['monthly', 'Repeat every month']].map(([k, l]) => ({ label: `${rep[r] === k ? '✓  ' : ''}${l}`, run: () => setRep(rep[r] === k ? null : k) })),
       rep[r] ? { label: 'Stop repeating', run: () => setRep(null) } : null,
@@ -172,6 +181,7 @@ export function carriedLines(prefix, day, { lookback = 30 } = {}) {
         h('button', { class: 'cl-box static', 'aria-label': 'Check off',
           onpointerup: (e) => { if (e.pointerType === 'pen') { e.currentTarget.dataset.pen = '1'; const on = toggle(id, r, e.currentTarget); line.classList.toggle('done', on); } },
           onclick: (e) => { if (e.currentTarget.dataset.pen) { delete e.currentTarget.dataset.pen; return; } const on = toggle(id, r, e.currentTarget); line.classList.toggle('done', on); } }),
+        rec.prio?.[r] ? h('span', { class: `cl-prio static ${rec.prio[r]}`, title: `${PRIO_NAMES[rec.prio[r]]} priority` }, PRIO_MARK[rec.prio[r]]) : null,
         h('div', { class: 'carried-ink' }),
         h('span', { class: 'carried-from' }, D.relLabel(d)));
       queueMicrotask(() => {

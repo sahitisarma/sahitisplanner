@@ -409,7 +409,7 @@ function mergeInk(local, remote) {
   // keep my strokes unless the other device erased them; add strokes the other device drew since we last synced
   const keep = local.strokes.filter((x) => remoteIds.has(x.id) || strokeTime(x) > last);
   const add = (remote.strokes || []).filter((x) => !localIds.has(x.id) && strokeTime(x) > last);
-  return { ...remote, ...local, strokes: [...keep, ...add], checked: { ...(remote.checked || {}), ...(local.checked || {}) }, sub: { ...(remote.sub || {}), ...(local.sub || {}) }, h: Math.max(local.h || 0, remote.h || 0) || undefined, updatedAt: Date.now() };
+  return { ...remote, ...local, strokes: [...keep, ...add], checked: { ...(remote.checked || {}), ...(local.checked || {}) }, sub: { ...(remote.sub || {}), ...(local.sub || {}) }, prio: { ...(remote.prio || {}), ...(local.prio || {}) }, h: Math.max(local.h || 0, remote.h || 0) || undefined, updatedAt: Date.now() };
 }
 function newer(a, b) { // is a newer than b?
   if (!b) return true;
