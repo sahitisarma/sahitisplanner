@@ -4,6 +4,7 @@ import { h, fill, sheet, menu, confirmSheet, dateButton, debounce, toast } from 
 import * as store from '../store.js';
 import * as D from '../dates.js';
 import { thumbnail } from '../ink.js';
+import { icon } from '../icons.js';
 import { inkPad } from './inkpad.js';
 import { bus } from '../bus.js';
 import { syncPostEvent, removePostEvent } from './contentcal.js';
@@ -27,10 +28,11 @@ export function newCard(sectionId, kind, extra = {}) {
   return n;
 }
 
-function card(n, { content = false, onOpen }) {
+function card(n, { content = false, onOpen, foot = null }) {
   const ink = store.get('ink', `postit:${n.id}`);
-  const meta = content ? [n.platform, n.date ? D.fmtShort(n.date) : null, n.stage && n.stage !== 'Idea' ? n.stage : null].filter(Boolean).join('  ·  ') : '';
+  const meta = foot ? foot(n) : content ? [n.platform, n.date ? D.fmtShort(n.date) : null, n.stage && n.stage !== 'Idea' ? n.stage : null].filter(Boolean).join('  ·  ') : '';
   const el = h('button', { class: `postit ${n.pinned ? 'pinned' : ''}`, style: { background: n.color || NOTE_COLORS[0] }, onclick: (e) => { if (el.dataset.held) { delete el.dataset.held; e.preventDefault(); return; } onOpen(n); } },
+    n.pinned ? h('span', { class: 'postit-pin', 'aria-label': 'Pinned' }, icon('pin', 16)) : null,
     n.title ? h('div', { class: 'postit-title' }, n.title) : null,
     h('div', { class: 'postit-ink' }),
     n.text ? h('div', { class: 'postit-text' }, n.text) : null,
@@ -59,13 +61,13 @@ function holdToDelete(el, n) {
 }
 
 // The collage itself.
-export function collage(sectionId, kind, { content = false, empty = 'Nothing here yet', newLabel = 'New post-it', compact = false } = {}) {
+export function collage(sectionId, kind, { content = false, empty = 'Nothing here yet', newLabel = 'New post-it', compact = false, handOnly = false, more = null, extra = null, foot = null } = {}) {
   const list = notesOf(sectionId, kind);
-  const open = (n) => openCard(n, { content });
+  const open = (n) => openCard(n, { content, handOnly, more: more ? more(n) : [], extra });
   return h('div', { class: `collage-wrap ${compact ? 'compact' : ''}` },
     compact ? null : h('div', { class: 'collage-bar' },
       h('button', { class: 'btn primary', onclick: () => open(newCard(sectionId, kind, content ? { stage: 'Idea' } : {})) }, newLabel)),
-    list.length ? h('div', { class: 'collage' }, list.map((n) => card(n, { content, onOpen: open })))
+    list.length ? h('div', { class: 'collage' }, list.map((n) => card(n, { content, onOpen: open, foot })))
       : h('p', { class: 'collage-empty' }, empty));
 }
 
@@ -74,7 +76,7 @@ export function renderBoard(host, sec, { compact = false } = {}) {
 }
 
 // Big editor: write with the Pencil or type.
-export function openCard(n, { content = false } = {}) {
+export function openCard(n, { content = false, handOnly = false, more = [], extra: addOn = null } = {}) {
   const save = (f) => store.put('notes', { id: n.id, ...f }, { quiet: true });
   let pending = {};
   const flushNow = () => { if (Object.keys(pending).length) { save(pending); pending = {}; } };
@@ -93,6 +95,7 @@ export function openCard(n, { content = false } = {}) {
   const role = content ? (n.role || 'post') : 'note';
   const pad = h('div', { class: `postit-pad ${role === 'hook' ? 'lined' : ''}` });
   if (content) { title.placeholder = role === 'hook' ? 'Hook (or write it below)' : role === 'core' ? 'Main piece of content' : 'Title (optional)'; text.style.display = 'none'; }
+  if (handOnly) { title.style.display = 'none'; text.style.display = 'none'; pad.classList.add('tall'); }
   paper.append(title, pad, text);
   let extra = null;
   let partsPad = null;
@@ -105,18 +108,19 @@ export function openCard(n, { content = false } = {}) {
         return h('button', { class: `pick ${on ? 'on' : ''}`, style: colors[o] ? { '--pc': colors[o] } : {}, onclick: () => {
           if (multi) { const cur = new Set(n[key] || []); cur.has(o) ? cur.delete(o) : cur.add(o); n[key] = [...cur]; }
           else n[key] = on && key !== 'stage' ? '' : o;
-          save({ [key]: n[key] }); draw();
+          save({ [key]: n[key], ...(key === 'pillars' ? { pillar: n.pillars[0] || '' } : {}), ...(key === 'platforms' ? { platform: n.platforms[0] || '', repurpose: n.platforms.slice(1) } : {}) }); draw();
         } }, o);
       }));
       draw();
       return h('div', { class: 'pick-field' }, h('span', { class: 'pick-label' }, label), row);
     };
     const pillars = pillarsOf({ id: n.section });
+    if (!Array.isArray(n.pillars)) n.pillars = n.pillar ? [n.pillar] : [];
+    if (!Array.isArray(n.platforms)) n.platforms = [...new Set([n.platform, ...(n.repurpose || [])].filter(Boolean))];
     extra = h('div', { class: 'content-picks' },
       chips('Step', STAGES, 'stage'),
-      chips('Platform', PLATFORMS, 'platform'),
-      pillars.length ? chips('Pillar', pillars.map((p) => p.name), 'pillar', { colors: Object.fromEntries(pillars.map((p) => [p.name, p.color])) }) : null,
-      chips('Also post on', PLATFORMS.filter((x) => x !== 'Other'), 'repurpose', { multi: true }),
+      chips('Platforms', PLATFORMS, 'platforms', { multi: true }),
+      pillars.length ? chips('Pillars', pillars.map((p) => p.name), 'pillars', { multi: true, colors: Object.fromEntries(pillars.map((p) => [p.name, p.color])) }) : null,
       h('div', { class: 'pick-field' }, h('span', { class: 'pick-label' }, 'Post on'), dateButton(n.date || null, (d) => { n.date = d; save({ date: d }); syncPostEvent(n.id); }, { placeholder: 'Pick a day' })));
     partsPad = h('div', { class: 'parts-pad lined' });
     // how the post did, once it's up
@@ -129,13 +133,21 @@ export function openCard(n, { content = false } = {}) {
         h('input', { inputmode: 'numeric', value: res[k] ?? '', placeholder: '0', oninput: (e) => { const v = Number(e.target.value.replace(/[^\d]/g, '')); if (e.target.value === '') delete res[k]; else res[k] = v; if (n.stage !== 'Posted' && e.target.value) { n.stage = 'Posted'; save({ stage: 'Posted' }); } saveRes(); } }))))));
   }
   body.append(h('div', { class: 'postit-tools' }, colors,
-    h('button', { class: 'btn sm', onclick: () => { n.pinned = !n.pinned; save({ pinned: n.pinned }); toast(n.pinned ? 'Pinned to the top' : 'Unpinned'); } }, n.pinned ? 'Unpin' : 'Pin')),
+    (() => {
+      const b = h('button', { class: `btn sm pin-btn ${n.pinned ? 'on' : ''}` });
+      const draw = () => { fill(b, [icon('pin', 16), n.pinned ? 'Pinned' : 'Pin']); b.classList.toggle('on', !!n.pinned); b.setAttribute('aria-pressed', n.pinned ? 'true' : 'false'); };
+      b.onclick = () => { n.pinned = !n.pinned; save({ pinned: n.pinned }); draw(); toast(n.pinned ? 'Pinned to the top' : 'Unpinned'); };
+      draw();
+      return b;
+    })()),
   ...(extra ? [extra] : []), paper,
+  ...(addOn ? [addOn(n, (f) => { Object.assign(n, f); save(f); })] : []),
   ...(partsPad ? [h('div', { class: 'parts-box' }, h('h4', { class: 'proj-h' }, 'Parts in this video'), h('p', { class: 'job-hint' }, 'Doing a few things in one video? Write each part on its own line.'), partsPad)] : []));
   const ui = sheet(content ? ({ hook: 'Hook', core: 'Main piece', post: 'Post or video' })[role] : 'Post-it', body, {
     wide: true,
     onClose: () => { saveText.flush(); bus.rerender(); },
     actions: [
+      ...more.map((a) => ({ label: a.label, run: () => { saveText.flush(); return a.run(); } })),
       { label: 'Delete', run: async () => {
         if (!(await confirmSheet('Delete this note?', 'It will be removed with its handwriting.', 'Delete'))) return false;
         removePostEvent(n);

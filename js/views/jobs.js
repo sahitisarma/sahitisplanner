@@ -139,8 +139,13 @@ function editJob(sec, j) {
   const saveLater = debounce((f) => save(f), 350);
   const chips = (opts, key, onPick) => {
     const row = h('div', { class: 'stage-pick' });
-    const draw = () => fill(row, opts.map((o) => h('button', { class: (key === 'stage' ? stageOf(j) : j[key]) === o ? 'on' : '', onclick: () => {
-      const v = key !== 'stage' && j[key] === o ? '' : o; save({ [key]: v }); onPick?.(v); draw();
+    const multi = key === 'where';
+    const has = (o) => (multi ? (j[key] || '').split(', ').includes(o) : (key === 'stage' ? stageOf(j) : j[key]) === o);
+    const draw = () => fill(row, opts.map((o) => h('button', { class: has(o) ? 'on' : '', onclick: () => {
+      let v;
+      if (multi) { const cur = new Set((j[key] || '').split(', ').filter(Boolean)); cur.has(o) ? cur.delete(o) : cur.add(o); v = opts.filter((x) => cur.has(x)).join(', '); }
+      else v = key !== 'stage' && j[key] === o ? '' : o;
+      save({ [key]: v }); onPick?.(v); draw();
     } }, o)));
     draw();
     return row;

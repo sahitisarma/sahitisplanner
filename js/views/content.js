@@ -15,6 +15,8 @@ const state = { tab: localStorage.getItem('sp-content-tab') || 'plan', month: D.
 if (state.tab === 'ideas') state.tab = 'brainstorm';
 if (state.tab === 'todo') state.tab = 'plan';
 const allIdeas = (sec) => notesOf(sec.id, 'idea');
+const pillarsOfN = (n) => (n.pillars?.length ? n.pillars : n.pillar ? [n.pillar] : []);
+const platformsOfN = (n) => (n.platforms?.length ? n.platforms : [n.platform, ...(n.repurpose || [])].filter(Boolean));
 const posts = (sec) => allIdeas(sec).filter((n) => !n.role || n.role === 'post');
 const stageOf = (n) => n.stage || 'Idea';
 const thumbOf = (n, w) => { const ink = store.get('ink', `postit:${n.id}`); return ink?.strokes?.length ? inkPreview(ink.strokes.slice(0, 600), w) : null; };
@@ -22,6 +24,8 @@ const open = (n) => openCard(n, { content: true });
 
 export function renderContent(host, sec, { compact = false } = {}) {
   if (compact) { host.append(miniUpcoming(sec)); return; }
+  const tabJump = localStorage.getItem('sp-content-jump');
+  if (tabJump) { localStorage.removeItem('sp-content-jump'); state.tab = tabJump; }
   const jump = localStorage.getItem('sp-idea-open');
   if (jump) { localStorage.removeItem('sp-idea-open'); const n = store.get('notes', jump); if (n) setTimeout(() => open(n), 50); }
   const setTab = (t) => { state.tab = t; try { localStorage.setItem('sp-content-tab', t); } catch {} draw(); };
@@ -47,8 +51,8 @@ export function renderContent(host, sec, { compact = false } = {}) {
 // One card per post. It moves left to right as you make it, grouped by when it goes up.
 const showAllPosted = new Set();
 function pipeline(sec) {
-  const pf = state.pillar || 'All';
-  const all = posts(sec).filter((n) => pf === 'All' || n.pillar === pf);
+  const pf = state.pillarSet || (state.pillarSet = new Set());
+  const all = posts(sec).filter((n) => !pf.size || pillarsOfN(n).some((x) => pf.has(x)));
   const today = D.todayKey(), weekEnd = D.addDays(today, 6);
   const thisWeek = all.filter((n) => n.date && n.date >= today && n.date <= weekEnd && stageOf(n) !== 'Posted').length;
   const ready = all.filter((n) => ['Editing', 'Scheduled'].includes(stageOf(n))).length;
@@ -65,7 +69,7 @@ function pipeline(sec) {
       n.title ? h('div', { class: 'job-co' }, n.title) : null,
       h('div', { class: 'job-ink' }),
       !n.title && !store.get('ink', `postit:${n.id}`)?.strokes?.length ? h('div', { class: 'job-role faint' }, 'Untitled post') : null,
-      (n.pillar || parts) ? h('div', { class: 'job-meta' }, [n.pillar, parts ? 'Has parts' : null].filter(Boolean).join('  ·  ')) : null);
+      (pillarsOfN(n).length || parts) ? h('div', { class: 'job-meta' }, [pillarsOfN(n).join(', '), parts ? 'Has parts' : null].filter(Boolean).join('  ·  ')) : null);
     queueMicrotask(() => { const t = thumbOf(n, Math.max(140, el.clientWidth - 24 || 180)); if (t) el.querySelector('.job-ink').append(t); });
     dragTo(el, { targets: '.pipe-board .job-col', onTap: () => open(n), onDrop: (z) => {
       const st2 = z.dataset.stage; if (!st2 || st2 === stageOf(n)) return;
@@ -86,7 +90,7 @@ function pipeline(sec) {
       .map(([k, l]) => [h('div', { class: `pipe-group ${k}` }, l), by[k].map(card)]);
   };
   const filterRow = h('div', { class: 'pillar-filter' }, ['All', ...pillars.map((p) => p.name)].map((name) => h('button', {
-    class: `pf ${pf === name ? 'on' : ''}`, style: { '--pc': pColor(name) || 'var(--ink)' }, onclick: () => { state.pillar = name; bus.rerender(); } }, name)));
+    class: `pf ${(name === 'All' ? !pf.size : pf.has(name)) ? 'on' : ''}`, style: { '--pc': pColor(name) || 'var(--ink)' }, onclick: () => { if (name === 'All') pf.clear(); else pf.has(name) ? pf.delete(name) : pf.add(name); bus.rerender(); } }, name)));
   return h('div', {},
     filterRow,
     h('div', { class: 'job-summary content-stats' },
@@ -189,7 +193,7 @@ function results(sec) {
   const avg = (list, k) => (list.length ? list.reduce((t, n) => t + (Number(n.results[k]) || 0), 0) / list.length : 0);
   const fmt = (v) => (v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k` : String(Math.round(v)));
   const rowsBy = (keyOf, names, color) => {
-    const data = names.map((name) => { const list = done.filter((n) => keyOf(n) === name); return { name, n: list.length, views: avg(list, 'views'), saves: avg(list, 'saves') }; }).filter((d) => d.n).sort((a, b) => b.views - a.views);
+    const data = names.map((name) => { const list = done.filter((n) => [].concat(keyOf(n)).includes(name)); return { name, n: list.length, views: avg(list, 'views'), saves: avg(list, 'saves') }; }).filter((d) => d.n).sort((a, b) => b.views - a.views);
     const max = Math.max(1, ...data.map((d) => d.views));
     return h('div', { class: 'ov-rows' }, data.map((d) => h('div', { class: 'ov-row res-row', title: `${d.n} post${d.n > 1 ? 's' : ''}` },
       h('span', { class: 'ov-rl' }, d.name), h('span', { class: 'ov-rb' }, h('span', { style: { width: `${Math.max(3, Math.round((d.views / max) * 100))}%`, background: typeof color === 'function' ? color(d.name) : color } })),
@@ -198,8 +202,8 @@ function results(sec) {
   const top = [...done].sort((a, b) => (Number(b.results.views) || 0) - (Number(a.results.views) || 0)).slice(0, 5);
   const card = (t, ...k) => h('section', { class: 'rv-card' }, h('h3', { class: 'proj-h' }, t), ...k);
   return h('div', { class: 'rv-grid' },
-    card('Average by pillar', rowsBy((n) => n.pillar || 'No pillar', [...pillars.map((p) => p.name), 'No pillar'], (name) => pillars.find((p) => p.name === name)?.color || '#B8868F')),
-    card('Average by platform', rowsBy((n) => n.platform || 'Not set', [...PLATFORMS, 'Not set'], '#C9536B')),
+    card('Average by pillar', rowsBy((n) => (pillarsOfN(n).length ? pillarsOfN(n) : 'No pillar'), [...pillars.map((p) => p.name), 'No pillar'], (name) => pillars.find((p) => p.name === name)?.color || '#B8868F')),
+    card('Average by platform', rowsBy((n) => (platformsOfN(n).length ? platformsOfN(n) : 'Not set'), [...PLATFORMS, 'Not set'], '#C9536B')),
     card('Top posts', h('div', { class: 'mini-list' }, top.map((n) => h('button', { class: 'mini-row', onclick: () => open(n) },
       h('span', { class: 'mini-date' }, n.date ? D.fmtShort(n.date) : ''), h('span', {}, n.title || n.platform || 'Post'), h('span', { class: 'mini-stage' }, `${fmt(Number(n.results.views) || 0)} views`))))),
     card('Totals', h('div', { class: 'job-summary' },

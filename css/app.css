@@ -1702,3 +1702,49 @@ html.side-folded .side-item { padding: 10px 0; }
 .sheet-wrap.has-tools .sheet-head h2 { flex: 1; max-width: none; }
 .sheet-tools { order: 3; flex: 1 0 100%; justify-content: flex-start; }
 .sheet-tools > * { box-shadow: none !important; transform: none; }
+
+/* Projects as a sticky-note collage */
+.proj-collage { columns: 4 230px; column-gap: 22px; padding: 10px 4px 30px; }
+.proj-sticky { break-inside: avoid; display: flex; flex-direction: column; gap: 10px; width: 100%; margin: 0 0 24px; position: relative; text-align: left; border: 0; border-radius: 3px; padding: 26px 18px 16px; font: inherit; color: var(--ink); cursor: pointer;
+  background: color-mix(in srgb, var(--pc) 30%, #FFFDF8); box-shadow: 0 1px 2px rgba(58,28,34,.08), 0 8px 18px -12px rgba(58,28,34,.25); }
+.proj-sticky.done { opacity: .6; }
+.proj-sticky .proj-name { font-family: var(--font-display); font-size: 24px; font-weight: 500; line-height: 1.15; color: color-mix(in srgb, var(--pc) 60%, var(--ink)); }
+.proj-sticky .proj-title-ink canvas { width: 100% !important; height: auto !important; display: block; }
+.proj-steps-line { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: color-mix(in srgb, var(--pc) 45%, var(--ink)); }
+.proj-dots { display: flex; gap: 4px; flex-wrap: wrap; }
+.proj-dots i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--pc) 70%, var(--ink)); }
+.proj-dots i.on { background: color-mix(in srgb, var(--pc) 70%, var(--ink)); }
+.proj-sticky .proj-meta { font-size: 12.5px; color: color-mix(in srgb, var(--pc) 40%, var(--ink)); opacity: .8; }
+.proj-wall { margin-top: 24px; }
+.postit-pad.tall { min-height: 380px; }
+.proj-tabs { display: flex; flex-direction: column; gap: 14px; margin-top: 8px; } .proj-tab-body .collage-bar { margin-bottom: 10px; }
+
+/* Brainstorm -> Projects flow */
+.proj-flow-arrow { color: var(--muted); font-size: 20px; }
+.projects-view > .job-hint { margin: 0 0 12px; }
+.proj-content { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; max-width: 640px; }
+.proj-content-list { display: flex; flex-direction: column; width: 100%; border-top: 1px solid var(--line); }
+.proj-content-row { display: flex; justify-content: space-between; padding: 10px 2px; border-bottom: 1px solid var(--line); font-size: 14px; }
+
+.proj-views { margin: 4px 0 10px; }
+/* project brief */
+.brief { display: flex; flex-direction: column; gap: 12px; max-width: 860px; }
+.brief-head { display: flex; align-items: baseline; justify-content: space-between; margin-top: 8px; }
+.brief-count { font-size: 13px; color: var(--muted); }
+.brief .job-hint { margin: -4px 0 4px; }
+.tag-row .pick { border-left: 0; } .tag-row .pick.add { border: 1px dashed var(--edge); background: transparent; }
+.proj-sticky .proj-tags { font-size: 12.5px; color: color-mix(in srgb, var(--pc) 45%, var(--ink)); }
+.limit-note { color: var(--cherry, #C0283A); margin: 0 0 10px; }
+.postit-editor .brief { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--edge); }
+.postit { position: relative; }
+.postit-pin { position: absolute; top: 8px; right: 8px; color: var(--cherry, #C0283A); line-height: 0; }
+.pin-btn { display: inline-flex; align-items: center; gap: 6px; }
+.pin-btn.on { background: var(--ink); color: var(--paper); }
+
+/* Projects / Brainstorm tabs: icon, label, filled count */
+.proj-flow { display: flex; align-items: center; gap: 22px; margin: 4px 0 12px; border-bottom: 1px solid var(--edge); }
+.proj-flow button { display: inline-flex; align-items: center; gap: 7px; border: 0; background: none; padding: 8px 0 10px; margin-bottom: -1px; border-bottom: 2px solid transparent; font: inherit; font-size: 15px; color: var(--muted); cursor: pointer; }
+.proj-flow button svg { opacity: .8; }
+.proj-flow button b { background: var(--cherry, #C0283A); color: #fff; font-size: 11.5px; font-weight: 600; line-height: 1; padding: 3px 6px; border-radius: 6px; min-width: 18px; text-align: center; }
+.proj-flow button:not(.on) b { background: color-mix(in srgb, var(--cherry, #C0283A) 55%, #fff); }
+.proj-flow button.on { color: var(--ink); border-bottom-color: var(--cherry, #C0283A); }
