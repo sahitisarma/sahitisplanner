@@ -410,7 +410,7 @@ function newer(a, b) { // is a newer than b?
 const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\b(my|the|list|lists)\b/g, '').replace(/\s+/g, ' ').trim();
 function placeFor(listName) {
   const n = norm(listName);
-  const secs = model.sections({ includeHidden: true }).filter((x) => !x.removed && !['calendar', 'notes', 'voice', 'board', 'content', 'jobs', 'money'].includes(x.type || x.id));
+  const secs = model.sections({ includeHidden: true }).filter((x) => !x.removed && !['calendar', 'notes', 'voice', 'board', 'content', 'jobs', 'money', 'projects'].includes(x.type || x.id));
   const stores = model.storesSorted();
   const tobuy = secs.find((x) => x.type === 'tobuy' || x.id === 'tobuy');
   if (n) {

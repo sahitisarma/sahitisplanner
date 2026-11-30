@@ -10,6 +10,8 @@ import { bus } from '../bus.js';
 export const NOTE_COLORS = ['#FFF6C9', '#FBD9E1', '#DDEFD9', '#D9E8F5', '#E9DDF3', '#FFE3CC', '#FFFFFF'];
 export const PLATFORMS = ['Instagram', 'TikTok', 'YouTube', 'Pinterest', 'Other'];
 export const STAGES = ['Idea', 'Scripting', 'Filming', 'Editing', 'Scheduled', 'Posted'];
+export const DEFAULT_PILLARS = [{ name: 'Educate', color: '#5B6C8F' }, { name: 'Inspire', color: '#C9536B' }, { name: 'Behind the scenes', color: '#8C6A5D' }, { name: 'Personal', color: '#D9849A' }];
+export const pillarsOf = (sec) => store.get('sections', sec.id)?.pillars || DEFAULT_PILLARS;
 
 export const notesOf = (sectionId, kind) => store.all('notes')
   .filter((n) => n.section === sectionId && n.kind === kind)
@@ -87,12 +89,27 @@ export function openCard(n, { content = false } = {}) {
   paper.append(title, pad, text);
   let extra = null;
   if (content) {
-    const sel = (label, opts, key) => h('label', { class: 'mini-field' }, label, h('select', { onchange: (e) => save({ [key]: e.target.value }) },
-      opts.map((o) => h('option', { value: o, selected: (n[key] || (key === 'stage' ? 'Idea' : '')) === o }, o))));
-    extra = h('div', { class: 'content-fields' },
-      sel('Platform', ['', ...PLATFORMS], 'platform'),
-      sel('Stage', STAGES, 'stage'),
-      h('label', { class: 'mini-field' }, 'Post on', dateButton(n.date || null, (d) => save({ date: d }), { placeholder: 'Pick a day' })));
+    // tap to pick: no typing needed
+    const chips = (label, opts, key, { multi = false, colors = {} } = {}) => {
+      const row = h('div', { class: 'chip-row' });
+      const draw = () => fill(row, opts.map((o) => {
+        const on = multi ? (n[key] || []).includes(o) : (n[key] || (key === 'stage' ? 'Idea' : '')) === o;
+        return h('button', { class: `pick ${on ? 'on' : ''}`, style: colors[o] ? { '--pc': colors[o] } : {}, onclick: () => {
+          if (multi) { const cur = new Set(n[key] || []); cur.has(o) ? cur.delete(o) : cur.add(o); n[key] = [...cur]; }
+          else n[key] = on && key !== 'stage' ? '' : o;
+          save({ [key]: n[key] }); draw();
+        } }, o);
+      }));
+      draw();
+      return h('div', { class: 'pick-field' }, h('span', { class: 'pick-label' }, label), row);
+    };
+    const pillars = pillarsOf({ id: n.section });
+    extra = h('div', { class: 'content-picks' },
+      chips('Step', STAGES, 'stage'),
+      chips('Platform', PLATFORMS, 'platform'),
+      pillars.length ? chips('Pillar', pillars.map((p) => p.name), 'pillar', { colors: Object.fromEntries(pillars.map((p) => [p.name, p.color])) }) : null,
+      chips('Also post on', PLATFORMS.filter((x) => x !== 'Other'), 'repurpose', { multi: true }),
+      h('div', { class: 'pick-field' }, h('span', { class: 'pick-label' }, 'Post on'), dateButton(n.date || null, (d) => { n.date = d; save({ date: d }); }, { placeholder: 'Pick a day' })));
   }
   body.append(h('div', { class: 'postit-tools' }, colors,
     h('button', { class: 'btn sm', onclick: () => { n.pinned = !n.pinned; save({ pinned: n.pinned }); toast(n.pinned ? 'Pinned to the top' : 'Unpinned'); } }, n.pinned ? 'Unpin' : 'Pin')),

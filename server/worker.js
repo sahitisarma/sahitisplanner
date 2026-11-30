@@ -222,7 +222,7 @@ const NOT_A_PURCHASE = /(payment (?:received|posted|thank)|thank you for your pa
 
 const BANKS = /\b(discover|capital ?one|chase|american express|amex|citi(?:bank)?|bank of america|wells fargo|u\.?s\.? bank|apple card|synchrony|barclays|ally|navy federal|schwab|td bank|pnc|marcus|bilt|venture ?x|quicksilver|savor|sapphire|freedom)\b/i;
 const ALERT = /(ending in|card ending|account ending|ending \d{4}|\bx{2,}\d{4}|\*\d{4}|transaction|was (?:charged|used|made)|purchase (?:of|at|was|in the amount)|you (?:made|spent)|charged|authorization|spent \$)/i;
-const PROMO = /(\d+\s?% off|sale\b|shop now|free shipping|coupon|promo code|deals?\b|gift with|limited[- ]time|ends (?:soon|tonight|tomorrow)|new arrivals|sitewide|black friday|cyber monday)/i;
+const PROMO = /(\d+\s?% off|bonus|special offer|earn \$|get rewarded|sale\b|shop now|free shipping|coupon|promo code|deals?\b|gift with|limited[- ]time|ends (?:soon|tonight|tomorrow)|new arrivals|sitewide|black friday|cyber monday)/i;
 const cardName = (s) => { const m = s.match(BANKS); return m ? m[1].replace(/\b\w/g, (c) => c.toUpperCase()).replace(/^Amex$/i, 'Amex') : ''; };
 
 function parseSpend(raw) {

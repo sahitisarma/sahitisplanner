@@ -8,6 +8,7 @@ import { renderBoard } from './board.js';
 import { renderContent } from './content.js';
 import { renderJobs } from './jobs.js';
 import { renderMoney } from './money.js';
+import { renderProjects } from './projects.js';
 
 export function renderSection(host, sec, opts = {}) {
   if (!sec) { host.append(h('p', { class: 'empty' }, 'This section no longer exists.')); return; }
@@ -20,6 +21,7 @@ export function renderSection(host, sec, opts = {}) {
     case 'content': return renderContent(host, sec, opts);
     case 'jobs': return renderJobs(host, sec, opts);
     case 'money': return renderMoney(host, sec, opts);
+    case 'projects': return renderProjects(host, sec, opts);
     default: return renderList(host, sec, opts);
   }
 }

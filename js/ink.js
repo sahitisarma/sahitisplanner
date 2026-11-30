@@ -669,3 +669,16 @@ export function makeZoomable(viewport, host, { min = 1, max = 3, onZoom, factor 
     set(s) { const r = viewport.getBoundingClientRect(); apply(Math.min(max, Math.max(min, s)), r.left + r.width / 2, r.top + 40); },
   };
 }
+
+// A preview cropped to the handwriting itself, so it reads at small sizes.
+export function inkPreview(strokes, widthPx, { maxH = 140, maxScale = 0.6 } = {}) {
+  const b = bbox(strokes);
+  if (!b) return null;
+  const pad = 8;
+  const shifted = strokes.map((s) => { const pts = s.pts.slice(); for (let i = 0; i < pts.length; i += 3) { pts[i] -= b.x - pad; pts[i + 1] -= b.y - pad; } return { ...s, pts }; });
+  const lw = Math.max(b.w + pad * 2, widthPx / maxScale);
+  let lh = b.h + pad * 2;
+  const c = thumbnail(shifted, widthPx, lw, lh);
+  c.style.maxHeight = `${maxH}px`; c.style.objectFit = 'cover'; c.style.objectPosition = 'top left';
+  return c;
+}

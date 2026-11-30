@@ -56,7 +56,7 @@ export function tidyMoney(sec) {
   const buys = store.all('notes').filter((n) => n.section === sec.id && n.kind === 'buy');
   const keep = [];
   for (const b of buys.sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0))) {
-    if (b.source === 'email' && b.auto && (b.createdAt || 0) < BAD_EMAIL_BEFORE) { store.remove('notes', b.id); continue; }
+    if (b.source === 'email' && b.auto && ((b.createdAt || 0) < BAD_EMAIL_BEFORE || /bonus|offer|reward|statement/i.test(b.title || ''))) { store.remove('notes', b.id); continue; }
     const twin = findTwin(keep, b);
     if (twin) {
       if (norm(twin.title) === 'purchase' && norm(b.title) !== 'purchase') store.put('notes', { id: twin.id, title: b.title, category: catOf(b) });

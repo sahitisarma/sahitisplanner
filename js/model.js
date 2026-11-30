@@ -62,6 +62,7 @@ export const SECTION_TYPES = {
   content: { label: 'Content', icon: '✦' },
   jobs: { label: 'Job Search', icon: '◇' },
   money: { label: 'Finances', icon: '$' },
+  projects: { label: 'Projects', icon: '◧' },
 };
 
 const DEFAULT_SECTIONS = [
@@ -79,6 +80,7 @@ const NEW_SECTIONS = [
   { id: 'jobs', type: 'jobs', name: 'Job Search', color: '#5B6C8F' },
   { id: 'money', type: 'money', name: 'Finances', color: '#8C6A5D' },
   { id: 'chores', type: 'list', name: 'Chores', color: '#9C4A5E' },
+  { id: 'projects', type: 'projects', name: 'Projects', color: '#5E7A6B' },
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -107,7 +109,7 @@ export const DEFAULT_SETTINGS = {
 
 export const DEFAULT_LAYOUT = {
   // Everything view: two pages like an open planner.
-  left: ['calendar', 'money'],
+  left: ['calendar', 'money', 'projects'],
   right: ['todos', 'chores', 'errands', 'tobuy'],
   split: 0.48, // left page width share (landscape)
   sizes: {}, // panelId -> flex-grow weight
@@ -186,10 +188,11 @@ export function seed() {
       const order = all.reduce((m, x) => Math.max(m, x.order ?? 0), 0) + 1;
       chores = store.put('sections', { id: 'chores', type: 'list', name: 'Chores', color: '#9C4A5E', order, hidden: false });
     } else if (chores.hidden) store.put('sections', { id: chores.id, hidden: false });
+    if (!all.some((x) => x.type === 'projects' && !x.deleted)) store.put('sections', { id: 'projects', type: 'projects', name: 'Projects', color: '#5E7A6B', order: 999, hidden: false });
     const L = layout();
-    const left = L.left.filter((x) => x !== chores.id && x !== 'money');
-    const right = L.right.filter((x) => x !== chores.id && x !== 'money');
-    left.splice(Math.min(1, left.length), 0, 'money');
+    const left = L.left.filter((x) => x !== chores.id && x !== 'money' && x !== 'projects');
+    const right = L.right.filter((x) => x !== chores.id && x !== 'money' && x !== 'projects');
+    left.splice(Math.min(1, left.length), 0, 'money', 'projects');
     const at = right.indexOf('todos');
     right.splice(at >= 0 ? at + 1 : 0, 0, chores.id);
     saveLayout({ left, right });

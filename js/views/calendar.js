@@ -125,7 +125,7 @@ export function openDaySheet(day) {
 function dayAgenda(day) {
   const evs = E.occurrencesOn(day);
   const lists = model.sections().filter((x) => ['todos', 'errands', 'tobuy', 'list'].includes(x.type));
-  const notes = store.all('notes').filter((n) => n.date === day && !['postit', 'idea', 'job', 'buy', 'sub'].includes(n.kind));
+  const notes = store.all('notes').filter((n) => n.date === day && !['postit', 'idea', 'job', 'buy', 'sub', 'project'].includes(n.kind));
   const voices = store.all('voice').filter((v) => v.link?.date === day);
 
   const schedule = h('section', { class: 'ag-col' },
