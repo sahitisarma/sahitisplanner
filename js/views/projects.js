@@ -30,8 +30,10 @@ const projectsOf = (sid) => store.all('notes').filter((n) => n.section === sid &
 export function progressOf(p) {
   const rec = store.get('ink', `list:proj:${p.id}`);
   const rows = usedRows(rec);
-  const done = rows.filter((r) => rec?.checked?.[r]).length;
-  return { total: rows.length, done, pct: rows.length ? done / rows.length : 0 };
+  const old = rec?.doneCount || 0; // steps finished on earlier days (cleared off the page)
+  const done = rows.filter((r) => rec?.checked?.[r]).length + old;
+  const total = rows.length + old;
+  return { total, done, pct: total ? done / total : 0 };
 }
 
 export function renderProjects(host, sec, { compact = false } = {}) {

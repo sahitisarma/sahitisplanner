@@ -23,6 +23,7 @@ export function usedRows(rec) {
   return [...rows].sort((a, b) => a - b);
 }
 
+const sinkTimers = new Map();
 function toggle(inkId, r, el) {
   const rec = store.get('ink', inkId) || { id: inkId, strokes: [] };
   const checked = { ...(rec.checked || {}) };
@@ -33,12 +34,86 @@ function toggle(inkId, r, el) {
   if (!sub[r]) for (let k = r + 1; sub[k]; k++) rows.push(k);
   for (const k of rows) { if (on) checked[k] = checked[k] || D.todayKey(); else delete checked[k]; }
   store.put('ink', { id: inkId, checked }, { quiet: true });
+  clearTimeout(sinkTimers.get(inkId));
+  sinkTimers.set(inkId, setTimeout(() => sinkDone(inkId), 700));
   const host = el?.closest('.cl-host');
   for (const k of rows) {
     (k === r ? el : host?.querySelector(`.cl-box[data-r="${k}"]`))?.classList.toggle('on', on);
     host?.querySelector(`.cl-done[data-r="${k}"]`)?.classList.toggle('on', on);
   }
   return on;
+}
+
+
+// ---------- Done lines sink to the bottom, and leave the next day ----------
+const ROW_MAPS = ['checked', 'sub', 'prio', 'repeat'];
+function rowCount(rec) {
+  let n = Math.max(-1, ...usedRows(rec));
+  for (const k of ROW_MAPS) for (const r of Object.keys(rec?.[k] || {})) n = Math.max(n, +r);
+  return n + 1;
+}
+// order = old row numbers in their new order
+function remapRows(rec, order) {
+  const newOf = new Map(order.map((old, i) => [old, i]));
+  const out = { strokes: (rec.strokes || []).map((st) => {
+    const r = rowOfStroke(st); const n = newOf.get(r);
+    if (n == null || n === r) return st;
+    const dy = (n - r) * ROW;
+    return { ...st, pts: st.pts.map((v, i) => (i % 3 === 1 ? Math.round((v + dy) * 10) / 10 : v)) };
+  }) };
+  for (const k of ROW_MAPS) {
+    if (!rec[k]) continue;
+    const m = {};
+    for (const [r, v] of Object.entries(rec[k])) { const n = newOf.get(+r); m[n == null ? +r : n] = v; }
+    out[k] = m;
+  }
+  return out;
+}
+// Unchecked lines first (subtasks stay under their task), then checked ones, then blank lines.
+function sinkOrder(rec) {
+  const n = rowCount(rec);
+  const sub = rec.sub || {}, ch = rec.checked || {};
+  const used = new Set(usedRows(rec));
+  const marked = (r) => used.has(r) || ROW_MAPS.some((k) => k !== 'checked' && rec[k]?.[r]);
+  const groups = [];
+  for (let r = 0; r < n; r++) {
+    const last = groups[groups.length - 1];
+    if (sub[r] && last && !sub[last.rows[0]]) last.rows.push(r); else groups.push({ rows: [r] });
+  }
+  for (const g of groups) {
+    const [main, ...subs] = g.rows;
+    g.rows = [main, ...subs.filter((r) => !ch[r]), ...subs.filter((r) => ch[r])];
+    g.blank = !g.rows.some(marked);
+  }
+  const pick = (f) => groups.filter(f).reduce((a, g) => a.concat(g.rows), []);
+  return [...pick((g) => !g.blank && !ch[g.rows[0]]), ...pick((g) => !g.blank && ch[g.rows[0]]), ...pick((g) => g.blank)];
+}
+const reflowers = new Map();
+export function sinkDone(inkId) {
+  const rec = store.get('ink', inkId);
+  if (!rec) return;
+  const order = sinkOrder(rec);
+  if (order.every((old, i) => old === i)) return;
+  store.put('ink', { id: inkId, ...remapRows(rec, order) }, { quiet: true });
+  reflowers.get(inkId)?.();
+}
+// The day after you check something off, it's gone (repeating lines stay; they uncheck themselves).
+export function clearOldDone(inkId) {
+  const rec = store.get('ink', inkId);
+  if (!rec?.checked) return;
+  const today = D.todayKey();
+  if (Object.values(rec.checked).some((d) => d === true)) { store.put('ink', { id: inkId, checked: Object.fromEntries(Object.entries(rec.checked).map(([r, d]) => [r, d === true ? today : d])) }, { quiet: true }); return; }
+  const gone = new Set(Object.entries(rec.checked).filter(([r, d]) => typeof d === 'string' && d < today && !rec.repeat?.[r]).map(([r]) => +r));
+  if (!gone.size) return;
+  const strokes = (rec.strokes || []).filter((st) => !gone.has(rowOfStroke(st)));
+  const next = { ...rec, strokes };
+  for (const k of ROW_MAPS) { if (!rec[k]) continue; next[k] = Object.fromEntries(Object.entries(rec[k]).filter(([r]) => !gone.has(+r))); }
+  const n = rowCount(rec);
+  const order = [];
+  for (let r = 0; r < n; r++) if (!gone.has(r)) order.push(r);
+  for (const r of gone) order.push(r);
+  const doneCount = (rec.doneCount || 0) + [...gone].filter((r) => usedRows(rec).includes(r)).length;
+  store.put('ink', { id: inkId, ...remapRows(next, order), doneCount }, { quiet: true });
 }
 
 // A full checklist page (zoomable). opts: height (css), minRows, compact
@@ -62,6 +137,8 @@ export const PRIO_NAMES = { high: 'High', med: 'Medium', low: 'Low' };
 export const PRIO_MARK = { high: '!!!', med: '!!', low: '!' };
 export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'Checklist page', endless = minRows >= 30 } = {}) {
   resetRepeats(inkId);
+  clearOldDone(inkId);
+  sinkDone(inkId);
   const rec = store.get('ink', inkId);
   const host = h('div', { class: 'cl-host paper-checklist' });
   const viewport = h('div', { style: { '--vh': height } }, host);
@@ -70,6 +147,25 @@ export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'C
   const marks = h('div', { class: 'cl-marks' });
   host.append(marks);
 
+  // Priority: a highlighter swipe behind what you wrote on that line
+  const prioLayer = h('div', { class: 'cl-prio-layer', 'aria-hidden': 'true' });
+  const drawPrio = () => {
+    const cur = store.get('ink', inkId);
+    const prio = cur?.prio || {};
+    const spans = {};
+    for (const st of cur?.strokes || []) {
+      if (st.tool === 'hl' || st.tool === 'eraser') continue;
+      const r = rowOfStroke(st);
+      if (!prio[r]) continue;
+      for (let i = 0; i < st.pts.length; i += 3) { const x = st.pts[i]; const o = spans[r] || (spans[r] = [x, x]); if (x < o[0]) o[0] = x; if (x > o[1]) o[1] = x; }
+    }
+    prioLayer.replaceChildren(...Object.keys(prio).map((k) => {
+      const r = +k; const [x0, x1] = spans[r] || [74, 230];
+      const left = Math.max(66, x0 - 10), right = Math.min(990, x1 + 14);
+      return h('span', { class: `cl-swipe p-${prio[r]}`, style: { top: `calc(var(--u) * ${TOP + r * ROW + ROW * 0.2})`, height: `calc(var(--u) * ${ROW * 0.6})`, left: `calc(var(--u) * ${left})`, width: `calc(var(--u) * ${right - left})` } });
+    }));
+  };
+  let prioTimer = null;
   const drawMarks = (surf) => {
     const cur = store.get('ink', inkId);
     const checked = cur?.checked || {};
@@ -78,6 +174,8 @@ export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'C
     const prio = cur?.prio || {};
     const rows = Math.ceil((surf.logicalH - TOP) / ROW);
     marks.replaceChildren();
+    if (prioLayer.parentNode !== host) host.prepend(prioLayer);
+    drawPrio();
     for (let r = 0; r < rows; r++) {
       const isSub = !!sub[r];
       const box = h('button', {
@@ -99,7 +197,7 @@ export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'C
       ['pointerleave', 'pointercancel'].forEach((ev) => box.addEventListener(ev, () => clearTimeout(timer)));
       const done = h('div', { class: `cl-done ${isSub ? 'sub' : ''} ${checked[r] ? 'on' : ''}`, 'data-r': r, style: { top: `calc(var(--u) * ${TOP + r * ROW})`, height: `calc(var(--u) * ${ROW})` } });
       marks.append(box, done);
-      if (prio[r]) marks.append(h('span', { class: `cl-prio ${prio[r]}`, title: `${PRIO_NAMES[prio[r]]} priority`, 'aria-label': `${PRIO_NAMES[prio[r]]} priority`, style: { top: `calc(var(--u) * ${TOP + r * ROW})`, height: `calc(var(--u) * ${ROW})` } }, PRIO_MARK[prio[r]]));
+      if (prio[r]) box.setAttribute('aria-label', `${PRIO_NAMES[prio[r]]} priority. ${box.getAttribute('aria-label')}`);
       if (repeat[r]) marks.append(h('span', { class: 'cl-repeat', title: `Repeats ${repeat[r]}`, style: { top: `calc(var(--u) * ${TOP + r * ROW + ROW / 2 - 9})` } }, ({ daily: 'every day', weekly: 'every week', monthly: 'every month' })[repeat[r]]));
     }
   };
@@ -117,7 +215,7 @@ export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'C
       isSub ? { label: 'Make it a main task', run: () => { delete sub[r]; store.put('ink', { id: inkId, sub }, { quiet: true }); drawMarks(surfRef); } }
             : { label: 'Make it a subtask', run: () => { sub[r] = true; store.put('ink', { id: inkId, sub }, { quiet: true }); drawMarks(surfRef); } },
       '-',
-      ...['high', 'med', 'low'].map((k) => ({ label: `${pr[r] === k ? '✓  ' : ''}${PRIO_MARK[k]}  ${PRIO_NAMES[k]} priority`, run: () => setPrio(pr[r] === k ? null : k) })),
+      ...['high', 'med', 'low'].map((k) => ({ label: `${pr[r] === k ? '✓  ' : ''}${PRIO_NAMES[k]} priority`, run: () => setPrio(pr[r] === k ? null : k) })),
       pr[r] ? { label: 'No priority', run: () => setPrio(null) } : null,
       '-',
       ...[['daily', 'Repeat every day'], ['weekly', 'Repeat every week'], ['monthly', 'Repeat every month']].map(([k, l]) => ({ label: `${rep[r] === k ? '✓  ' : ''}${l}`, run: () => setRep(rep[r] === k ? null : k) })),
@@ -133,9 +231,10 @@ export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'C
       grow: true, minH: TOP + ROW * minRows + 10,
       label,
       onResize: (sf) => drawMarks(sf),
-      onChange: (strokes, info) => store.put('ink', { id: inkId, strokes, h: Math.round(surf.logicalH) }, { quiet: !info?.loud }),
+      onChange: (strokes, info) => { store.put('ink', { id: inkId, strokes, h: Math.round(surf.logicalH) }, { quiet: !info?.loud }); clearTimeout(prioTimer); prioTimer = setTimeout(drawPrio, 120); },
     });
     registerLive(inkId, surf, host);
+    reflowers.set(inkId, () => { if (!host.isConnected) { reflowers.delete(inkId); return; } surf.setStrokes(store.get('ink', inkId)?.strokes || []); drawMarks(surf); });
     drawMarks(surf);
     // Never-ending: more lines appear as you scroll toward the bottom.
     if (endless) {
@@ -181,8 +280,7 @@ export function carriedLines(prefix, day, { lookback = 30 } = {}) {
         h('button', { class: 'cl-box static', 'aria-label': 'Check off',
           onpointerup: (e) => { if (e.pointerType === 'pen') { e.currentTarget.dataset.pen = '1'; const on = toggle(id, r, e.currentTarget); line.classList.toggle('done', on); } },
           onclick: (e) => { if (e.currentTarget.dataset.pen) { delete e.currentTarget.dataset.pen; return; } const on = toggle(id, r, e.currentTarget); line.classList.toggle('done', on); } }),
-        rec.prio?.[r] ? h('span', { class: `cl-prio static ${rec.prio[r]}`, title: `${PRIO_NAMES[rec.prio[r]]} priority` }, PRIO_MARK[rec.prio[r]]) : null,
-        h('div', { class: 'carried-ink' }),
+        h('div', { class: `carried-ink ${rec.prio?.[r] ? `has-prio p-${rec.prio[r]}` : ''}` }),
         h('span', { class: 'carried-from' }, D.relLabel(d)));
       queueMicrotask(() => {
         const w = line.querySelector('.carried-ink');
