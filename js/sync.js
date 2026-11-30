@@ -4,6 +4,7 @@
 //  - Your planner itself (handwriting, layout, lists, settings) syncs between your
 //    iPad and computer through a private app-data file in your Google Drive.
 import * as store from './store.js';
+import { migrateRows } from './rows.js';
 import * as model from './model.js';
 import * as G from './google.js';
 import * as Q from './queue.js';
@@ -496,7 +497,8 @@ async function driveSync() {
         if (col === 'ink' && local?.localDirty && !local.deleted && !rec.deleted && local.strokes?.length && rec.strokes) {
           store.replace(col, { ...mergeInk(local, rec), localDirty: true }, { silent: true });
         } else {
-          store.replace(col, { ...rec, localDirty: false }, { silent: true });
+          const moved = col === 'ink' ? migrateRows(rec) : null;
+          store.replace(col, moved ? { ...moved, localDirty: true, updatedAt: Date.now() } : { ...rec, localDirty: false }, { silent: true });
         }
         mergedAny = true;
       }

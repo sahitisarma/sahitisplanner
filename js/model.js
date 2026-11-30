@@ -1,6 +1,7 @@
 // Planner data model: defaults, palettes, fonts, and the task rules (rollover etc).
 import * as store from './store.js';
 import { todayKey, diffDays } from './dates.js';
+import { migrateRows } from './rows.js';
 
 // ---------- palettes pulled from the inspiration board ----------
 export const PALETTES = {
@@ -216,6 +217,8 @@ export function seed() {
       .forEach((x, k) => { if (x.order !== k) store.put('sections', { id: x.id, order: k }); });
     store.setMeta('local:migr-dash-dec', true, { silent: true });
   }
+  // Checklists moved to college-ruled lines
+  for (const rec of store.all('ink')) { const m = migrateRows(rec); if (m) store.replace('ink', { ...m, localDirty: true, updatedAt: Date.now() }, { silent: true }); }
   // Post-its folded into Content: they move to a "Post-its" board there, and the tab goes away
   if (!store.meta('local:migr-postits-content')) {
     const pi = store.get('sections', 'postits');

@@ -1,3 +1,4 @@
+import { isChecklistInk } from './rows.js';
 // Local-first storage. Every record lives in IndexedDB and is saved automatically
 // a moment after it changes. Records carry updatedAt + deleted (tombstones) so
 // devices can merge safely without duplicating anything.
@@ -96,6 +97,8 @@ export function meta(id, fallback) {
 export function put(col, rec, { silent = false, quiet = false, fromSync = false, keepStamp = false } = {}) {
   const prev = state[col].get(rec.id);
   const next = { ...(prev || {}), ...rec };
+  // new checklist pages start on the college-ruled lines
+  if (col === 'ink' && !prev && !fromSync && next.rowv == null && isChecklistInk(rec.id)) next.rowv = 2;
   if (!keepStamp) {
     next.updatedAt = Date.now();
     next.dev = deviceId;

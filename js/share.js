@@ -7,7 +7,7 @@ import { bus } from './bus.js';
 import * as model from './model.js';
 import { recognize } from './ink.js';
 import * as G from './google.js';
-import { ROW } from './views/checklist.js';
+import { ROW, TOP } from './rows.js';
 
 // Unchecked handwritten lines on a checklist page, as text, in order.
 function bboxOf(st) {
@@ -24,7 +24,7 @@ async function inkLines(inkId, kind) {
   // Group strokes into lines by where most of the ink sits (not the stroke's
   // top or bottom), so tails on g/y/p and tall letters stay on their line.
   const yMid = (st) => { const ys = []; for (let i = 1; i < st.pts.length; i += 3) ys.push(st.pts[i]); ys.sort((a, b) => a - b); return ys[ys.length >> 1]; };
-  const rowOf = (st) => Math.max(0, Math.floor((yMid(st) - 12) / ROW));
+  const rowOf = (st) => Math.max(0, Math.floor((yMid(st) - TOP) / ROW));
   const ink = rec.strokes.filter((st) => st.tool !== 'hl' && st.pts.length >= 3);
   const big = [], small = [];
   for (const st of ink) { const bx = bboxOf(st); (bx.w < 14 && bx.h < 14 ? small : big).push([st, bx]); }
@@ -66,7 +66,7 @@ function linesImage(list) {
   list.forEach(({ r, strokes }, k) => {
     const top = k * (stripH + gap);
     g.fillStyle = '#fff'; g.fillRect(0, top, W, stripH);
-    const y0 = 12 + r * ROW - PAD;
+    const y0 = TOP + r * ROW - PAD;
     for (const st of strokes) {
       g.lineWidth = Math.max(2.5, (st.w || 3) * SCALE * 0.9);
       g.beginPath();

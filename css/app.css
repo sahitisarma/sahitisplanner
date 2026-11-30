@@ -1755,3 +1755,15 @@ html.side-folded .side-item { padding: 10px 0; }
 @media (max-width: 900px) { .job-board { grid-template-columns: repeat(5, minmax(124px, 1fr)); gap: 8px; } }
 .ov-pipes .ov-row { grid-template-columns: 92px minmax(16px, 1fr) 18px; }
 @media (max-width: 900px) { .job-col-head { font-size: 11.5px; gap: 6px; letter-spacing: .02em; } }
+
+/* College-ruled checklists: closer, thinner lines */
+.paper-checklist {
+  background-image:
+    linear-gradient(90deg, transparent calc(var(--u, 1px) * 64), color-mix(in srgb, var(--accent) 28%, transparent) calc(var(--u, 1px) * 64), color-mix(in srgb, var(--accent) 28%, transparent) calc(var(--u, 1px) * 65), transparent calc(var(--u, 1px) * 65)),
+    linear-gradient(transparent calc(var(--u, 1px) * 49), var(--line) calc(var(--u, 1px) * 49), var(--line) calc(var(--u, 1px) * 50));
+  background-size: 100% 100%, 100% calc(var(--u, 1px) * 50);
+}
+.cl-box { width: calc(var(--u, 1px) * 24); height: calc(var(--u, 1px) * 24); border-radius: calc(var(--u, 1px) * 4); }
+.cl-box.sub { width: calc(var(--u, 1px) * 18); height: calc(var(--u, 1px) * 18); }
+/* Bigger highlighter swipe on checked lines */
+.cl-done.on::after { height: calc(var(--u, 1px) * 32); min-height: 14px; border-radius: 4px; background: color-mix(in srgb, #D0273A 26%, transparent); }

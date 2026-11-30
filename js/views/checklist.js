@@ -9,8 +9,8 @@ import * as D from '../dates.js';
 import { registerLive } from './inkpad.js';
 import { projLabel } from '../projlabel.js';
 
-export const ROW = 70; // logical units per line (page is 1000 wide)
-export const TOP = 12;
+import { ROW, TOP } from '../rows.js';
+export { ROW, TOP };
 
 export function rowOfStroke(s) {
   let y0 = Infinity, y1 = -Infinity;
@@ -80,7 +80,7 @@ export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'C
       const box = h('button', {
         class: `cl-box ${isSub ? 'sub' : ''} ${checked[r] ? 'on' : ''}`, 'data-r': r,
         'aria-label': `${isSub ? 'Subtask' : 'Task'} on line ${r + 1}. Hold for subtask and repeat options`,
-        style: { top: `calc(var(--u) * ${TOP + r * ROW + ROW / 2 - (isSub ? 12 : 15)})` },
+        style: { top: `calc(var(--u) * ${TOP + r * ROW + ROW / 2 - (isSub ? 9 : 12)})` },
         // The Pencil never sends a "click" on iPad (the page blocks it so writing
         // doesn't scroll), so pen taps are handled on pointerup instead.
         onclick: (e) => { e.stopPropagation(); if (held || penTapped) { held = false; penTapped = false; return; } toggle(inkId, r, e.currentTarget); },
