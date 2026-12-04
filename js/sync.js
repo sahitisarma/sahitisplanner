@@ -402,14 +402,19 @@ function syncable(col, rec) {
   return true;
 }
 const strokeTime = (st) => parseInt(String(st.id || '').slice(1, 9), 36) || 0;
+function rowMarks(local, remote) {
+  const src = (local.updatedAt || 0) >= (remote.updatedAt || 0) ? local : remote;
+  return { cleared: [...new Set([...(local.cleared || []), ...(remote.cleared || [])])].slice(-800), checked: src.checked || {}, sub: src.sub || {}, prio: src.prio || {}, repeat: src.repeat || {}, doneCount: Math.max(local.doneCount || 0, remote.doneCount || 0) || undefined };
+}
 function mergeInk(local, remote) {
   const last = store.meta('local:lastSync', 0);
   const localIds = new Set(local.strokes.map((x) => x.id));
   const remoteIds = new Set((remote.strokes || []).map((x) => x.id));
   // keep my strokes unless the other device erased them; add strokes the other device drew since we last synced
-  const keep = local.strokes.filter((x) => remoteIds.has(x.id) || strokeTime(x) > last);
-  const add = (remote.strokes || []).filter((x) => !localIds.has(x.id) && strokeTime(x) > last);
-  return { ...remote, ...local, strokes: [...keep, ...add], checked: { ...(remote.checked || {}), ...(local.checked || {}) }, sub: { ...(remote.sub || {}), ...(local.sub || {}) }, prio: { ...(remote.prio || {}), ...(local.prio || {}) }, h: Math.max(local.h || 0, remote.h || 0) || undefined, updatedAt: Date.now() };
+  const cleared = new Set([...(local.cleared || []), ...(remote.cleared || [])]);
+  const keep = local.strokes.filter((x) => !cleared.has(x.id) && (remoteIds.has(x.id) || strokeTime(x) > last));
+  const add = (remote.strokes || []).filter((x) => !cleared.has(x.id) && !localIds.has(x.id) && strokeTime(x) > last);
+  return { ...remote, ...local, strokes: [...keep, ...add], ...rowMarks(local, remote), h: Math.max(local.h || 0, remote.h || 0) || undefined, updatedAt: Date.now() };
 }
 function newer(a, b) { // is a newer than b?
   if (!b) return true;

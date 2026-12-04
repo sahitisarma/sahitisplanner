@@ -14,7 +14,7 @@ const TOOLS = [
 ];
 
 const savePen = debounce(() => {
-  model.saveSettings({ pen: { tool: Pen.tool === 'eraser' || Pen.tool === 'select' ? 'pen' : Pen.tool, color: Pen.color, w: Pen.w, ew: Pen.ew } });
+  model.saveSettings({ pen: { tool: Pen.tool === 'eraser' || Pen.tool === 'select' ? 'pen' : Pen.tool, color: Pen.color, w: Pen.w, ew: Pen.ew } }, { quiet: true }); // quiet: never redraw the page (keeps your place)
 }, 800);
 
 const SIZES = { pen: [1.2, 2, 3, 4.5, 7], hl: [8, 12, 16, 22, 30], eraser: [8, 14, 22, 34, 50] };

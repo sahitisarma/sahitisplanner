@@ -47,7 +47,7 @@ function inkLabel(inkId, fallback, { w = 180, maxH = 30 } = {}) {
   if (c) c.classList.add('ink-label');
   return c || h('span', { class: 'ink-label-empty' }, fallback);
 }
-export const clientLabel = (c, o) => inkLabel(`client:${c.id}:name`, 'Unnamed client', o);
+export const clientLabel = (c, o) => (c.name ? h('span', { class: 'client-typed' }, c.name) : inkLabel(`client:${c.id}:name`, 'Unnamed client', o));
 const personLabel = (p, o) => inkLabel(`contact:${p.id}:name`, 'Someone', o);
 
 export function renderClients(host, sec, { compact = false } = {}) {
@@ -115,7 +115,10 @@ function clientPage(sec, c) {
   const colorRow = h('div', { class: 'proj-colors' });
   const drawColors = () => fill(colorRow, COLORS.map((col) => h('button', { class: `pillar-dot ${c.color === col ? 'sel' : ''}`, style: { background: col }, 'aria-label': 'Client color', onclick: () => { save({ color: col }); page.style.setProperty('--pc', col); drawColors(); } })));
   drawColors();
-  const namePad = h('div', { class: 'client-name-pad' });
+  const fit = (el) => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; };
+  const namePad = h('textarea', { class: 'client-name-input', rows: 1, placeholder: 'Client or company name', 'aria-label': 'Client or company name', oninput: (e) => { fit(e.target); save({ name: e.target.value.replace(/\s+/g, ' ').trim() }); } });
+  namePad.value = c.name || '';
+  queueMicrotask(() => fit(namePad));
   const people = peopleOf(c.id), projects = projectsFor(c.id), files = filesFor({ owner: c.id }).length;
   const mini = (title, items, addLabel, onAdd) => h('div', { class: 'cp-mini' },
     h('div', { class: 'cp-mini-head' }, h('span', { class: 'cp-mini-title' }, title), h('button', { class: 'link-btn', onclick: onAdd }, `+ ${addLabel}`)),
@@ -123,7 +126,6 @@ function clientPage(sec, c) {
   const profile = h('aside', { class: 'client-profile' },
     h('div', { class: 'cp-avatar' }, icon(BIZ.find((b) => b.id === bizOf(c)).ico, 20)),
     namePad,
-    h('span', { class: 'cp-name-hint' }, 'Client or company name'),
     pick(BIZ.map((b) => [b.id, b.short]), bizOf(c), (k) => { save({ biz: k }); state.biz = k; try { localStorage.setItem('sp-client-biz', k); } catch {} }),
     pick(CLIENT_STATUS.map((x) => [x, x]), statusOf(c), (k) => save({ status: k })),
     colorRow,
@@ -142,7 +144,6 @@ function clientPage(sec, c) {
           back();
         } }, 'Delete'))),
     h('div', { class: 'client-split' }, profile, mainArea(sec, c)));
-  queueMicrotask(() => inkPad(namePad, `client:${c.id}:name`, { logicalH: 120, label: 'Client name, handwritten' }));
   return page;
 }
 

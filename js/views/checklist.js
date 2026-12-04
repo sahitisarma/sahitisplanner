@@ -2,7 +2,7 @@
 // Write anywhere; your writing stays exactly where you put it.
 // Tap a box to check off that line. Unchecked lines from earlier days show up
 // on today's page (same writing, never a copy) until you check them.
-import { h, menu } from '../ui.js';
+import { h, menu, closeMenu } from '../ui.js';
 import { InkSurface, makeZoomable, thumbnail } from '../ink.js';
 import * as store from '../store.js';
 import * as D from '../dates.js';
@@ -88,6 +88,23 @@ function sinkOrder(rec) {
   const pick = (f) => groups.filter(f).reduce((a, g) => a.concat(g.rows), []);
   return [...pick((g) => !g.blank && !ch[g.rows[0]]), ...pick((g) => !g.blank && ch[g.rows[0]]), ...pick((g) => g.blank)];
 }
+// move one line (with its subtasks) so it lands before line `to`
+export function moveLine(inkId, from, to) {
+  const rec = store.get('ink', inkId);
+  if (!rec) return;
+  const n = Math.max(rowCount(rec), to + 1);
+  const sub = rec.sub || {};
+  const group = [from];
+  if (!sub[from]) for (let r = from + 1; r < n && sub[r]; r++) group.push(r);
+  if (to >= from && to <= group[group.length - 1] + 1) return; // dropped where it already is
+  const rest = [];
+  for (let r = 0; r < n; r++) if (!group.includes(r)) rest.push(r);
+  let at = rest.findIndex((r) => r >= to);
+  if (at < 0) at = rest.length;
+  const order = [...rest.slice(0, at), ...group, ...rest.slice(at)];
+  store.put('ink', { id: inkId, ...remapRows(rec, order) }, { quiet: true });
+  reflowers.get(inkId)?.();
+}
 const reflowers = new Map();
 export function sinkDone(inkId) {
   const rec = store.get('ink', inkId);
@@ -106,6 +123,9 @@ export function clearOldDone(inkId) {
   const gone = new Set(Object.entries(rec.checked).filter(([r, d]) => typeof d === 'string' && d < today && !rec.repeat?.[r]).map(([r]) => +r));
   if (!gone.size) return;
   const strokes = (rec.strokes || []).filter((st) => !gone.has(rowOfStroke(st)));
+  // remember what was cleared so another device's older copy can't bring it back
+  const goneIds = (rec.strokes || []).filter((st) => gone.has(rowOfStroke(st))).map((st) => st.id);
+  const cleared = [...(rec.cleared || []), ...goneIds].slice(-800);
   const next = { ...rec, strokes };
   for (const k of ROW_MAPS) { if (!rec[k]) continue; next[k] = Object.fromEntries(Object.entries(rec[k]).filter(([r]) => !gone.has(+r))); }
   const n = rowCount(rec);
@@ -113,7 +133,7 @@ export function clearOldDone(inkId) {
   for (let r = 0; r < n; r++) if (!gone.has(r)) order.push(r);
   for (const r of gone) order.push(r);
   const doneCount = (rec.doneCount || 0) + [...gone].filter((r) => usedRows(rec).includes(r)).length;
-  store.put('ink', { id: inkId, ...remapRows(next, order), doneCount }, { quiet: true });
+  store.put('ink', { id: inkId, ...remapRows(next, order), doneCount, cleared }, { quiet: true });
 }
 
 // A full checklist page (zoomable). opts: height (css), minRows, compact
@@ -189,12 +209,52 @@ export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'C
       });
       // Press and hold a box to turn that line into a subtask (or back).
       let timer = null, held = false, penTapped = false;
-      box.addEventListener('pointerdown', (e) => { e.stopPropagation(); held = false; timer = setTimeout(() => { held = true; subMenu(box, r); }, 450); });
+      // ...or press, hold and drag up or down to move the line (and its subtasks).
+      let drag = null;
+      box.addEventListener('pointerdown', (e) => {
+        e.stopPropagation(); held = false;
+        const t0 = Date.now(), y0 = e.clientY;
+        try { box.setPointerCapture(e.pointerId); } catch {}
+        drag = { t0, y0, on: false, target: r };
+        timer = setTimeout(() => { if (!drag?.on) { held = true; subMenu(box, r); } }, 450);
+      });
+      box.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const dy = e.clientY - drag.y0;
+        if (!drag.on) {
+          if (Math.abs(dy) < 12) return;
+          if (Date.now() - drag.t0 < 220) { drag = null; clearTimeout(timer); return; } // a quick swipe is a scroll
+          drag.on = true; held = true; clearTimeout(timer); closeMenu();
+          host.classList.add('cl-dragging');
+          drag.line = h('div', { class: 'cl-drop' }); marks.append(drag.line);
+          drag.lift = h('div', { class: 'cl-lift', style: { top: `calc(var(--u) * ${TOP + r * ROW})`, height: `calc(var(--u) * ${ROW})` } }); marks.append(drag.lift);
+        }
+        e.preventDefault();
+        const rect = host.getBoundingClientRect();
+        const u = rect.width / 1000;
+        const y = (e.clientY - rect.top) / u;
+        const t = Math.max(0, Math.min(rowCount(store.get('ink', inkId) || {}), Math.round((y - TOP) / ROW)));
+        drag.target = t;
+        drag.line.style.top = `calc(var(--u) * ${TOP + t * ROW - 1})`;
+        drag.lift.style.transform = `translateY(${dy}px)`;
+      });
+      const endDrag = () => {
+        if (!drag) return;
+        const d = drag; drag = null;
+        if (!d.on) return;
+        host.classList.remove('cl-dragging');
+        d.line?.remove(); d.lift?.remove();
+        moveLine(inkId, r, d.target);
+        setTimeout(() => { held = false; }, 50);
+      };
       box.addEventListener('pointerup', (e) => {
         clearTimeout(timer);
+        if (drag?.on) { e.stopPropagation(); endDrag(); return; }
+        drag = null;
         if (e.pointerType === 'pen' && !held) { e.stopPropagation(); penTapped = true; toggle(inkId, r, box); setTimeout(() => { penTapped = false; }, 400); }
       });
-      ['pointerleave', 'pointercancel'].forEach((ev) => box.addEventListener(ev, () => clearTimeout(timer)));
+      box.addEventListener('pointercancel', () => { clearTimeout(timer); endDrag(); });
+      box.addEventListener('pointerleave', () => { if (!drag?.on) clearTimeout(timer); });
       const done = h('div', { class: `cl-done ${isSub ? 'sub' : ''} ${checked[r] ? 'on' : ''}`, 'data-r': r, style: { top: `calc(var(--u) * ${TOP + r * ROW})`, height: `calc(var(--u) * ${ROW})` } });
       marks.append(box, done);
       if (prio[r]) box.setAttribute('aria-label', `${PRIO_NAMES[prio[r]]} priority. ${box.getAttribute('aria-label')}`);

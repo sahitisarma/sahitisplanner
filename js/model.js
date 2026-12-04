@@ -120,8 +120,8 @@ export const DEFAULT_LAYOUT = {
 export function settings() {
   return { ...DEFAULT_SETTINGS, ...(store.meta('settings', {}) || {}) };
 }
-export function saveSettings(patch) {
-  store.setMeta('settings', { ...(store.meta('settings', {}) || {}), ...patch });
+export function saveSettings(patch, opts) {
+  store.setMeta('settings', { ...(store.meta('settings', {}) || {}), ...patch }, opts);
 }
 export function layout() {
   return { ...DEFAULT_LAYOUT, ...(store.meta('layout', {}) || {}) };

@@ -69,6 +69,7 @@ async function boot() {
   keyboard();
   await sync.start();
   registerSW();
+  watchDay();
   // New day while the app stays open: rollover shows up without a refresh.
   let day = todayKey();
   setInterval(() => { if (todayKey() !== day) { day = todayKey(); render(); } }, 60_000);
@@ -295,6 +296,16 @@ function keyboard() {
     }
     if (!typing && e.key === 'k' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); openCapture(); }
   });
+}
+
+// The iPad keeps the planner open overnight. When the date changes, redraw so
+// yesterday's checked-off lines clear and repeating lines reset.
+let shownDay = null;
+function watchDay() {
+  shownDay = todayKey();
+  const tick = () => { const t = todayKey(); if (t !== shownDay) { shownDay = t; bus.rerender(); } };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tick(); });
+  setInterval(tick, 60 * 1000);
 }
 
 function registerSW() {

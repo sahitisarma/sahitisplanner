@@ -2006,3 +2006,12 @@ input:not([type]), input[type=text], input[type=search], input[type=number], tex
 .sheet { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--paper); }
 .sheet-wrap { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(58, 28, 34, .22); }
 .btn, .chip, .date-btn, .pick, .side-item, .client-nav button, .cl-pick button { transition: background-color .2s ease, box-shadow .2s ease, color .2s ease; }
+.client-name-input { font-family: var(--font-display); font-size: 26px; line-height: 1.2; padding: 8px 12px; color: var(--ink); width: 100%; }
+.client-typed { font-family: var(--font-display); font-size: 20px; color: var(--ink); }
+.client-card .client-typed { font-size: 24px; }
+.client-name-input { resize: none; overflow: hidden; font-size: 22px; display: block; }
+/* hold and drag a checkbox to move the line */
+.cl-box { touch-action: none; }
+.cl-drop { position: absolute; left: calc(var(--u, 1px) * 10); right: calc(var(--u, 1px) * 10); height: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; z-index: 5; }
+.cl-lift { position: absolute; left: 0; right: 0; background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 8px; pointer-events: none; z-index: 4; }
+.cl-dragging { cursor: grabbing; }

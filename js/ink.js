@@ -69,7 +69,7 @@ export function snapShape(flat) {
   let L = 0, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   pts.forEach(([x, y], i) => { if (i) L += Math.hypot(x - pts[i - 1][0], y - pts[i - 1][1]); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
   const D = Math.hypot(x1 - x0, y1 - y0);
-  if (D < 40) return null; // small marks are handwriting, leave them alone
+  if (D < 120) return null; // letters and words are handwriting, leave them alone
   const [sx, sy] = pts[0], [ex, ey] = pts[pts.length - 1];
   const chord = Math.hypot(ex - sx, ey - sy);
   // a straight line
@@ -377,7 +377,7 @@ export class InkSurface {
       } else if (c.stroke) {
         const p = c.stroke.pts;
         const lx = p[p.length - 3], ly = p[p.length - 2];
-        if (Math.hypot(x - c.holdX, y - c.holdY) > 4) this.armSnap(x, y);
+        if (Math.hypot(x - c.holdX, y - c.holdY) > 2.5) this.armSnap(x, y);
         if (Math.hypot(x - lx, y - ly) < 0.6) continue;
         p.push(r1(x), r1(y), r1(ev.pressure || 0.5));
       } else if (c.tool === 'eraser') {
@@ -451,7 +451,7 @@ export class InkSurface {
       cc.snapped = shape.kind;
       this.drawLive();
       try { navigator.vibrate?.(8); } catch {}
-    }, 500);
+    }, 750);
   }
 
   up(e, cancelled = false) {
