@@ -308,6 +308,10 @@ function registerSW() {
           }
         });
       });
+      // the iPad keeps the app open for days, so look for a new version whenever you come back to it
+      const check = () => reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+      setInterval(check, 20 * 60 * 1000);
     }).catch(() => {});
   }
 }
