@@ -6,6 +6,7 @@ const P = {
   down: '<path d="M5 9l7 7 7-7"/>',
   up: '<path d="M5 15l7-7 7 7"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  clip: '<path d="M15.5 7.5l-6.4 6.4a1.9 1.9 0 0 0 2.7 2.7l6.6-6.6a3.8 3.8 0 0 0-5.4-5.4l-6.7 6.7a5.7 5.7 0 0 0 8.1 8.1l5.6-5.6"/>',
   pin: '<path d="M9 3.5h6l-1 5.5 3.5 3.5v1.5h-11V12.5L10 9z"/><path d="M12 14v6.5"/>',
   dashboard: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="4.5" rx="1.5"/><rect x="13.5" y="11" width="7" height="9.5" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/>',
   week: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4M8.5 14.5l2.2 2.2 4.8-4.8"/>',

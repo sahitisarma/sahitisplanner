@@ -6,6 +6,7 @@ import * as D from '../dates.js';
 import * as model from '../model.js';
 import { recognize } from '../ink.js';
 import { bus } from '../bus.js';
+import { goToFile } from './files.js';
 
 const IDX_KEY = 'sp-ink-index';
 let index = {};
@@ -60,6 +61,7 @@ function placeOfNote(n) {
   const s = model.sections({ includeHidden: true }).find((x) => x.id === n.section);
   const name = s?.name || '';
   if (n.kind === 'job') return { where: `${name}: job`, go: () => { localStorage.setItem('sp-job-open', n.id); bus.navigate(n.section); } };
+  if (n.kind === 'file') return { where: n.day ? `File on ${D.fmtShort(n.day)}` : 'File', go: () => goToFile(n) };
   const host = store.get('notes', n.section);
   if (n.kind === 'postit' && host?.kind === 'project') return { where: 'Project post-it', go: () => { localStorage.setItem(`sp-proj-tab-${host.id}`, 'wall'); localStorage.setItem('sp-proj-open', host.id); bus.navigate(host.section); } };
   if (n.kind === 'postit' && s?.type === 'projects') return { where: 'Projects: brainstorm', go: () => { localStorage.setItem('sp-proj-view-jump', 'brainstorm'); bus.navigate(s.id); } };

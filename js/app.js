@@ -9,6 +9,7 @@ import { bus } from './bus.js';
 import { mountDock } from './dock.js';
 import { renderEverything } from './views/everything.js';
 import { renderSection } from './views/section.js';
+import { filesFor, openFilesSheet } from './views/files.js';
 import { renderSettings } from './views/settings.js';
 import { renderReview } from './views/review.js';
 import { openSearch } from './views/search.js';
@@ -159,7 +160,10 @@ function render({ resetScroll = false, force = false } = {}) {
   } else {
     const sec = model.section(route);
     if (!sec || sec.hidden) { route = 'everything'; return render(); }
-    main.append(h('h2', { class: 'page-title', style: { '--c': sec.color } }, sec.name));
+    const nFiles = filesFor({ section: sec.id }).length;
+    main.append(h('div', { class: 'page-title-row' },
+      h('h2', { class: 'page-title', style: { '--c': sec.color } }, sec.name),
+      sec.type === 'calendar' ? null : h('button', { class: 'btn sm files-open', onclick: () => openFilesSheet({ section: sec.id }, `${sec.name} files`) }, icon('clip', 16), nFiles ? `Files ${nFiles}` : 'Files')));
     renderSection(main, sec);
   }
   if (focus && !bus.focusItem) {

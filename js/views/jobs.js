@@ -1,5 +1,6 @@
 // Job Search: applications by stage, follow-ups, interviews, contacts and stats.
 import { h, fill, sheet, confirmSheet, dateButton, toast, debounce } from '../ui.js';
+import { filesStrip } from './files.js';
 import { thumbnail, inkPreview } from '../ink.js';
 import { dragTo } from '../drag.js';
 import { inkPad } from './inkpad.js';
@@ -224,6 +225,7 @@ function editJob(sec, j) {
       field('Questions to ask them', strip(`job:${j.id}:ask`, 150, 'Questions to ask, handwritten', true))),
     section('People', peopleBox),
     jd,
+    section('Files', filesStrip({ owner: j.id, section: sec.id }, { title: '', empty: 'Attach the resume and cover letter you sent, the job post, offer letters.' })),
     section('Notes', strip(`job:${j.id}`, 360, 'Notes, handwritten', true)));
   sheet(j.company || 'Job', body, {
     wide: true,

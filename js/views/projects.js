@@ -9,6 +9,7 @@ import { inkPad } from './inkpad.js';
 import { inkPreview } from '../ink.js';
 import { bus } from '../bus.js';
 import { collage } from './board.js';
+import { filesStrip, filesFor } from './files.js';
 import { copyInk, sendToContent, ensureProjectBoard, openContentBoard, contentSection, briefBlock, briefCount, copyBrief, removeBrief, BRIEF } from './ideaflow.js';
 import { recognize } from '../ink.js';
 import { projLabel } from '../projlabel.js';
@@ -190,11 +191,12 @@ function projTabs(p, pr) {
   const body = h('div', { class: 'proj-tab-body' });
   const draw = () => {
     const nWall = store.all('notes').filter((n) => n.section === p.id && n.kind === 'postit').length;
-    fill(seg, [['brief', `Brief ${briefCount(p.id)}/${BRIEF.length}`], ['wall', `Post-its${nWall ? ` ${nWall}` : ''}`], ['steps', `Steps${pr.total ? ` ${pr.done}/${pr.total}` : ''}`], ['notes', 'Notes'], ['content', 'Content']].map(([k, l]) => h('button', { class: tab === k ? 'on' : '', onclick: () => { tab = k; try { localStorage.setItem(`sp-proj-tab-${p.id}`, k); } catch {} draw(); } }, l)));
+    fill(seg, [['brief', `Brief ${briefCount(p.id)}/${BRIEF.length}`], ['wall', `Post-its${nWall ? ` ${nWall}` : ''}`], ['steps', `Steps${pr.total ? ` ${pr.done}/${pr.total}` : ''}`], ['notes', 'Notes'], ['files', `Files${filesFor({ owner: p.id }).length ? ` ${filesFor({ owner: p.id }).length}` : ''}`], ['content', 'Content']].map(([k, l]) => h('button', { class: tab === k ? 'on' : '', onclick: () => { tab = k; try { localStorage.setItem(`sp-proj-tab-${p.id}`, k); } catch {} draw(); } }, l)));
     if (tab === 'brief') fill(body, briefBlock(p, (f) => store.put('notes', { id: p.id, ...f }, { quiet: true })));
     else if (tab === 'wall') fill(body, collage(p.id, 'postit', { handOnly: true, newLabel: 'New post-it', empty: 'Stick quick handwritten notes here: ideas, links to check, things to remember.',
       more: (n) => [{ label: 'Send to Content', run: () => { linkBoard(p).then(() => toContent(n, p.id)); } }] }));
     else if (tab === 'content') fill(body, contentTab(p));
+    else if (tab === 'files') fill(body, filesStrip({ owner: p.id, section: p.section }, { title: '', empty: 'Attach briefs, references, inspo, contracts.' }));
     else if (tab === 'steps') fill(body, h('div', {}, h('p', { class: 'job-hint' }, 'Write one step per line. Unchecked steps also show up in To-Dos.'), checklistPage(`list:proj:${p.id}`, { minRows: 30, label: 'Project steps' })));
     else {
       const pad = h('div', { class: 'proj-notes paper-dots' });

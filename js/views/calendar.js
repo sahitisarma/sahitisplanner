@@ -1,4 +1,5 @@
 import { icon } from '../icons.js';
+import { filesStrip, hasFiles, addFiles } from './files.js';
 // Calendar: month, week and day (daily planning page). Weeks always start Sunday.
 import { h, sheet, menu, closeMenu, dateButton, toast, confirmSheet, fill } from '../ui.js';
 import * as D from '../dates.js';
@@ -94,6 +95,7 @@ function monthView(k) {
         onclick: () => openDaySheet(day),
       },
       h('span', { class: 'mnum' }, String(ds.getDate())),
+      hasFiles({ day }) ? h('span', { class: 'mclip', title: 'Has files', 'aria-label': 'Has files' }, icon('clip', 14)) : null,
       h('div', { class: 'mevents' }, evs.slice(0, 3).map((o) => eventChip(o, { day })),
         evs.length > 3 ? h('span', { class: 'more' }, `${evs.length - 3} more`) : null),
       null);
@@ -110,12 +112,20 @@ function monthView(k) {
 }
 
 // Tap a date: see that day's events, tasks, errands and notes.
+function pickFiles(where) {
+  const input = document.createElement('input');
+  input.type = 'file'; input.multiple = true;
+  input.onchange = () => addFiles([...input.files], where);
+  input.click();
+}
+
 export function openDaySheet(day) {
   const body = h('div', { class: 'day-sheet' });
   const draw = () => fill(body, dayAgenda(day));
   const s = sheet(D.fmtFull(day), body, {
     wide: true,
     actions: [
+      { label: 'Attach file', run: () => { pickFiles({ day }); return false; } },
       { label: 'Open day page', run: () => { calState.day = day; calState.view = 'day'; saveCal(); bus.navigate('calendar'); } },
       { label: 'New event', kind: 'primary', run: () => { setTimeout(() => openEventEditor(null, { day }), 0); } },
     ],
@@ -160,7 +170,7 @@ function dayAgenda(day) {
     h('h3', { class: 'block-h' }, 'Planned'),
     listBlocks.length || extras.length ? [listBlocks, extras] : h('p', { class: 'empty' }, 'Nothing written for this day yet'));
 
-  return h('div', { class: 'agenda2' }, schedule, planned);
+  return h('div', {}, h('div', { class: 'agenda2' }, schedule, planned), hasFiles({ day }) ? filesStrip({ day }) : null);
 }
 
 // ---------- week (spread: Sun-Wed left page, Thu-Sat + notes right page) ----------
@@ -238,6 +248,7 @@ export function dayPage(day, { compact = false } = {}) {
           checklistPage(`day:${day}:${sec.id}`, { minRows: 7, label: `${sec.name} for ${D.fmtFull(day)}` }));
       }),
       h('div', { class: 'card' }, h('h3', { class: 'block-h' }, 'Notes'), notes),
+      h('div', { class: 'card' }, filesStrip({ day }, { empty: 'Attach tickets, PDFs, photos or docs for this day.' })),
       voiceForDay(day)));
 }
 

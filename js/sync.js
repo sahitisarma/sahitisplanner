@@ -534,6 +534,7 @@ async function driveSync() {
   for (const col of store.SYNCED) for (const rec of store.all(col, true)) if (rec.localDirty) store.replace(col, { ...rec, localDirty: false }, { silent: true });
   store.put('meta', { id: 'local:lastSync', value: Date.now() }, { silent: true, fromSync: true });
   await syncAudio();
+  await syncFiles();
 }
 
 async function syncAudio() {
@@ -547,6 +548,32 @@ async function syncAudio() {
     const created = await G.api(`${UPLOAD}/files`, { method: 'POST', query: { uploadType: 'multipart' }, body, raw: true, headers: { 'Content-Type': `multipart/related; boundary=${boundary}` } });
     store.put('voice', { id: v.id, driveFileId: created.id }, { quiet: true });
   }
+}
+
+async function syncFiles() {
+  for (const f of store.all('notes')) {
+    if (f.kind !== 'file' || f.driveFileId || !f.blobKey) continue;
+    const blob = await store.getBlob(f.blobKey);
+    if (!blob) continue;
+    const boundary = `sp${Date.now()}`;
+    const type = f.mime || blob.type || 'application/octet-stream';
+    const meta = JSON.stringify({ name: `file-${f.id}`, parents: ['appDataFolder'], mimeType: type });
+    const body = new Blob([`--${boundary}\r\nContent-Type: application/json\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: ${type}\r\n\r\n`, blob, `\r\n--${boundary}--`]);
+    try {
+      const created = await G.api(`${UPLOAD}/files`, { method: 'POST', query: { uploadType: 'multipart' }, body, raw: true, headers: { 'Content-Type': `multipart/related; boundary=${boundary}` } });
+      store.put('notes', { id: f.id, driveFileId: created.id }, { quiet: true });
+    } catch (e) { console.warn('file upload', e); }
+  }
+}
+
+export async function fetchFile(f) {
+  if (!f.driveFileId || !G.isConnected()) return null;
+  let tok; try { tok = await G.ensureToken(); } catch { return null; }
+  const res = await fetch(`${DRIVE}/files/${f.driveFileId}?alt=media`, { headers: { Authorization: `Bearer ${tok.access}` } });
+  if (!res.ok) return null;
+  const blob = await res.blob();
+  await store.putBlob(f.blobKey, blob);
+  return blob;
 }
 
 export async function fetchAudio(v) {

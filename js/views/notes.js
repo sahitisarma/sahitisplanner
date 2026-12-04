@@ -139,7 +139,7 @@ export function notePage(n, sec, { compact = false } = {}) {
   return h('div', { class: 'note-page' }, head, metaRow, compact ? null : seg, body);
 }
 
-export const isPage = (o) => !['postit', 'idea', 'job', 'buy', 'sub', 'project', 'goal'].includes(o.kind);
+export const isPage = (o) => !['postit', 'idea', 'job', 'buy', 'sub', 'project', 'goal', 'file'].includes(o.kind);
 const noteName = (o) => o.title || (o.kind === 'board' ? 'Untitled whiteboard' : 'Untitled page');
 
 // ----- links between notes -----
