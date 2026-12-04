@@ -1,6 +1,7 @@
 // Search everything: typed text everywhere, plus your handwriting
 // (read in the background, a few pages at a time, and remembered on this iPad).
 import { h, fill, sheet, debounce } from '../ui.js';
+import { openClientNote } from './clients.js';
 import * as store from '../store.js';
 import * as D from '../dates.js';
 import * as model from '../model.js';
@@ -47,6 +48,9 @@ function placeOfInk(id) {
   const secs = model.sections({ includeHidden: true });
   const sec = (sid) => secs.find((s) => s.id === sid);
   let m;
+  if ((m = id.match(/^cnote:(.+)$/))) { const n = store.get('notes', m[1]); return n && { where: `Client note${n.day ? `, ${D.fmtShort(n.day)}` : ''}`, go: () => openClientNote(n) }; }
+  if ((m = id.match(/^client:([^:]+)/)) || (m = id.match(/^cbrief:([^:]+)/)) || (m = id.match(/^brief:([^:]+)/)) && store.get('notes', m[1])?.kind === 'client') { const c = store.get('notes', m[1]); return c && { where: 'Client', go: () => { localStorage.setItem('sp-client-open', c.id); bus.navigate(c.section); } }; }
+  if ((m = id.match(/^contact:([^:]+)/))) { const p = store.get('notes', m[1]); return p && { where: 'Client contact', go: () => { localStorage.setItem('sp-client-open', p.client); localStorage.setItem(`sp-client-tab-${p.client}`, 'people'); bus.navigate(p.section); } }; }
   if ((m = id.match(/^list:proj:(.+)$/)) || (m = id.match(/^proj:([^:]+)/))) { const p = store.get('notes', m[1]); return p && { where: `Project${p.name ? `: ${p.name}` : ''}`, go: () => { localStorage.setItem('sp-proj-open', p.id); bus.navigate(p.section); } }; }
   if ((m = id.match(/^list:(.+)$/))) { const s = sec(m[1]); return s && { where: s.name, go: () => bus.navigate(s.id) }; }
   if ((m = id.match(/^day:(\d{4}-\d\d-\d\d)/))) return { where: `Day page, ${D.fmtShort(m[1])}`, go: () => { localStorage.setItem('sp-cal-day', m[1]); bus.navigate('calendar'); } };

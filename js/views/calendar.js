@@ -1,5 +1,6 @@
 import { icon } from '../icons.js';
 import { filesStrip, hasFiles, addFiles } from './files.js';
+import { clientNotesOn, clientLabel, openClientNote } from './clients.js';
 // Calendar: month, week and day (daily planning page). Weeks always start Sunday.
 import { h, sheet, menu, closeMenu, dateButton, toast, confirmSheet, fill } from '../ui.js';
 import * as D from '../dates.js';
@@ -112,6 +113,14 @@ function monthView(k) {
 }
 
 // Tap a date: see that day's events, tasks, errands and notes.
+function clientNotesBlock(day) {
+  const list = clientNotesOn(day);
+  if (!list.length) return null;
+  return h('div', { class: 'day-cnotes' }, h('h3', { class: 'block-h' }, 'Client notes'),
+    ...list.map((n) => { const c = store.get('notes', n.client); return h('button', { class: 'cp-row', onclick: () => { closeAllSheets(); openClientNote(n); } }, icon('users', 16), c ? h('span', { class: 'cp-name' }, clientLabel(c, { maxH: 26 })) : 'Client', icon('right', 16)); }));
+}
+const closeAllSheets = () => document.querySelectorAll('.sheet-wrap').forEach(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+
 function pickFiles(where) {
   const input = document.createElement('input');
   input.type = 'file'; input.multiple = true;
@@ -170,7 +179,7 @@ function dayAgenda(day) {
     h('h3', { class: 'block-h' }, 'Planned'),
     listBlocks.length || extras.length ? [listBlocks, extras] : h('p', { class: 'empty' }, 'Nothing written for this day yet'));
 
-  return h('div', {}, h('div', { class: 'agenda2' }, schedule, planned), hasFiles({ day }) ? filesStrip({ day }) : null);
+  return h('div', {}, h('div', { class: 'agenda2' }, schedule, planned), clientNotesBlock(day), hasFiles({ day }) ? filesStrip({ day }) : null);
 }
 
 // ---------- week (spread: Sun-Wed left page, Thu-Sat + notes right page) ----------
@@ -248,6 +257,7 @@ export function dayPage(day, { compact = false } = {}) {
           checklistPage(`day:${day}:${sec.id}`, { minRows: 7, label: `${sec.name} for ${D.fmtFull(day)}` }));
       }),
       h('div', { class: 'card' }, h('h3', { class: 'block-h' }, 'Notes'), notes),
+      clientNotesOn(day).length ? h('div', { class: 'card' }, clientNotesBlock(day)) : null,
       h('div', { class: 'card' }, filesStrip({ day }, { empty: 'Attach tickets, PDFs, photos or docs for this day.' })),
       voiceForDay(day)));
 }

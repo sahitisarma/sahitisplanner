@@ -1,6 +1,7 @@
 // Projects: ongoing things with steps. Each project has a handwritten checklist of steps
 // and a dotted notes page. The list shows how far along each one is.
 import { h, fill, sheet, confirmSheet, dateButton, toast, debounce } from '../ui.js';
+import { clientLabel } from './clients.js';
 import * as store from '../store.js';
 import * as D from '../dates.js';
 import { icon } from '../icons.js';
@@ -149,6 +150,7 @@ function projectPage(sec, p) {
           back();
         } }, 'Delete'))),
     h('div', { class: 'proj-title-box' }, titlePad, h('span', { class: 'quick-tip' }, 'Write the project name')),
+    p.client && store.get('notes', p.client) ? h('button', { class: 'btn sm proj-client', onclick: () => { localStorage.setItem('sp-client-open', p.client); localStorage.setItem(`sp-client-tab-${p.client}`, 'projects'); bus.navigate(store.get('notes', p.client).section); } }, icon('users', 15), 'Client: ', clientLabel(store.get('notes', p.client), { w: 140, maxH: 22 })) : null,
     h('div', { class: 'proj-settings' }, statusRow,
       dateButton(p.due || null, (d) => save({ due: d }), { placeholder: 'Add a due date' }),
       colorRow),

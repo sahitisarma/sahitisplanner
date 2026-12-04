@@ -217,12 +217,12 @@ function renderTopTabs() {
   const folded = pref == null ? matchMedia('(orientation: portrait)').matches : pref === '1';
   document.documentElement.classList.toggle('side-hidden', localStorage.getItem('sp-side-hidden') === '1');
   document.documentElement.classList.toggle('side-folded', folded);
-  const ICON_BY_TYPE = { calendar: 'calendar', todos: 'todo', errands: 'errands', tobuy: 'cart', notes: 'note', voice: 'mic', money: 'wallet', jobs: 'briefcase', projects: 'folder', content: 'camera', board: 'board' };
+  const ICON_BY_TYPE = { calendar: 'calendar', todos: 'todo', errands: 'errands', tobuy: 'cart', notes: 'note', voice: 'mic', money: 'wallet', jobs: 'briefcase', projects: 'folder', clients: 'users', content: 'camera', board: 'board' };
   const iconFor = (id, s) => (id === 'everything' ? 'dashboard' : id === 'review' ? 'week' : id === 'settings' ? 'gear'
     : ICON_BY_TYPE[s?.type] || ICON_BY_TYPE[id] || (/chore|clean/i.test(s?.name || '') ? 'chores' : /errand/i.test(s?.name || '') ? 'errands' : /buy|shop|grocer/i.test(s?.name || '') ? 'cart' : 'list'));
   const item = (id, label, color, s) => h('button', { class: `side-item ${cur === id ? 'on' : ''}`, style: { '--c': color }, title: label, onclick: () => navigate(id) },
     h('span', { class: 'side-ico' }, icon(iconFor(id, s), 18)), h('span', { class: 'side-label' }, label));
-  const groupOf = (s) => (['content', 'projects', 'notes', 'voice', 'board'].includes(s.type) ? 1 : ['money', 'jobs'].includes(s.type) ? 2 : 0);
+  const groupOf = (s) => (['content', 'projects', 'clients', 'notes', 'voice', 'board'].includes(s.type) ? 1 : ['money', 'jobs'].includes(s.type) ? 2 : 0);
   const secs = model.sections();
   const kids = [
     h('button', { class: 'side-item side-search', title: 'Search', onclick: () => openSearch() }, h('span', { class: 'side-ico' }, icon('search', 17)), h('span', { class: 'side-label' }, 'Search')),

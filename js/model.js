@@ -81,6 +81,7 @@ const NEW_SECTIONS = [
   { id: 'money', type: 'money', name: 'Finances', color: '#8C6A5D' },
   { id: 'chores', type: 'list', name: 'Chores', color: '#9C4A5E' },
   { id: 'projects', type: 'projects', name: 'Projects', color: '#5E7A6B' },
+  { id: 'clients', type: 'clients', name: 'Clients', color: '#6A2463' },
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -220,6 +221,16 @@ export function seed() {
   // Checklists moved to college-ruled lines
   for (const rec of store.all('ink')) { const m = migrateRows(rec); if (m) store.replace('ink', { ...m, localDirty: true, updatedAt: Date.now() }, { silent: true }); }
   // Post-its folded into Content: they move to a "Post-its" board there, and the tab goes away
+  // Clients section (added once, right after Projects)
+  if (!store.meta('local:migr-clients')) {
+    const all = store.all('sections', true);
+    if (!all.some((x) => x.type === 'clients' && !x.deleted)) {
+      const proj = all.find((x) => x.type === 'projects' && !x.deleted);
+      const at = (proj?.order ?? 900) + 0.5;
+      store.put('sections', { id: 'clients', type: 'clients', name: 'Clients', color: '#6A2463', order: at, hidden: false }, { silent: true });
+    }
+    store.setMeta('local:migr-clients', true, { silent: true });
+  }
   if (!store.meta('local:migr-postits-content')) {
     const pi = store.get('sections', 'postits');
     const content = store.all('sections').find((x) => x.type === 'content');
