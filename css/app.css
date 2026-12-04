@@ -1985,3 +1985,24 @@ input:not([type]), input[type=text], input[type=search], input[type=number], tex
 .cbrief-hint { font-size: 12.5px; color: var(--muted); }
 .cp-name-hint { font-size: 12px; color: var(--muted); margin-top: -8px; }
 @media (max-width: 900px) { .client-profile { position: static; } }
+
+/* Smoother soft UI: bigger, lighter shadows, no hard white edges, lighter effects so scrolling stays smooth */
+:root {
+  --nm-dark: rgba(122, 52, 66, .10);
+  --nm-light: rgba(255, 255, 255, .85);
+  --nm-raise: 10px 10px 28px var(--nm-dark), -10px -10px 28px var(--nm-light);
+  --nm-raise-sm: 4px 4px 12px var(--nm-dark), -4px -4px 12px var(--nm-light);
+  --nm-press: inset 2px 2px 6px rgba(122, 52, 66, .12), inset -2px -2px 6px rgba(255, 255, 255, .8);
+}
+.panel, .ov-card, .card, .client-card, .cnote-card, .file-tile, .person-card, .client-profile,
+.btn, .chip, .date-btn, .icon-btn, .stage-pick button, .client-nav button { border-color: transparent; }
+/* small chips don't each need their own shadow: flat until picked */
+.pick { box-shadow: none; background: color-mix(in srgb, var(--ink) 5%, var(--paper)); }
+.pick:hover { background: color-mix(in srgb, var(--ink) 8%, var(--paper)); }
+/* film grain without blending (blending repaints the whole screen on every scroll) */
+#app::after { mix-blend-mode: normal; opacity: .03; }
+/* lighter glass blur */
+.dock, #toptabs.sidenav, .menu, .toast { -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); }
+.sheet { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--paper); }
+.sheet-wrap { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(58, 28, 34, .22); }
+.btn, .chip, .date-btn, .pick, .side-item, .client-nav button, .cl-pick button { transition: background-color .2s ease, box-shadow .2s ease, color .2s ease; }
