@@ -1,7 +1,6 @@
 import { icon } from '../icons.js';
 // Settings: sections, look and feel, handwriting, Google, backup, install help.
 import { h, sheet, toast, colorRow, confirmSheet } from '../ui.js';
-import { APP_VERSION } from '../version.js';
 import * as store from '../store.js';
 import * as model from '../model.js';
 import * as G from '../google.js';
@@ -14,14 +13,8 @@ import { bus } from '../bus.js';
 export function renderSettings(host) {
   const s = model.settings();
   host.append(h('div', { class: 'settings' },
-    h('div', { class: 'page-title-row' }, h('h2', { class: 'page-title' }, 'Settings'),
-      h('div', { class: 'ver-box' }, h('span', { class: 'ver' }, `Version ${APP_VERSION}`),
-        h('button', { class: 'btn sm', onclick: async () => {
-          toast('Checking for a new version…');
-          try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch {}
-          await store.flushNow?.();
-          location.replace(location.pathname + '?v=' + Date.now() + location.hash);
-        } }, 'Get latest version'))),
+    h('h2', { class: 'page-title' }, 'Settings'),
+    updateCard(),
     sectionsCard(),
     lookCard(s),
     writingCard(s),
@@ -186,6 +179,19 @@ function deletedCard() {
       h('button', { class: 'btn sm', onclick: () => { d.restore(); toast('Restored'); bus.rerender(); } }, 'Restore'))))
       : h('p', { class: 'muted small' }, 'Nothing deleted lately.'));
 }
+// one quiet place to pull the newest version
+function updateCard() {
+  return card('Updates',
+    h('div', { class: 'update-row' },
+      h('p', { class: 'muted small' }, 'The planner updates itself. If something looks out of date, get the newest version now. Your work is saved first.'),
+      h('button', { class: 'btn', onclick: async (e) => {
+        e.currentTarget.disabled = true; e.currentTarget.textContent = 'Getting it…';
+        try { sessionStorage.setItem('sp-manual-update', '1'); const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch {}
+        await store.flushNow?.();
+        location.replace(location.pathname + '?v=' + Date.now() + location.hash);
+      } }, 'Get latest version')));
+}
+
 function dataCard() {
   const last = Number(localStorage.getItem('sp-last-backup')) || 0;
   return card('Backup and export',

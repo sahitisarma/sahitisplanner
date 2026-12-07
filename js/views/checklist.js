@@ -334,7 +334,8 @@ export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'C
           style: { top: `calc(var(--u) * ${TOP + r * ROW + ROW / 2 - 11})` },
           onpointerdown: (e) => e.stopPropagation(),
           onclick: (e) => { e.stopPropagation(); folded ? unfoldTask(inkId, r) : foldTask(inkId, r); } },
-          icon('down', 14), folded ? h('span', { class: 'cl-fold-n' }, String(n)) : null));
+          icon('down', 14)));
+        if (folded) marks.append(h('span', { class: 'cl-fold-note', style: { top: `calc(var(--u) * ${TOP + r * ROW})`, height: `calc(var(--u) * ${ROW})` } }, `${n} hidden`));
       }
       if (prio[r]) box.setAttribute('aria-label', `${PRIO_NAMES[prio[r]]} priority. ${box.getAttribute('aria-label')}`);
       if (repeat[r]) marks.append(h('span', { class: 'cl-repeat', title: `Repeats ${repeat[r]}`, style: { top: `calc(var(--u) * ${TOP + r * ROW + ROW / 2 - 9})` } }, ({ daily: 'every day', weekly: 'every week', monthly: 'every month' })[repeat[r]]));

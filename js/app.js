@@ -72,7 +72,7 @@ async function boot() {
   registerSW();
   watchDay();
   // say so when an update has just come in
-  try { const seen = +localStorage.getItem('sp-ver') || 0; if (seen && seen < APP_VERSION) toast(`Planner updated to version ${APP_VERSION}`, { ms: 3500 }); localStorage.setItem('sp-ver', String(APP_VERSION)); } catch {}
+  try { localStorage.setItem('sp-ver', String(APP_VERSION)); setTimeout(() => sessionStorage.removeItem('sp-manual-update'), 20000); } catch {}
   // New day while the app stays open: rollover shows up without a refresh.
   let day = todayKey();
   setInterval(() => { if (todayKey() !== day) { day = todayKey(); render(); } }, 60_000);
@@ -319,6 +319,7 @@ function registerSW() {
         const nw = reg.installing;
         nw?.addEventListener('statechange', () => {
           if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            if (sessionStorage.getItem('sp-manual-update')) return;
             toast('A new version is ready', { action: 'Update', onAction: async () => { await store.flushNow(); location.reload(); }, ms: 10000 });
           }
         });
