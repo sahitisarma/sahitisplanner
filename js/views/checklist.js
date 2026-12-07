@@ -170,6 +170,21 @@ export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'C
   const marks = h('div', { class: 'cl-marks' });
   host.append(marks);
 
+  // A subtask's writing slides right to make room for its smaller, indented box (and back).
+  const INDENT = 44;
+  const indentRow = (r, dir, sub) => {
+    const cur = store.get('ink', inkId) || {};
+    const inRow = (st) => rowOfStroke(st) === r;
+    let minX = Infinity;
+    for (const st of cur.strokes || []) if (inRow(st)) for (let i = 0; i < st.pts.length; i += 3) minX = Math.min(minX, st.pts[i]);
+    let dx = dir * INDENT;
+    if (dir < 0 && isFinite(minX)) dx = -Math.min(INDENT, Math.max(0, minX - 74)); // never push writing into the margin
+    const strokes = dx ? (cur.strokes || []).map((st) => (inRow(st) ? { ...st, pts: st.pts.map((v, i) => (i % 3 === 0 ? Math.round((v + dx) * 10) / 10 : v)) } : st)) : cur.strokes;
+    store.put('ink', { id: inkId, sub, ...(dx ? { strokes } : {}) }, { quiet: true });
+    if (dx && surfRef) surfRef.setStrokes(strokes);
+    drawMarks(surfRef);
+  };
+
   // Priority: a highlighter swipe behind what you wrote on that line
   const prioLayer = h('div', { class: 'cl-prio-layer', 'aria-hidden': 'true' });
   const drawPrio = () => {
@@ -275,8 +290,8 @@ export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'C
     const setPrio = (v) => { if (v) pr[r] = v; else delete pr[r]; store.put('ink', { id: inkId, prio: pr }, { quiet: true }); drawMarks(surfRef); };
     const setRep = (v) => { if (v) rep[r] = v; else delete rep[r]; store.put('ink', { id: inkId, repeat: rep }, { quiet: true }); drawMarks(surfRef); };
     menu(anchor, [
-      isSub ? { label: 'Make it a main task', run: () => { delete sub[r]; store.put('ink', { id: inkId, sub }, { quiet: true }); drawMarks(surfRef); } }
-            : { label: 'Make it a subtask', run: () => { sub[r] = true; store.put('ink', { id: inkId, sub }, { quiet: true }); drawMarks(surfRef); } },
+      isSub ? { label: 'Make it a main task', run: () => { delete sub[r]; indentRow(r, -1, sub); } }
+            : { label: 'Make it a subtask', run: () => { sub[r] = true; indentRow(r, 1, sub); } },
       '-',
       ...['high', 'med', 'low'].map((k) => ({ label: `${pr[r] === k ? '✓  ' : ''}${PRIO_NAMES[k]} priority`, run: () => setPrio(pr[r] === k ? null : k) })),
       pr[r] ? { label: 'No priority', run: () => setPrio(null) } : null,
