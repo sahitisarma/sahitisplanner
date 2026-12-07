@@ -287,7 +287,8 @@ export class InkSurface {
   toLogical(e) {
     // Measure against the canvas as it is drawn on screen, so zooming or a scaled
     // page (pinch zoom, the idea board, a preview) still puts ink under the Pencil.
-    const r = this.canvas.getBoundingClientRect();
+    // While a stroke is going, reuse the measurement taken when the pen came down.
+    const r = (this.cur && this.cur.rect) || this.canvas.getBoundingClientRect();
     const k = r.width ? this.logicalW / r.width : 1 / this.scale;
     return [(e.clientX - r.left) * k, (e.clientY - r.top) * k];
   }
@@ -340,7 +341,10 @@ export class InkSurface {
     for (const s of surfaces) if (s !== this && s.sel) s.clearSelection();
     try { (this.opts.eventTarget || this.host).setPointerCapture(e.pointerId); } catch {}
     const [x, y] = this.toLogical(e);
-    this.cur = { tool, pid: e.pointerId, before: clone(this.strokes) };
+    this._downRect = this.canvas.getBoundingClientRect();
+    // pen and highlighter only add a stroke, so a quick copy of the list is enough for undo
+    this.cur = { tool, pid: e.pointerId, before: tool === 'pen' || tool === 'hl' ? this.strokes.slice() : clone(this.strokes) };
+    if (this.cur) this.cur.rect = this._downRect;
     if (tool === 'pen' || tool === 'hl') {
       this.cur.stroke = { id: sid(), tool, color: Pen.color, w: tool === 'hl' ? Math.max(8, Pen.w) : Pen.w, pts: [r1(x), r1(y), r1(e.pressure || 0.5)] };
       this.armSnap(x, y);
@@ -391,7 +395,7 @@ export class InkSurface {
         c.poly.push(x, y);
       }
     }
-    this.drawLive();
+    this.scheduleLive();
     if (c.stroke && (this.opts.grow || this.opts.growX)) this.maybeGrow(c.stroke.pts[c.stroke.pts.length - 2], c.stroke.pts[c.stroke.pts.length - 3]);
   }
 
@@ -406,13 +410,28 @@ export class InkSurface {
     if (grew) { this.resize(); this.drawLive(); }
   }
 
+  scheduleLive() {
+    if (this._liveRaf) return;
+    this._liveRaf = requestAnimationFrame(() => { this._liveRaf = 0; this.drawLive(); });
+  }
+
   drawLive() {
     const { lctx } = this;
     lctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    lctx.clearRect(0, 0, this.live.width, this.live.height);
     const c = this.cur;
+    if (this._liveBox && !(c && c.snapped)) { const b = this._liveBox; lctx.clearRect(b[0], b[1], b[2] - b[0], b[3] - b[1]); }
+    else lctx.clearRect(0, 0, this.live.width, this.live.height);
+    this._liveBox = null;
     if (!c) return;
-    if (c.stroke) drawStroke(lctx, c.stroke, this.scale);
+    if (c.stroke) {
+      drawStroke(lctx, c.stroke, this.scale);
+      if (!c.snapped) {
+        const p = c.stroke.pts, pad = (c.stroke.w || 3) * 2 + 6;
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (let i = 0; i < p.length; i += 3) { if (p[i] < x0) x0 = p[i]; if (p[i] > x1) x1 = p[i]; if (p[i + 1] < y0) y0 = p[i + 1]; if (p[i + 1] > y1) y1 = p[i + 1]; }
+        this._liveBox = [x0 * this.scale - pad, y0 * this.scale - pad, x1 * this.scale + pad, y1 * this.scale + pad];
+      }
+    }
     if (c.tool === 'eraser' && c.ex != null) {
       lctx.save();
       lctx.strokeStyle = 'rgba(58,28,34,.45)';
@@ -440,24 +459,30 @@ export class InkSurface {
   armSnap(x, y) {
     const c = this.cur;
     if (!c) return;
-    c.holdX = x; c.holdY = y;
-    clearTimeout(this.snapTimer);
-    this.snapTimer = setTimeout(() => {
+    c.holdX = x; c.holdY = y; c.holdAt = performance.now();
+    if (this.snapTimer) return;
+    const wait = (ms) => { this.snapTimer = setTimeout(fire, ms); };
+    const fire = () => {
+      this.snapTimer = 0;
       const cc = this.cur;
-      if (!cc || cc !== c || !cc.stroke || cc.snapped || cc.stroke.pts.length < 12) return;
+      if (!cc || cc !== c || !cc.stroke || cc.snapped) return;
+      const still = performance.now() - cc.holdAt;
+      if (still < 750) { wait(760 - still); return; }
+      if (cc.stroke.pts.length < 12) return;
       const shape = snapShape(cc.stroke.pts);
       if (!shape) return;
       cc.stroke.pts = shape.pts;
       cc.snapped = shape.kind;
       this.drawLive();
       try { navigator.vibrate?.(8); } catch {}
-    }, 750);
+    };
+    wait(760);
   }
 
   up(e, cancelled = false) {
     const c = this.cur;
     if (!c || e.pointerId !== c.pid) return;
-    clearTimeout(this.snapTimer);
+    clearTimeout(this.snapTimer); this.snapTimer = 0;
     this.cur = null;
     this.host.classList.remove('writing');
     this.justWrote = true;
@@ -552,6 +577,10 @@ export class InkSurface {
   }
 
   selectedStrokes() { return this.sel ? this.strokes.filter((s) => this.sel.ids.has(s.id)) : []; }
+  ownSelected() { // copy the selected strokes' points so undo snapshots keep the old ones
+    if (!this.sel) return;
+    this.strokes = this.strokes.map((s) => (this.sel.ids.has(s.id) ? { ...s, pts: s.pts.slice() } : s));
+  }
 
   buildSelBox() {
     const el = document.createElement('div');
@@ -566,6 +595,7 @@ export class InkSurface {
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault(); e.stopPropagation();
       el.setPointerCapture(e.pointerId);
+      this.ownSelected();
       const box = bbox(this.selectedStrokes());
       drag = { x: e.clientX, y: e.clientY, before: clone(this.strokes), resize: e.target.classList.contains('sel-handle'), box, orig: clone(this.selectedStrokes()) };
     });

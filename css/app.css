@@ -2015,3 +2015,9 @@ input:not([type]), input[type=text], input[type=search], input[type=number], tex
 .cl-drop { position: absolute; left: calc(var(--u, 1px) * 10); right: calc(var(--u, 1px) * 10); height: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; z-index: 5; }
 .cl-lift { position: absolute; left: 0; right: 0; background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 8px; pointer-events: none; z-index: 4; }
 .cl-dragging { cursor: grabbing; }
+
+/* Writing speed: keep the screen cheap to redraw while the Pencil is down */
+#app::after { display: none; }                 /* no full-screen grain layer over the ink */
+.dock, #toptabs.sidenav, .menu, .toast { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--paper) 94%, white); }
+.ink-host { contain: layout paint; }            /* ink redraws stay inside the page */
+.ink-canvas { transform: translateZ(0); }        /* its own layer, so the rest of the screen isn't repainted */
