@@ -25,6 +25,11 @@ export function usedRows(rec) {
   return [...rows].sort((a, b) => a - b);
 }
 
+// how deep a line is: 0 main task, 1 subtask, 2 sub-subtask, 3 one more
+export const lvl = (sub, k) => (sub?.[k] === true ? 1 : +sub?.[k] || 0);
+const MAX_LVL = 3;
+// the line plus every deeper line right under it
+function familyOf(sub, r, n = 9999) { const rows = [r]; const L = lvl(sub, r); for (let k = r + 1; k < n && lvl(sub, k) > L; k++) rows.push(k); return rows; }
 const sinkTimers = new Map();
 function toggle(inkId, r, el) {
   const rec = store.get('ink', inkId) || { id: inkId, strokes: [] };
@@ -32,8 +37,7 @@ function toggle(inkId, r, el) {
   const sub = rec.sub || {};
   const on = !checked[r];
   // Checking a main task also checks the subtasks right under it.
-  const rows = [r];
-  if (!sub[r]) for (let k = r + 1; sub[k]; k++) rows.push(k);
+  const rows = familyOf(sub, r);
   for (const k of rows) { if (on) checked[k] = checked[k] || D.todayKey(); else delete checked[k]; }
   const fold = rec.folds?.[r];
   const folds = fold ? { ...rec.folds, [r]: { ...fold, rows: fold.rows.map((x) => ({ ...x, checked: on ? (x.checked || D.todayKey()) : undefined })) } } : null;
@@ -84,11 +88,12 @@ function sinkOrder(rec) {
   const groups = [];
   for (let r = 0; r < n; r++) {
     const last = groups[groups.length - 1];
-    if (sub[r] && last && !sub[last.rows[0]]) last.rows.push(r); else groups.push({ rows: [r] });
+    if (lvl(sub, r) > 0 && last && lvl(sub, last.rows[0]) === 0) last.rows.push(r); else groups.push({ rows: [r] });
   }
   for (const g of groups) {
     const [main, ...subs] = g.rows;
-    g.rows = [main, ...subs.filter((r) => !ch[r]), ...subs.filter((r) => ch[r])];
+    const nested = subs.some((k) => lvl(sub, k) > 1);
+    if (!nested) g.rows = [main, ...subs.filter((r) => !ch[r]), ...subs.filter((r) => ch[r])];
     g.blank = !g.rows.some(marked);
   }
   const pick = (f) => groups.filter(f).reduce((a, g) => a.concat(g.rows), []);
@@ -101,7 +106,7 @@ export function moveLine(inkId, from, to) {
   const n = Math.max(rowCount(rec), to + 1);
   const sub = rec.sub || {};
   const group = [from];
-  if (!sub[from]) for (let r = from + 1; r < n && sub[r]; r++) group.push(r);
+  for (let r = from + 1; r < n && lvl(sub, r) > lvl(sub, from); r++) group.push(r);
   if (to >= from && to <= group[group.length - 1] + 1) return; // dropped where it already is
   const rest = [];
   for (let r = 0; r < n; r++) if (!group.includes(r)) rest.push(r);
@@ -112,18 +117,31 @@ export function moveLine(inkId, from, to) {
   reflowers.get(inkId)?.();
 }
 // ---------- fold a task: tuck its subtasks away (like an accordion) ----------
+export function addSubtask(inkId, r) {
+  const rec = store.get('ink', inkId) || { id: inkId, strokes: [] };
+  const sub = rec.sub || {};
+  const n = Math.max(rowCount(rec), r + 1);
+  const at = familyOf(sub, r, n).pop() + 1; // after the line's current subtasks
+  const order = [];
+  for (let k = 0; k < at; k++) order.push(k);
+  order.push(n + 1000); // the new empty line
+  for (let k = at; k < n; k++) order.push(k);
+  const moved = remapRows(rec, order);
+  const level = Math.min(MAX_LVL, lvl(sub, r) + 1);
+  store.put('ink', { id: inkId, ...moved, sub: { ...(moved.sub || {}), [at]: level } }, { quiet: true });
+  reflowers.get(inkId)?.();
+}
 export function foldTask(inkId, r) {
   const rec = store.get('ink', inkId);
-  if (!rec || rec.sub?.[r]) return;
+  if (!rec) return;
   const sub = rec.sub || {};
   const n = rowCount(rec);
-  const kids = [];
-  for (let k = r + 1; k < n && sub[k]; k++) kids.push(k);
+  const kids = familyOf(sub, r, n).slice(1);
   if (!kids.length) return;
   const kidSet = new Set(kids);
   const stash = { rows: kids.map((k) => ({
     strokes: (rec.strokes || []).filter((st) => rowOfStroke(st) === k).map((st) => ({ ...st, pts: st.pts.map((v, i) => (i % 3 === 1 ? Math.round((v - (TOP + k * ROW)) * 10) / 10 : v)) })),
-    checked: rec.checked?.[k], prio: rec.prio?.[k], repeat: rec.repeat?.[k],
+    checked: rec.checked?.[k], prio: rec.prio?.[k], repeat: rec.repeat?.[k], level: lvl(sub, k), folds: rec.folds?.[k],
   })) };
   const next = { ...rec, strokes: (rec.strokes || []).filter((st) => !kidSet.has(rowOfStroke(st))) };
   for (const key of ROW_MAPS) if (rec[key]) next[key] = Object.fromEntries(Object.entries(rec[key]).filter(([k]) => !kidSet.has(+k)));
@@ -150,7 +168,8 @@ export function unfoldTask(inkId, r) {
   stash.rows.forEach((row, j) => {
     const k = r + 1 + j;
     for (const st of row.strokes) strokes.push({ ...st, pts: st.pts.map((v, i) => (i % 3 === 1 ? Math.round((v + TOP + k * ROW) * 10) / 10 : v)) });
-    maps.sub[k] = true;
+    maps.sub[k] = row.level || 1;
+    if (row.folds) { maps.folds = maps.folds || { ...(moved.folds || {}) }; maps.folds[k] = row.folds; }
     if (row.checked) maps.checked[k] = row.checked;
     if (row.prio) maps.prio[k] = row.prio;
     if (row.repeat) maps.repeat[k] = row.repeat;
@@ -266,11 +285,12 @@ export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'C
     if (prioLayer.parentNode !== host) host.prepend(prioLayer);
     drawPrio();
     for (let r = 0; r < rows; r++) {
-      const isSub = !!sub[r];
+      const L = lvl(sub, r);
+      const isSub = L > 0;
       const box = h('button', {
         class: `cl-box ${isSub ? 'sub' : ''} ${checked[r] ? 'on' : ''}`, 'data-r': r,
-        'aria-label': `${isSub ? 'Subtask' : 'Task'} on line ${r + 1}. Hold for priority, subtask and repeat options`,
-        style: { top: `calc(var(--u) * ${TOP + r * ROW + ROW / 2 - (isSub ? 9 : 12)})` },
+        'aria-label': `${['Task', 'Subtask', 'Sub-subtask', 'Sub-subtask'][L]} on line ${r + 1}. Hold for priority, subtasks and repeat options`,
+        style: { top: `calc(var(--u) * ${TOP + r * ROW + ROW / 2 - (isSub ? 9 : 12)})`, ...(L > 1 ? { left: `calc(var(--u) * ${84 + (L - 1) * INDENT})` } : {}) },
         // The Pencil never sends a "click" on iPad (the page blocks it so writing
         // doesn't scroll), so pen taps are handled on pointerup instead.
         onclick: (e) => { e.stopPropagation(); if (held || penTapped) { held = false; penTapped = false; return; } toggle(inkId, r, e.currentTarget); },
@@ -326,12 +346,12 @@ export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'C
       box.addEventListener('pointerleave', () => { if (!drag?.on) clearTimeout(timer); });
       const done = h('div', { class: `cl-done ${isSub ? 'sub' : ''} ${checked[r] ? 'on' : ''}`, 'data-r': r, style: { top: `calc(var(--u) * ${TOP + r * ROW})`, height: `calc(var(--u) * ${ROW})` } });
       marks.append(box, done);
-      const hasKids = !isSub && (sub[r + 1] || cur?.folds?.[r]);
+      const hasKids = lvl(sub, r + 1) > L || cur?.folds?.[r];
       if (hasKids) {
         const folded = !!cur?.folds?.[r];
         const n = folded ? cur.folds[r].rows.length : 0;
         marks.append(h('button', { class: `cl-fold ${folded ? 'folded' : ''}`, 'aria-label': folded ? `Show ${n} subtask${n === 1 ? '' : 's'}` : 'Hide subtasks', 'aria-expanded': folded ? 'false' : 'true',
-          style: { top: `calc(var(--u) * ${TOP + r * ROW + ROW / 2 - 11})` },
+          style: { top: `calc(var(--u) * ${TOP + r * ROW + ROW / 2 - 11})`, ...(isSub ? { left: `calc(var(--u) * ${84 + (L - 1) * INDENT - 22})` } : {}) },
           onpointerdown: (e) => e.stopPropagation(),
           onclick: (e) => { e.stopPropagation(); folded ? unfoldTask(inkId, r) : foldTask(inkId, r); } },
           icon('down', 14)));
@@ -346,16 +366,19 @@ export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'C
   const subMenu = (anchor, r) => {
     const cur = store.get('ink', inkId) || { id: inkId, strokes: [] };
     const sub = { ...(cur.sub || {}) };
-    const isSub = !!sub[r];
+    const L = lvl(sub, r);
+    const isSub = L > 0;
     const rep = { ...(cur.repeat || {}) };
     const pr = { ...(cur.prio || {}) };
     const setPrio = (v) => { if (v) pr[r] = v; else delete pr[r]; store.put('ink', { id: inkId, prio: pr }, { quiet: true }); drawMarks(surfRef); };
     const setRep = (v) => { if (v) rep[r] = v; else delete rep[r]; store.put('ink', { id: inkId, repeat: rep }, { quiet: true }); drawMarks(surfRef); };
     menu(anchor, [
-      !isSub && store.get('ink', inkId)?.folds?.[r] ? { label: 'Show subtasks', run: () => unfoldTask(inkId, r) } : null,
-      !isSub && sub[r + 1] ? { label: 'Hide subtasks', run: () => foldTask(inkId, r) } : null,
-      isSub ? { label: 'Make it a main task', run: () => { delete sub[r]; indentRow(r, -1, sub); } }
-            : { label: 'Make it a subtask', run: () => { sub[r] = true; indentRow(r, 1, sub); } },
+      L < MAX_LVL ? { label: 'Add subtask', run: () => addSubtask(inkId, r) } : null,
+      store.get('ink', inkId)?.folds?.[r] ? { label: 'Show subtasks', run: () => unfoldTask(inkId, r) } : null,
+      lvl(sub, r + 1) > L ? { label: 'Hide subtasks', run: () => foldTask(inkId, r) } : null,
+      '-',
+      L < MAX_LVL && (r > 0 && lvl(sub, r - 1) >= L) ? { label: isSub ? 'Indent more' : 'Make it a subtask', run: () => { sub[r] = L + 1; indentRow(r, 1, sub); } } : null,
+      isSub ? { label: L === 1 ? 'Make it a main task' : 'Indent less', run: () => { if (L === 1) delete sub[r]; else sub[r] = L - 1; indentRow(r, -1, sub); } } : null,
       '-',
       ...['high', 'med', 'low'].map((k) => ({ label: `${pr[r] === k ? '✓  ' : ''}${PRIO_NAMES[k]} priority`, run: () => setPrio(pr[r] === k ? null : k) })),
       pr[r] ? { label: 'No priority', run: () => setPrio(null) } : null,
