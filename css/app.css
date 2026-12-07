@@ -1770,7 +1770,7 @@ html.side-folded .side-item { padding: 10px 0; }
 /* Priority: a highlighter swipe behind the handwriting */
 .paper-checklist, .carried { --p-high: #6A2463; --p-med: #EE8FAE; --p-low: #A9B4CF; }
 .cl-prio-layer { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
-.cl-host > canvas { position: relative; z-index: 1; }
+.cl-host > canvas { z-index: 1; } /* stays absolutely placed, just above the priority swipes */
 .cl-swipe { position: absolute; border-radius: calc(var(--u, 1px) * 6); }
 .cl-swipe.p-high { background: color-mix(in srgb, var(--p-high) 38%, transparent); }
 .cl-swipe.p-med { background: color-mix(in srgb, var(--p-med) 45%, transparent); }
