@@ -1,6 +1,7 @@
 import { icon } from '../icons.js';
 // Settings: sections, look and feel, handwriting, Google, backup, install help.
 import { h, sheet, toast, colorRow, confirmSheet } from '../ui.js';
+import { APP_VERSION } from '../version.js';
 import * as store from '../store.js';
 import * as model from '../model.js';
 import * as G from '../google.js';
@@ -13,7 +14,14 @@ import { bus } from '../bus.js';
 export function renderSettings(host) {
   const s = model.settings();
   host.append(h('div', { class: 'settings' },
-    h('h2', { class: 'page-title' }, 'Settings'),
+    h('div', { class: 'page-title-row' }, h('h2', { class: 'page-title' }, 'Settings'),
+      h('div', { class: 'ver-box' }, h('span', { class: 'ver' }, `Version ${APP_VERSION}`),
+        h('button', { class: 'btn sm', onclick: async () => {
+          toast('Checking for a new version…');
+          try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch {}
+          await store.flushNow?.();
+          location.replace(location.pathname + '?v=' + Date.now() + location.hash);
+        } }, 'Get latest version'))),
     sectionsCard(),
     lookCard(s),
     writingCard(s),

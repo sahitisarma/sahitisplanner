@@ -1,6 +1,7 @@
 import { icon } from './icons.js';
 // Sahiti's Planner: app shell.
 import * as store from './store.js';
+import { APP_VERSION } from './version.js';
 import * as model from './model.js';
 import * as sync from './sync.js';
 import * as G from './google.js';
@@ -70,6 +71,8 @@ async function boot() {
   await sync.start();
   registerSW();
   watchDay();
+  // say so when an update has just come in
+  try { const seen = +localStorage.getItem('sp-ver') || 0; if (seen && seen < APP_VERSION) toast(`Planner updated to version ${APP_VERSION}`, { ms: 3500 }); localStorage.setItem('sp-ver', String(APP_VERSION)); } catch {}
   // New day while the app stays open: rollover shows up without a refresh.
   let day = todayKey();
   setInterval(() => { if (todayKey() !== day) { day = todayKey(); render(); } }, 60_000);

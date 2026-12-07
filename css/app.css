@@ -2019,3 +2019,4 @@ input:not([type]), input[type=text], input[type=search], input[type=number], tex
 /* Writing speed: keep the screen cheap to redraw while the Pencil is down */
 #app::after { display: none; }                 /* no full-screen grain layer over the ink */
 .dock, #toptabs.sidenav, .menu, .toast { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--paper) 94%, white); }
+.ver-box { display: flex; align-items: center; gap: 10px; } .ver { font-size: 13px; color: var(--muted); }
