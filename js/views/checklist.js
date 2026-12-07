@@ -4,7 +4,7 @@
 // on today's page (same writing, never a copy) until you check them.
 import { h, menu, closeMenu } from '../ui.js';
 import { bus } from '../bus.js';
-import { InkSurface, makeZoomable, thumbnail } from '../ink.js';
+import { InkSurface, makeZoomable, thumbnail, Pen } from '../ink.js';
 import * as store from '../store.js';
 import * as D from '../dates.js';
 import { registerLive } from './inkpad.js';
@@ -297,6 +297,48 @@ export function checklistPage(inkId, { height = 'auto', minRows = 12, label = 'C
       onChange: (strokes, info) => { store.put('ink', { id: inkId, strokes, h: Math.round(surf.logicalH) }, { quiet: !info?.loud }); clearTimeout(prioTimer); prioTimer = setTimeout(drawPrio, 120); },
     });
     registerLive(inkId, surf, host);
+    // Press and hold a line with your finger, then drag it up or down to move it.
+    let lp = null;
+    const rowAt = (clientY) => { const r = host.getBoundingClientRect(); return Math.max(0, Math.floor(((clientY - r.top) / (r.width / 1000) - TOP) / ROW)); };
+    const slotAt = (clientY) => { const r = host.getBoundingClientRect(); return Math.max(0, Math.round(((clientY - r.top) / (r.width / 1000) - TOP) / ROW)); };
+    host.addEventListener('touchstart', (e) => {
+      if (Pen.fingerDraw || e.touches.length !== 1 || e.target.closest('.cl-box')) return;
+      const t = e.touches[0];
+      const row = rowAt(t.clientY);
+      const cur = store.get('ink', inkId);
+      if (!cur || row >= rowCount(cur)) return; // nothing on that line to move
+      lp = { x: t.clientX, y: t.clientY, row, on: false };
+      lp.timer = setTimeout(() => {
+        if (!lp) return;
+        lp.on = true;
+        try { navigator.vibrate?.(10); } catch {}
+        host.classList.add('cl-dragging');
+        lp.line = h('div', { class: 'cl-drop' }); marks.append(lp.line);
+        lp.lift = h('div', { class: 'cl-lift', style: { top: `calc(var(--u) * ${TOP + row * ROW})`, height: `calc(var(--u) * ${ROW})` } }); marks.append(lp.lift);
+        lp.target = row;
+        lp.line.style.top = `calc(var(--u) * ${TOP + row * ROW - 1})`;
+      }, 420);
+    }, { passive: true });
+    host.addEventListener('touchmove', (e) => {
+      if (!lp) return;
+      const t = e.touches[0];
+      if (!lp.on) { if (Math.hypot(t.clientX - lp.x, t.clientY - lp.y) > 10) { clearTimeout(lp.timer); lp = null; } return; } // moved first: it's a scroll
+      e.preventDefault();
+      lp.target = Math.min(slotAt(t.clientY), rowCount(store.get('ink', inkId) || {}));
+      lp.line.style.top = `calc(var(--u) * ${TOP + lp.target * ROW - 1})`;
+      lp.lift.style.transform = `translateY(${t.clientY - lp.y}px)`;
+    }, { passive: false });
+    const endLp = () => {
+      if (!lp) return;
+      const d = lp; lp = null;
+      clearTimeout(d.timer);
+      if (!d.on) return;
+      host.classList.remove('cl-dragging');
+      d.line?.remove(); d.lift?.remove();
+      moveLine(inkId, d.row, d.target);
+    };
+    host.addEventListener('touchend', endLp);
+    host.addEventListener('touchcancel', endLp);
     reflowers.set(inkId, () => { if (!host.isConnected) { reflowers.delete(inkId); return; } surf.setStrokes(store.get('ink', inkId)?.strokes || []); drawMarks(surf); });
     drawMarks(surf);
     // Never-ending: more lines appear as you scroll toward the bottom.
