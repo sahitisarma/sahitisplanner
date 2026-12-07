@@ -126,7 +126,14 @@ function queueWrite(col, rec) {
   pending.set(`${col}:${rec.id}`, rec);
   if (status.save !== 'saving') setStatus({ save: 'saving' });
   clearTimeout(flushTimer);
-  flushTimer = setTimeout(flushNow, 250);
+  // handwriting waits for a pause in writing; everything else saves right away
+  flushTimer = col === 'ink' ? setTimeout(flushWhenIdle, 600) : setTimeout(flushNow, 250);
+}
+// saving copies the page, which can stutter the Pencil, so wait for a pause in writing
+function flushWhenIdle() {
+  const since = performance.now() - (window.__spInkAt || 0);
+  if (since < 900) { flushTimer = setTimeout(flushWhenIdle, 900 - since + 50); return; }
+  flushNow();
 }
 
 export function flushNow() {

@@ -260,7 +260,8 @@ function wireStoreEvents() {
     if (ev.col === 'items' && ev.fromSync) refreshInk(ev.id);
     if (ev.col === 'meta' && ev.id === 'local:gqueue') return;
     clearTimeout(renderTimer);
-    renderTimer = setTimeout(() => render(), ev.fromSync ? 250 : 60);
+    const later = () => { const since = performance.now() - (window.__spInkAt || 0); if (since < 1500) { renderTimer = setTimeout(later, 1500 - since + 50); return; } render(); };
+    renderTimer = setTimeout(later, ev.fromSync ? 250 : 60);
   });
 }
 

@@ -5,7 +5,8 @@ import * as store from '../store.js';
 import * as model from '../model.js';
 import * as D from '../dates.js';
 import { inkPad, zoomPage, registerLive } from './inkpad.js';
-import { thumbnail, InkSurface, makeZoomable } from '../ink.js';
+import { thumbnail, InkSurface, makeZoomable, inkPreview } from '../ink.js';
+import { projLabel } from '../projlabel.js';
 import { bus } from '../bus.js';
 
 export function notesSorted(sectionId) {
@@ -144,29 +145,60 @@ const noteName = (o) => o.title || (o.kind === 'board' ? 'Untitled whiteboard' :
 
 // ----- links between notes -----
 // "Linked pages" lets you jump between related pages, like a shortcut.
+// Links from a page: other pages, projects and content ideas
+const linkKind = (o) => (o.kind === 'project' ? 'project' : o.kind === 'idea' ? 'idea' : 'page');
+function linkLabel(o) {
+  if (o.kind === 'project') return projLabel(o, { w: 140, maxH: 22, fallback: 'Untitled project' });
+  if (o.kind === 'idea') {
+    if (o.title) return o.title;
+    const t = store.get('ink', `postit:${o.id}`);
+    const c = t?.strokes?.length ? inkPreview(t.strokes, 140, { maxH: 22, maxScale: 0.5 }) : null;
+    if (c) { c.classList.add('ink-label'); return c; }
+    return `${o.role === 'hook' ? 'Hook' : o.role === 'core' ? 'Core idea' : 'Post idea'}${o.stage ? ` · ${o.stage}` : ''}`;
+  }
+  return noteName(o);
+}
+export function goToLinked(o) {
+  if (o.kind === 'project') { localStorage.setItem('sp-proj-open', o.id); bus.navigate(o.section); return; }
+  if (o.kind === 'idea') { localStorage.setItem('sp-idea-open', o.id); localStorage.setItem('sp-content-jump', 'brainstorm'); if (o.board) { try { localStorage.setItem(`sp-board-${o.section}`, o.board); } catch {} } bus.navigate(o.section); return; }
+  localStorage.setItem(`sp-note-${o.section || 'notes'}`, o.id); bus.navigate(`notes/${o.id}`);
+}
+const LINK_ICON = { page: 'note', project: 'folder', idea: 'camera' };
 function linksRow(n) {
   const all = store.all('notes').filter(isPage);
-  const out = (n.links || []).map((id) => store.get('notes', id)).filter(Boolean);
+  const out = (n.links || []).map((id) => store.get('notes', id)).filter((o) => o && !o.deleted);
   const back = all.filter((o) => o.id !== n.id && (o.links || []).includes(n.id) && !(n.links || []).includes(o.id));
-  const go = (o) => () => { localStorage.setItem(`sp-note-${o.section || 'notes'}`, o.id); bus.navigate(`notes/${o.id}`); };
-  return h('div', { class: 'note-fact' }, h('span', { class: 'fact-l' }, 'Linked pages'),
+  return h('div', { class: 'note-fact' }, h('span', { class: 'fact-l' }, 'Linked to'),
     h('div', { class: 'fact-v' },
-      [...out, ...back].map((o) => h('button', { class: 'note-link', onclick: go(o) }, noteName(o))),
-      h('button', { class: 'link-add', onclick: () => linkPicker(n) }, out.length || back.length ? 'Edit links' : 'Link another page')));
+      [...out, ...back].map((o) => h('button', { class: `note-link k-${linkKind(o)}`, onclick: () => goToLinked(o) }, icon(LINK_ICON[linkKind(o)], 14), linkLabel(o))),
+      h('button', { class: 'link-add', onclick: () => linkPicker(n) }, out.length || back.length ? 'Edit links' : 'Link a page, project or content idea')));
 }
 
 function linkPicker(n) {
-  const others = store.all('notes').filter(isPage).filter((o) => o.id !== n.id).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const chosen = new Set(n.links || []);
+  const byNew = (a, b) => (b.createdAt || 0) - (a.createdAt || 0);
+  const pages = store.all('notes').filter(isPage).filter((o) => o.id !== n.id).sort(byNew);
+  const projects = store.all('notes').filter((o) => o.kind === 'project').sort(byNew);
+  const ideas = store.all('notes').filter((o) => o.kind === 'idea').sort(byNew);
+  const group = (title, list, empty) => h('div', { class: 'link-group' }, h('div', { class: 'link-group-h' }, title),
+    list.length ? list.map((o) => h('label', { class: 'link-opt' },
+      h('input', { type: 'checkbox', checked: chosen.has(o.id), onchange: (e) => { e.target.checked ? chosen.add(o.id) : chosen.delete(o.id); } }),
+      h('span', { class: 'link-opt-l' }, linkLabel(o)))) : h('p', { class: 'link-help' }, empty));
   const body = h('div', { class: 'link-picker' },
-    h('p', { class: 'link-help' }, 'Pick pages that go with this one. They show up under Linked pages so you can jump between them.'),
-    others.length ? others.map((o) => {
-      const row = h('label', { class: 'link-opt' },
-        h('input', { type: 'checkbox', checked: chosen.has(o.id), onchange: (e) => { e.target.checked ? chosen.add(o.id) : chosen.delete(o.id); } }),
-        h('span', {}, noteName(o)));
-      return row;
-    }) : h('p', { class: 'link-help' }, 'Make another page first, then you can link them.'));
-  sheet('Link pages', body, { actions: [{ label: 'Cancel' }, { label: 'Save', kind: 'primary', run: () => store.put('notes', { id: n.id, links: [...chosen] }) }] });
+    h('p', { class: 'link-help' }, 'Pick what this page goes with. They show under Linked to, and the project shows this page too.'),
+    group('Projects', projects, 'No projects yet.'),
+    group('Content ideas', ideas, 'No content ideas yet.'),
+    group('Pages', pages, 'No other pages yet.'));
+  sheet('Link this page', body, { wide: true, actions: [{ label: 'Cancel' }, { label: 'Save', kind: 'primary', run: () => store.put('notes', { id: n.id, links: [...chosen] }) }] });
+}
+
+// pages that link to something (for a project's or idea's own page)
+export const pagesLinkedTo = (id) => store.all('notes').filter((o) => isPage(o) && (o.links || []).includes(id));
+export function linkedPagesRow(id) {
+  const list = pagesLinkedTo(id);
+  if (!list.length) return null;
+  return h('div', { class: 'linked-pages' }, h('span', { class: 'fact-l' }, 'Note pages'),
+    ...list.map((o) => h('button', { class: 'note-link k-page', onclick: () => goToLinked(o) }, icon('note', 14), noteName(o))));
 }
 
 // ----- whiteboard: a page that keeps growing right and down as you write -----

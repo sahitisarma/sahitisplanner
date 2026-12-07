@@ -86,7 +86,12 @@ function canSilent() {
 
 export function soon(ms = 0) {
   clearTimeout(timer);
-  timer = setTimeout(run, ms);
+  timer = setTimeout(runWhenIdle, ms);
+}
+function runWhenIdle() {
+  const since = performance.now() - (window.__spInkAt || 0);
+  if (since < 2500) { timer = setTimeout(runWhenIdle, 2500 - since + 100); return; }
+  run();
 }
 
 function updateIdle() {

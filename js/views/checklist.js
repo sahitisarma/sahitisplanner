@@ -3,6 +3,7 @@
 // Tap a box to check off that line. Unchecked lines from earlier days show up
 // on today's page (same writing, never a copy) until you check them.
 import { h, menu, closeMenu } from '../ui.js';
+import { bus } from '../bus.js';
 import { InkSurface, makeZoomable, thumbnail } from '../ink.js';
 import * as store from '../store.js';
 import * as D from '../dates.js';
@@ -35,8 +36,10 @@ function toggle(inkId, r, el) {
   for (const k of rows) { if (on) checked[k] = checked[k] || D.todayKey(); else delete checked[k]; }
   store.put('ink', { id: inkId, checked }, { quiet: true });
   clearTimeout(sinkTimers.get(inkId));
-  sinkTimers.set(inkId, setTimeout(() => sinkDone(inkId), 700));
   const host = el?.closest('.cl-host');
+  // Checked from somewhere else (To-Dos' project steps, a carried line): after the
+  // lines settle, redraw so the project page and the list both show the same thing.
+  sinkTimers.set(inkId, setTimeout(() => { sinkDone(inkId); if (!host) bus.rerender(); }, 700));
   for (const k of rows) {
     (k === r ? el : host?.querySelector(`.cl-box[data-r="${k}"]`))?.classList.toggle('on', on);
     host?.querySelector(`.cl-done[data-r="${k}"]`)?.classList.toggle('on', on);

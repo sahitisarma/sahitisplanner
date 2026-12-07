@@ -1,6 +1,7 @@
 // Post-its: a Google Keep style collage of sticky notes.
 // Each note can hold handwriting, typed text, or both. Also used for content ideas.
 import { h, fill, sheet, menu, confirmSheet, dateButton, debounce, toast } from '../ui.js';
+import { linkedPagesRow } from './notes.js';
 import * as store from '../store.js';
 import * as D from '../dates.js';
 import { thumbnail } from '../ink.js';
@@ -142,6 +143,7 @@ export function openCard(n, { content = false, handOnly = false, more = [], extr
     })()),
   ...(extra ? [extra] : []), paper,
   ...(addOn ? [addOn(n, (f) => { Object.assign(n, f); save(f); })] : []),
+  ...(content && linkedPagesRow(n.id) ? [linkedPagesRow(n.id)] : []),
   ...(partsPad ? [h('div', { class: 'parts-box' }, h('h4', { class: 'proj-h' }, 'Parts in this video'), h('p', { class: 'job-hint' }, 'Doing a few things in one video? Write each part on its own line.'), partsPad)] : []));
   const ui = sheet(content ? ({ hook: 'Hook', core: 'Main piece', post: 'Post or video' })[role] : 'Post-it', body, {
     wide: true,

@@ -156,6 +156,30 @@ export function drawStroke(ctx, s, scale) {
   ctx.restore();
 }
 
+// Draw just the newest pieces of a pen stroke (points from index `from` on).
+// The pen line is made of separate pieces, so adding pieces matches drawing it whole.
+function drawPenSegments(ctx, s, scale, from) {
+  const p = s.pts;
+  if (p.length < 6 || from >= p.length) return;
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = s.color;
+  const wAt = (i) => s.w * scale * (0.45 + 0.9 * (p[i + 2] ?? 0.5));
+  let i = Math.max(3, from);
+  let px = p[i - 3] * scale, py = p[i - 2] * scale;
+  for (; i < p.length; i += 3) {
+    const x = p[i] * scale, y = p[i + 1] * scale;
+    const mx = (px + x) / 2, my = (py + y) / 2;
+    ctx.beginPath();
+    ctx.lineWidth = Math.max(0.5, wAt(i));
+    ctx.moveTo(px, py);
+    ctx.quadraticCurveTo(px, py, mx, my);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    px = x; py = y;
+  }
+  ctx.restore();
+}
+
 export function bbox(strokes) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const s of strokes) {
@@ -227,7 +251,7 @@ export class InkSurface {
     this.live.className = 'ink-canvas live';
     host.append(this.canvas, this.live);
     this.ctx = this.canvas.getContext('2d');
-    this.lctx = this.live.getContext('2d');
+    this.lctx = this.live.getContext('2d', { desynchronized: true }) || this.live.getContext('2d');
     this.scale = 1;
     this.cur = null;
     this.sel = null; // { ids:Set, box, el }
@@ -362,6 +386,7 @@ export class InkSurface {
   move(e) {
     const c = this.cur;
     if (!c || e.pointerId !== c.pid) return;
+    window.__spInkAt = performance.now();
     e.preventDefault();
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
     for (const ev of (evs.length ? evs : [e])) {
@@ -395,7 +420,13 @@ export class InkSurface {
         c.poly.push(x, y);
       }
     }
-    this.scheduleLive();
+    if (c.stroke && c.stroke.tool !== 'hl' && !c.snapped && !c.needFull) {
+      const { lctx } = this;
+      lctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      drawPenSegments(lctx, c.stroke, this.scale, c.drawn || 3);
+      c.drawn = c.stroke.pts.length;
+      this._liveBox = null; // next clear wipes the whole live layer
+    } else this.scheduleLive();
     if (c.stroke && (this.opts.grow || this.opts.growX)) this.maybeGrow(c.stroke.pts[c.stroke.pts.length - 2], c.stroke.pts[c.stroke.pts.length - 3]);
   }
 
@@ -425,6 +456,7 @@ export class InkSurface {
     if (!c) return;
     if (c.stroke) {
       drawStroke(lctx, c.stroke, this.scale);
+      c.drawn = c.stroke.pts.length; c.needFull = false;
       if (!c.snapped) {
         const p = c.stroke.pts, pad = (c.stroke.w || 3) * 2 + 6;
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -484,6 +516,7 @@ export class InkSurface {
     if (!c || e.pointerId !== c.pid) return;
     clearTimeout(this.snapTimer); this.snapTimer = 0;
     this.cur = null;
+    window.__spInkAt = performance.now();
     this.host.classList.remove('writing');
     this.justWrote = true;
     setTimeout(() => { this.justWrote = false; }, 350);
@@ -503,7 +536,7 @@ export class InkSurface {
   }
 
   commit(before) {
-    const after = clone(this.strokes);
+    const after = this.strokes.slice(); // strokes are never edited in place, so a list copy is enough
     const self = this;
     History.push({
       undo() { self.applyHistory(before); },
@@ -514,7 +547,7 @@ export class InkSurface {
 
   applyHistory(strokes) {
     this.clearSelection();
-    this.strokes = clone(strokes);
+    this.strokes = strokes.slice();
     this.redraw();
     // If this surface was re-rendered away, ask the app to refresh the view.
     this.opts.onChange?.(this.strokes, { loud: !this.host.isConnected });
