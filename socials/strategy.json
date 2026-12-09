@@ -1,0 +1,304 @@
+{
+ "updated": "2026-12-09",
+ "hashtags": {
+  "Illustration": [
+   "#procreate",
+   "#procreateart",
+   "#digitalillustration",
+   "#illustrationartist",
+   "#comicart",
+   "#webcomic",
+   "#arttok",
+   "#sketchbook"
+  ],
+  "Posters": [
+   "#posterdesign",
+   "#graphicdesign",
+   "#posterart",
+   "#typographyposter",
+   "#designinspiration",
+   "#adobeillustrator",
+   "#visualdesign"
+  ],
+  "Typography": [
+   "#calligraphy",
+   "#moderncalligraphy",
+   "#handlettering",
+   "#lettering",
+   "#typography",
+   "#inkdrawing",
+   "#calligraphypractice"
+  ],
+  "Behind the scenes": [
+   "#ipadplanner",
+   "#digitalplanner",
+   "#vibecoding",
+   "#claudecode",
+   "#buildinpublic",
+   "#artistlife",
+   "#studiovlog"
+  ],
+  "Motion": [
+   "#lottie",
+   "#motiondesign",
+   "#stopmotion",
+   "#procreatedreams",
+   "#animation",
+   "#2danimation"
+  ],
+  "Educate": [
+   "#designtips",
+   "#gestalt",
+   "#designprinciples",
+   "#graphicdesigntips",
+   "#learndesign",
+   "#procreatetips"
+  ]
+ },
+ "keywords": {
+  "Pinterest keywords": [
+   "procreate comic ideas",
+   "poster design inspiration",
+   "burgundy poster aesthetic",
+   "calligraphy practice sheet",
+   "digital planner ipad",
+   "gestalt principles examples",
+   "blind contour drawing",
+   "lottie animation examples"
+  ],
+  "TikTok search terms": [
+   "procreate tutorial",
+   "digital art process",
+   "ipad planner setup",
+   "calligraphy for beginners",
+   "poster design process",
+   "vibe coding"
+  ]
+ },
+ "ideas": [
+  {
+   "id": "s1",
+   "title": "comics pt 3",
+   "platform": "Instagram",
+   "format": "Carousel",
+   "pillar": "Illustration",
+   "tags": "Illustration",
+   "hook": "comics pt 3 because pt 1 is still my most liked post",
+   "caption": "the comic series continues 🫡 which panel is your fave? tools: procreate",
+   "why": "comics pt 1 and pt 2 were two of your top three posts."
+  },
+  {
+   "id": "s2",
+   "title": "planner build pt 2: syncing with google calendar",
+   "platform": "TikTok",
+   "format": "Video",
+   "pillar": "Behind the scenes",
+   "tags": "Behind the scenes",
+   "hook": "my ipad planner talks to google calendar now",
+   "caption": "part 2 of building my own planner. what should i add next? tools: claude code",
+   "why": "your planner reel is your best post (12 interactions, 240 plays) and the TikTok got 82 views."
+  },
+  {
+   "id": "s3",
+   "title": "i built a dashboard to track my art account",
+   "platform": "TikTok",
+   "format": "Video",
+   "pillar": "Behind the scenes",
+   "tags": "Behind the scenes",
+   "hook": "i got tired of checking 3 apps so i built this",
+   "caption": "my own social media command center for my art account. would you use one? tools: claude code",
+   "why": "building things gets your most comments, and dashboards like this are already trending."
+  },
+  {
+   "id": "s4",
+   "title": "burgundy poster, blank artboard to final",
+   "platform": "Instagram",
+   "format": "Reel",
+   "pillar": "Posters",
+   "tags": "Posters",
+   "hook": "blank artboard to burgundy poster in 30 seconds",
+   "caption": "the process behind the burgundy series. should i make prints? tools: illustrator, photoshop",
+   "why": "reels get about 5x the reach of photos for you (240 and 227 plays), and your posters are your most consistent series."
+  },
+  {
+   "id": "s5",
+   "title": "ranking my own posters worst to best",
+   "platform": "TikTok",
+   "format": "Video",
+   "pillar": "Posters",
+   "tags": "Posters",
+   "hook": "ranking every poster i've made. be honest in the comments",
+   "caption": "did i get the ranking right? tools: illustrator, photoshop",
+   "why": "ranking videos invite comments, and you already have 9+ posters to show."
+  },
+  {
+   "id": "s6",
+   "title": "calligraphy: week 1 vs now",
+   "platform": "Instagram",
+   "format": "Reel",
+   "pillar": "Typography",
+   "tags": "Typography",
+   "hook": "i learned calligraphy properly 3 weeks ago. here's the difference",
+   "caption": "progress check ✍️ what word should i write next?",
+   "why": "your calligraphy reel got 227 plays and 2 comments, your second-best reel."
+  },
+  {
+   "id": "s7",
+   "title": "5 words that design themselves (gestalt)",
+   "platform": "Instagram",
+   "format": "Carousel",
+   "pillar": "Educate",
+   "tags": "Educate",
+   "hook": "5 words that explain themselves",
+   "caption": "using gestalt principles to show what words mean. guess the principle on each slide 👀",
+   "why": "a better-packaged follow-up to your gestalt post, with a question to get comments."
+  },
+  {
+   "id": "s8",
+   "title": "blind contour challenge: objects on my desk",
+   "platform": "Instagram",
+   "format": "Reel",
+   "pillar": "Illustration",
+   "tags": "Illustration",
+   "hook": "drawing without looking at the paper. round 2",
+   "caption": "blind contour round 2. send me an object to draw next",
+   "why": "your contour posts get comments when you're honest about the results."
+  },
+  {
+   "id": "s9",
+   "title": "lottie animation: attempt 2",
+   "platform": "TikTok",
+   "format": "Video",
+   "pillar": "Illustration",
+   "tags": "Motion",
+   "hook": "my first lottie animation got 0 likes. attempt 2",
+   "caption": "trying lottie again. better or worse? tools: illustrator, lottie",
+   "why": "self-aware humor fits your voice, and a part 2 gives the first post a second life."
+  },
+  {
+   "id": "s10",
+   "title": "procreate brushes i actually use",
+   "platform": "Instagram",
+   "format": "Carousel",
+   "pillar": "Educate",
+   "tags": "Educate",
+   "hook": "the only 4 procreate brushes i use",
+   "caption": "save this for your next drawing 🖌️ which brush do you swear by?",
+   "why": "tip carousels get saved, and nearly all your work is made in Procreate."
+  },
+  {
+   "id": "s11",
+   "title": "burgundy palette from my poster series",
+   "platform": "Pinterest",
+   "format": "Pin",
+   "pillar": "Posters",
+   "tags": "Posters",
+   "hook": "Burgundy and cream poster palette",
+   "caption": "Colour palette from my burgundy poster series: hex codes and the posters that use them.",
+   "why": "palette pins get saved a lot, and this reuses work you've already made."
+  },
+  {
+   "id": "s12",
+   "title": "calligraphy practice sheet (free)",
+   "platform": "Pinterest",
+   "format": "Pin",
+   "pillar": "Typography",
+   "tags": "Typography",
+   "hook": "Free calligraphy practice sheet for beginners",
+   "caption": "Printable practice sheet: basic strokes I used to learn calligraphy with ink.",
+   "why": "practice sheets are evergreen on Pinterest and send people back to your account."
+  }
+ ],
+ "plan": [
+  [
+   "Week of Dec 14",
+   [
+    [
+     "Mon",
+     "s1"
+    ],
+    [
+     "Wed",
+     "s4"
+    ],
+    [
+     "Thu",
+     "s2"
+    ],
+    [
+     "Sun",
+     "s11"
+    ]
+   ]
+  ],
+  [
+   "Week of Dec 21",
+   [
+    [
+     "Mon",
+     "s7"
+    ],
+    [
+     "Wed",
+     "s6"
+    ],
+    [
+     "Thu",
+     "s3"
+    ],
+    [
+     "Sun",
+     "s12"
+    ]
+   ]
+  ],
+  [
+   "Week of Dec 28",
+   [
+    [
+     "Mon",
+     "s10"
+    ],
+    [
+     "Wed",
+     "s8"
+    ],
+    [
+     "Thu",
+     "s5"
+    ]
+   ]
+  ],
+  [
+   "Week of Jan 4",
+   [
+    [
+     "Wed",
+     "s9"
+    ]
+   ]
+  ]
+ ],
+ "rhythm": [
+  [
+   "Mon",
+   "Instagram carousel",
+   "Series and tips (comics, gestalt, brushes). Carousels get your most likes."
+  ],
+  [
+   "Wed",
+   "Instagram Reel + the same video on TikTok",
+   "Process videos. Reels get you about 5x more reach than photos."
+  ],
+  [
+   "Thu",
+   "Your best post of the week",
+   "Thursday posts average the most interactions for you. Use it for build or behind-the-scenes videos."
+  ],
+  [
+   "Sun",
+   "2 to 3 Pinterest pins",
+   "Reuse finished work: palettes, posters, practice sheets."
+  ]
+ ]
+}

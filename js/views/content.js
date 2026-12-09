@@ -23,6 +23,7 @@ const thumbOf = (n, w) => { const ink = store.get('ink', `postit:${n.id}`); retu
 const open = (n) => openCard(n, { content: true });
 
 export function renderContent(host, sec, { compact = false } = {}) {
+  drainSocialsInbox(sec);
   if (compact) { host.append(miniUpcoming(sec)); return; }
   const tabJump = localStorage.getItem('sp-content-jump');
   if (tabJump) { localStorage.removeItem('sp-content-jump'); state.tab = tabJump; }
@@ -472,28 +473,51 @@ function ideaBoard(sec) {
 // Bring posts over from the tahitis.lab socials dashboard ("Copy for planner" there, paste here).
 function importSocials(sec) {
   const box = h('textarea', { class: 'input', rows: 8, placeholder: 'Paste what you copied from the socials dashboard', style: { width: '100%', fontSize: '16px' } });
-  const body = h('div', {}, h('p', {}, 'In the socials dashboard, tap "Copy for planner" on a post (or "Send open posts to planner"). Then paste here.'), box);
+  const body = h('div', {}, h('p', {}, 'Posts you send from the socials dashboard on this site are added automatically when you open Content. If you copied them instead, paste here.'), box);
   sheet('Import from socials', body, { actions: [{ label: 'Cancel' }, { label: 'Import', kind: 'primary', run: () => {
     let list;
     try { list = JSON.parse(box.value); } catch { toast('That does not look like posts from the dashboard.'); return false; }
     if (!Array.isArray(list)) list = [list];
-    const existing = posts(sec);
-    let added = 0, updated = 0;
-    for (const x of list) {
-      if (!x || typeof x !== 'object' || !x.title) continue;
-      const title = String(x.title).slice(0, 200);
-      const platform = PLATFORMS.find((p) => p.toLowerCase() === String(x.platform || '').toLowerCase()) || 'Other';
-      const stage = STAGES.includes(x.stage) ? x.stage : 'Idea';
-      const date = /^\d{4}-\d{2}-\d{2}$/.test(x.date || '') ? x.date : '';
-      const pillar = x.pillar ? String(x.pillar) : '';
-      const fields = { title, platform, stage, date: date || null, pillar: pillar || null, pillars: pillar ? [pillar] : [], text: x.text ? String(x.text) : '' };
-      const twin = existing.find((n) => (n.title || '').trim().toLowerCase() === title.trim().toLowerCase() && (n.platform || '') === platform);
-      if (twin) { store.put('notes', { id: twin.id, ...fields, text: fields.text || twin.text || '' }); syncPostEvent(twin.id); updated++; }
-      else { const n = newCard(sec.id, 'idea', { role: 'post', ...fields }); syncPostEvent(n.id); added++; }
-    }
+    const { added, updated } = importList(sec, list);
     if (!added && !updated) { toast('No posts found in what you pasted.'); return false; }
     toast(`Added ${added} post${added === 1 ? '' : 's'}${updated ? `, updated ${updated}` : ''}`);
     bus.rerender();
   } }] });
   setTimeout(() => box.focus(), 50);
+}
+
+function importList(sec, list) {
+  const existing = posts(sec);
+  let added = 0, updated = 0;
+  for (const x of list) {
+    if (!x || typeof x !== 'object' || !x.title) continue;
+    const title = String(x.title).slice(0, 200);
+    const platform = PLATFORMS.find((p) => p.toLowerCase() === String(x.platform || '').toLowerCase()) || 'Other';
+    const stage = STAGES.includes(x.stage) ? x.stage : 'Idea';
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(x.date || '') ? x.date : '';
+    const pillar = x.pillar ? String(x.pillar) : '';
+    const fields = { title, platform, stage, date: date || null, pillar: pillar || null, pillars: pillar ? [pillar] : [], text: x.text ? String(x.text) : '' };
+    const twin = existing.find((n) => (n.title || '').trim().toLowerCase() === title.trim().toLowerCase() && (n.platform || '') === platform);
+    if (twin) { store.put('notes', { id: twin.id, ...fields, stage: STAGES.indexOf(twin.stage) > STAGES.indexOf(stage) ? twin.stage : stage, date: fields.date || twin.date || null, text: fields.text || twin.text || '' }); syncPostEvent(twin.id); updated++; }
+    else { const n = newCard(sec.id, 'idea', { role: 'post', ...fields }); syncPostEvent(n.id); added++; }
+  }
+  return { added, updated };
+}
+
+// Posts sent from the socials dashboard (same site) wait in localStorage until the Content view opens.
+const INBOX = 'sp-socials-inbox';
+let inboxBusy = false;
+function drainSocialsInbox(sec) {
+  if (inboxBusy) return;
+  let list;
+  try { list = JSON.parse(localStorage.getItem(INBOX) || '[]'); } catch { list = []; }
+  if (!Array.isArray(list) || !list.length) return;
+  inboxBusy = true;
+  localStorage.removeItem(INBOX);
+  setTimeout(() => {
+    try {
+      const { added, updated } = importList(sec, list);
+      if (added || updated) { toast(`From socials: added ${added}${updated ? `, updated ${updated}` : ''}`); bus.rerender(); }
+    } finally { inboxBusy = false; }
+  }, 0);
 }
