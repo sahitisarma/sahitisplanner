@@ -109,6 +109,7 @@ export function openCard(n, { content = false, handOnly = false, more = [], extr
         return h('button', { class: `pick ${on ? 'on' : ''}`, style: colors[o] ? { '--pc': colors[o] } : {}, onclick: () => {
           if (multi) { const cur = new Set(n[key] || []); cur.has(o) ? cur.delete(o) : cur.add(o); n[key] = [...cur]; }
           else n[key] = on && key !== 'stage' ? '' : o;
+          if (key === 'stage' && !n.date && !['Idea', 'Posted'].includes(n[key])) { const d = nextPostSlot(n); if (d) { n.date = d; save({ date: d }); syncPostEvent(n.id); toast(`Scheduled for ${D.fmtShort(d)}`); } }
           save({ [key]: n[key], ...(key === 'pillars' ? { pillar: n.pillars[0] || '' } : {}), ...(key === 'platforms' ? { platform: n.platforms[0] || '', repurpose: n.platforms.slice(1) } : {}) }); draw();
         } }, o);
       }));
@@ -163,4 +164,19 @@ export function openCard(n, { content = false, handOnly = false, more = [], extr
     if (partsPad) inkPad(partsPad, `parts:${n.id}`, { logicalH: 420, grow: true, minH: 420, label: 'Parts in this video' });
   });
   return ui;
+}
+
+// When a post leaves Idea without a date, pick the next open day that fits the weekly rhythm:
+// Instagram Mon/Wed, TikTok Thu, Pinterest Sun, YouTube Sat. One post per platform per day.
+export function nextPostSlot(n) {
+  const p = n.platform || 'Instagram';
+  const days = p === 'Pinterest' ? [0] : p === 'TikTok' ? [4, 3] : p === 'YouTube' ? [6] : p === 'Instagram' ? [1, 3] : [1, 3, 4];
+  const taken = new Set(store.all('notes').filter((x) => x.kind === 'idea' && !x.deleted && (!x.role || x.role === 'post') && x.section === n.section && x.id !== n.id && x.date).map((x) => `${x.date}|${x.platform || ''}`));
+  const t = new Date(); t.setHours(12, 0, 0, 0);
+  for (let k = 1; k <= 56; k++) {
+    const d = new Date(t); d.setDate(t.getDate() + k);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    if (days.includes(d.getDay()) && !taken.has(`${key}|${p}`)) return key;
+  }
+  return null;
 }

@@ -4,7 +4,7 @@ import { dragTo } from '../drag.js';
 import * as store from '../store.js';
 import * as D from '../dates.js';
 import { icon } from '../icons.js';
-import { notesOf, newCard, openCard, NOTE_COLORS, STAGES, pillarsOf, PLATFORMS } from './board.js';
+import { notesOf, newCard, openCard, NOTE_COLORS, STAGES, pillarsOf, PLATFORMS, nextPostSlot } from './board.js';
 import { syncPostEvent } from './contentcal.js';
 import { occurrences, eventColor } from '../events.js';
 import { bus } from '../bus.js';
@@ -75,7 +75,9 @@ function pipeline(sec) {
     queueMicrotask(() => { const t = thumbOf(n, Math.max(140, el.clientWidth - 24 || 180)); if (t) el.querySelector('.job-ink').append(t); });
     dragTo(el, { targets: '.pipe-board .job-col', onTap: () => open(n), onDrop: (z) => {
       const st2 = z.dataset.stage; if (!st2 || st2 === stageOf(n)) return;
-      store.put('notes', { id: n.id, stage: st2 }); toast(`Moved to ${st2}`); bus.rerender();
+      const auto = st2 !== 'Idea' && st2 !== 'Posted' && !n.date ? nextPostSlot(n) : null;
+      store.put('notes', { id: n.id, stage: st2, ...(auto ? { date: auto } : {}) }); if (auto) syncPostEvent(n.id);
+      toast(auto ? `Moved to ${st2} and scheduled for ${D.fmtShort(auto)}` : `Moved to ${st2}`); bus.rerender();
     } });
     return el;
   };
@@ -521,3 +523,4 @@ function drainSocialsInbox(sec) {
     } finally { inboxBusy = false; }
   }, 0);
 }
+
