@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tahitis.lab socials</title>
+<meta name="claude:search" content="A social media command center for one creator covering Instagram, TikTok and Pinterest. It shows real follower and post stats, a post audit against typical performance, a content planner with ideas, research, develop and film steps, a content calendar, and trending topics. Dark green sidebar with pink, lime and peach cards on cream, like a creator analytics app.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
+<style>
+/* VOICE: a creator's own command center: warm, tidy, numbers first, friendly words.
+   IDEA: the reference "command center" app in tahitis.lab's colours (the forest green and lime of the logo).
+   PICTURE: the insight banner, KPI tiles and charts on overview; the audit bars and calendar elsewhere.
+   COLOUR and TYPE: forest #1F3A2E sidebar, cream ground, blush, lime and peach tiles; Fraunces headings, DM Sans text.
+   LAYOUT: fixed sidebar with Analytics and Strategy groups, top bar with search and sync state, page content in cards. */
+:root{color-scheme:light dark;
+--bg:light-dark(#FBF8F1,#151A16);--card:light-dark(#FFFFFF,#1E2520);--ink:light-dark(#1F2A22,#EEF2EA);--soft:light-dark(#7A8478,#A3AD9F);--line:light-dark(#ECE7DB,#2E3830);
+--side:#1F3A2E;--sideInk:#EEF3E6;--pink:light-dark(#F9D3DD,#4A2C35);--pinkD:#E2879F;--lime:light-dark(#E3EFB8,#33401F);--limeD:#9CBF3B;--peach:light-dark(#F7E1CC,#45352A);--peachD:#E0A877;
+--btn:#1F3A2E;--btnInk:#F4F7EE;--warn:#C8455E;--tt:light-dark(#2A2A2A,#E6E6E6);--ig:#D2577A;--pin:#BD2B35}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600;margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(28px,3vw,36px)}h2{font-size:21px}h3{font:700 15px/1.3 "DM Sans",sans-serif;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit}
+:focus-visible{outline:3px solid var(--limeD);outline-offset:2px}
+.app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+.side{background:var(--side);color:var(--sideInk);margin:12px 0 12px 12px;border-radius:22px;padding:18px 12px;position:sticky;top:12px;height:calc(100vh - 24px);display:flex;flex-direction:column;overflow:auto}
+.who{display:flex;gap:10px;align-items:center;padding:2px 6px 16px}
+.av{width:40px;height:40px;border-radius:50%;background:#16291F;border:2px solid #C9E86B;display:grid;place-items:center;font:600 17px Fraunces,serif;color:#C9E86B;flex:none}
+.who b{display:block;font-size:14.5px}.who small{opacity:.65;font-size:12.5px}
+.grp{font-size:12.5px;opacity:.55;padding:12px 10px 4px}
+.side a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;text-decoration:none;min-height:42px;font-size:14.5px}
+.side a:hover{background:#ffffff12}.side a.on{background:#F6C6D3;color:#1F3A2E;font-weight:700}
+.side a .ic{width:18px;text-align:center;opacity:.85}.side a .ct{margin-left:auto;font-size:12px;background:#C9E86B;color:#1F3A2E;border-radius:99px;padding:0 8px;font-weight:700}
+.side a .tag{margin-left:auto;font-size:11px;border:1px solid currentColor;border-radius:99px;padding:0 7px;opacity:.8}
+.sub{margin-left:18px;border-left:1px solid #ffffff22;padding-left:6px}
+.promo{margin-top:auto;background:#F6C6D3;color:#1F3A2E;border-radius:16px;padding:14px;font-size:13.5px}
+.promo b{display:block;font-family:Fraunces,serif;font-size:16px;margin-bottom:4px}
+.promo button{margin-top:10px;background:var(--btn);color:var(--btnInk);border:0;border-radius:10px;padding:8px 12px;font-weight:700;width:100%}
+.main{padding:12px clamp(14px,2.4vw,32px) 40px}
+.topbar{display:flex;gap:10px;align-items:center;padding:6px 0 18px}
+.search{flex:1;max-width:420px;position:relative}.search input{padding-left:34px}.search span{position:absolute;left:12px;top:11px;opacity:.5}
+.sync{margin-left:auto;font-size:13px;color:var(--soft);display:flex;align-items:center;gap:6px}.dot{width:8px;height:8px;border-radius:50%;background:var(--limeD)}
+.head{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end;margin-bottom:18px}
+.lede{color:var(--soft);margin:6px 0 0;max-width:72ch}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 14px;min-height:40px;font-weight:500}
+.btn.dk{background:var(--btn);color:var(--btnInk);border-color:var(--btn);font-weight:700}
+.btn.pk{background:#F6C6D3;color:#1F3A2E;border-color:#F6C6D3;font-weight:700}
+.btn.sm{min-height:34px;padding:5px 11px;font-size:13.5px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,textarea{font-size:16px;border:1px solid var(--line);border-radius:12px;padding:9px 12px;background:var(--card);min-height:42px;width:100%}
+select.inline{width:auto}textarea{min-height:110px;resize:vertical;line-height:1.5}
+label{display:grid;gap:5px;font-size:13px;color:var(--soft)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.card>h3{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.note{font-size:13px;color:var(--soft);font-weight:400}
+.banner{background:var(--side);color:var(--sideInk);border-radius:16px;padding:14px 18px;display:flex;gap:14px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.banner .bi{width:38px;height:38px;border-radius:10px;background:#ffffff18;display:grid;place-items:center;flex:none}
+.banner>div:nth-child(2){flex:1;min-width:220px}.banner b{display:block}.banner span{opacity:.8;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.kpi{border-radius:18px;padding:16px;position:relative;overflow:hidden}
+.kpi::after{content:"";position:absolute;right:-18px;top:-18px;width:70px;height:70px;border-radius:50%;background:#ffffff55}
+.kpi small{font-size:13px;color:light-dark(#3d4a3f,#cfd8cb)}.kpi .v{font:600 clamp(26px,2.6vw,32px)/1.1 Fraunces,serif;margin:8px 0 4px;white-space:nowrap}.kpi .d{font-size:12.5px;color:light-dark(#4b584c,#c2cbbf)}
+.k1{background:var(--pink)}.k2{background:var(--lime)}.k3{background:var(--peach)}.k4{background:var(--lime)}
+.g2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.fig{position:relative;min-height:220px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.big{font:600 30px Fraunces,serif}
+.vbars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:170px;margin-top:8px}
+.vbars div{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;font-size:12px;color:var(--soft)}
+.vbars i{display:block;width:70%;max-width:34px;border-radius:10px;background:var(--lime)}.vbars .on i{background:var(--limeD)}.vbars .on{color:var(--ink);font-weight:700}
+.aud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.aud div{border-bottom:3px solid;padding:6px 2px 8px}.aud b{font:600 22px Fraunces,serif;display:block}
+.gauge{display:grid;place-items:center}
+.pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;font-weight:700;white-space:nowrap}
+.p-Instagram{background:#D2577A22;color:var(--ig)}.p-TikTok{background:#8882;color:var(--tt)}.p-Pinterest{background:#BD2B351f;color:var(--pin)}
+.list{list-style:none;margin:0;padding:0}.list li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.list li:first-child{border-top:0}
+.list .gr{flex:1}.list small{display:block;color:var(--soft);font-size:12.5px}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;color:var(--soft);font-weight:500;font-size:12.5px;padding:8px}td{padding:10px 8px;border-top:1px solid var(--line)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
+.tabs{display:inline-flex;gap:4px;flex-wrap:wrap}.tabs button{border:1px solid transparent;background:none;border-radius:12px;padding:7px 13px;min-height:38px;color:var(--soft)}
+.tabs button.on{background:var(--btn);color:var(--btnInk);font-weight:700}.tabs .c{font-size:12px;opacity:.7;margin-left:4px}
+.crumbs{font-size:13px;color:var(--soft);margin-bottom:12px}.crumbs a{text-decoration:none}
+.audit{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr) minmax(0,1fr);gap:12px;align-items:start}
+.pane{display:grid;gap:12px}
+.stat{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.stat .sh{background:var(--lime);padding:9px 14px;display:flex;justify-content:space-between;font-weight:700;font-size:13.5px}
+.stat dl{margin:0;padding:6px 14px 10px;display:grid;grid-template-columns:1fr auto;gap:8px 10px;font-size:14px}.stat dt{color:var(--soft)}.stat dd{margin:0;text-align:right}
+.perf{display:grid;gap:14px}
+.perf .pr{display:grid;grid-template-columns:36px minmax(0,1fr) 84px;gap:10px;align-items:center}
+.perf .icn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:15px}
+.perf .bar{position:relative;height:9px;border-radius:9px;background:var(--line);margin-top:6px}.perf .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:9px}
+.perf .bar b{position:absolute;top:-5px;width:2px;height:19px;background:var(--ink);left:50%}
+.perf .val{text-align:right;font:600 17px Fraunces,serif;line-height:1.1}.perf .val small{display:block;font:400 12px "DM Sans",sans-serif;color:var(--soft)}
+.chk{display:flex;justify-content:space-between;padding:9px 12px;background:var(--bg);border-radius:10px;margin-top:6px;font-size:14px}
+.rank{display:flex;align-items:flex-end;gap:3px;height:90px}.rank i{flex:1;background:var(--pink);border-radius:3px 3px 0 0;min-height:3px}.rank i.me{background:var(--ink)}
+.fix{background:var(--side);color:var(--sideInk);border-radius:18px;padding:18px}.fix h2{margin-bottom:12px}
+.fix .q{background:#ffffff14;border-radius:12px;padding:10px 12px;font-size:13.5px;margin:6px 0}
+.fix .lb{font-size:12.5px;opacity:.75;margin-top:12px}.fix .btn{width:100%;margin-top:8px}
+.stripe{display:flex;flex-wrap:wrap;gap:8px 22px;margin:4px 0 16px;color:var(--soft);font-size:14px}.stripe b{color:var(--ink);font:600 19px Fraunces,serif;margin-right:4px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)}
+.cal .dh{padding:8px;font-size:12.5px;color:var(--soft);border-bottom:1px solid var(--line)}
+.cal .dc{min-height:104px;padding:6px;border-top:1px solid var(--line);border-left:1px solid var(--line);font-size:12.5px}
+.cal .dc:nth-child(7n+1){border-left:0}.cal .dc.out{opacity:.45}.cal .dc .n{color:var(--soft)}.cal .dc.today .n{background:var(--ink);color:var(--bg);border-radius:99px;padding:1px 7px}
+.ev{display:block;width:100%;text-align:left;border:1px solid #E2879F66;border-radius:8px;padding:3px 6px;margin-top:4px;font-size:12px;line-height:1.25;background:var(--pink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none}
+.ev.posted{background:var(--lime);border-color:#9CBF3B66}.ev.late{border-color:var(--warn)}
+.board{display:grid;grid-template-columns:repeat(6,minmax(190px,1fr));gap:10px;overflow-x:auto;padding-bottom:8px}
+.col{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;min-height:160px}.col.over{outline:2px dashed var(--limeD)}
+.col h3{font-size:13.5px;margin:2px 4px 8px}
+.pc{display:block;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;cursor:grab}
+.pc b{display:block;font-weight:500;margin:6px 0 2px;line-height:1.3}.pc small{color:var(--soft);font-size:12.5px}
+.dev{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;align-items:start}
+.ai{display:grid;gap:6px}.ai .act{display:flex;gap:10px;align-items:center;text-align:left;border:0;background:none;padding:9px 6px;border-radius:10px;width:100%}
+.ai .act:hover{background:var(--bg)}.ai .act small{display:block;color:var(--soft);font-size:12.5px}.ai .act .ic{width:30px;height:30px;border-radius:50%;background:var(--lime);display:grid;place-items:center;flex:none}
+.resp{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--bg)}.resp pre{white-space:pre-wrap;font:inherit;margin:8px 0 0;max-height:340px;overflow:auto}
+.topic{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--card);margin-bottom:10px}
+.topic .meta3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0;font-size:13px;color:var(--soft)}.topic .meta3 b{display:block;color:var(--ink);font-size:15px}
+.angle{background:var(--pink);border-radius:12px;padding:10px 12px;margin:8px 0}
+.empty{color:var(--soft);text-align:center;padding:26px 10px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.week>div{background:var(--bg);border-radius:12px;padding:8px;min-height:90px}
+dialog{border:0;border-radius:20px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink);box-shadow:0 30px 80px #0006}dialog::backdrop{background:#0d1a1288}
+.dlh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.dlb{padding:16px 18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.full{grid-column:1/-1}
+.dlf{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--side);color:var(--sideInk);padding:10px 18px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}.toast.on{opacity:1}
+.cnt{font-size:12px;text-align:right;color:var(--soft)}
+pre,.scroll{overflow-x:auto}
+.noai [data-ai-item],.noai [data-ai-audit],.noai [data-angle],.noai [data-act=explain],.noai [data-act=suggest],.noai .ai{display:none!important}
+.sync a{color:inherit}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:1100px){.audit{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}.audit .fix{grid-column:1/-1}}
+@media(max-width:980px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.g2,.g3,.dev{grid-template-columns:minmax(0,1fr)}.audit{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:780px){.app{grid-template-columns:minmax(0,1fr)}.side{position:static;height:auto;margin:10px;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;gap:4px;padding:8px}
+.who,.grp,.promo{display:none}.side a{flex:none}.sub{margin:0;border:0;padding:0;display:flex;gap:4px}.cal .dc{min-height:70px}.ev{font-size:11px}.dlb{grid-template-columns:minmax(0,1fr)}.topic .meta3{grid-template-columns:minmax(0,1fr)}.week{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <div class="main">
+    <div class="topbar"><label class="search" aria-label="Search posts"><span>⌕</span><input id="q" placeholder="Search posts"></label><div class="sync"><span class="dot"></span><span id="syncTxt">Stats pulled Dec 9</span> · <a href="https://github.com/sahitisarma/sahitisplanner/actions/workflows/socials-refresh.yml" target="_blank" rel="noopener">Refresh now</a></div></div>
+    <main id="main"><p>Loading…</p></main>
+  </div>
+</div>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+// ---------- real data, read from the live accounts on 2026-12-09 ----------
+let SNAP={pulled:'2026-12-09T15:17:00Z',
+ accounts:{Instagram:{handle:'@tahitis.lab',followers:26,following:24,posts:15,url:'https://www.instagram.com/tahitis.lab/'},
+           TikTok:{handle:'@tahitis.lab',followers:4,following:5,likes:1,posts:1,url:'https://www.tiktok.com/@tahitis.lab'},
+           Pinterest:{handle:'',followers:null,posts:null,url:'https://www.pinterest.com/'}},
+ posts:[
+  ['ig1','Instagram','Reel','2026-11-23','vibe coding my own planner for my ipad 🤓','tools: claude code',10,2,null,'https://www.instagram.com/tahitis.lab/reel/DgGq80jxWvP/','Behind the scenes'],
+  ['ig2','Instagram','Carousel','2026-10-26','burgundy poster series','tools: adobe illustrator, photoshop, and a bit of procreate',3,0,null,'https://www.instagram.com/tahitis.lab/p/De-897SETMW/','Posters'],
+  ['ig3','Instagram','Carousel','2026-10-29','comics pt 2','tools: procreate',6,2,null,'https://www.instagram.com/tahitis.lab/p/DfGfPe4kS0O/','Illustration'],
+  ['ig4','Instagram','Carousel','2026-10-26','flower poster series','tools: photoshop, illustrator',4,0,null,'https://www.instagram.com/tahitis.lab/p/De99gsKlUPc/','Posters'],
+  ['ig5','Instagram','Carousel','2026-10-26','idk what to call this series','tools: adobe illustrator, photoshop',6,4,null,'https://www.instagram.com/tahitis.lab/p/De-8wUaETg-/','Posters'],
+  ['ig6','Instagram','Carousel','2026-10-26','comics pt 1','tools: procreate',10,1,null,'https://www.instagram.com/tahitis.lab/p/De9czCEkdq8/','Illustration'],
+  ['ig7','Instagram','Reel','2026-10-26','mini stop motion vid from my drawing','tools: procreate, procreate dreams',2,0,null,'https://www.instagram.com/tahitis.lab/reel/De9z40OxyHy/','Illustration'],
+  ['ig8','Instagram','Photo','2026-10-26','some digital drawing','tools: procreate',4,0,null,'https://www.instagram.com/tahitis.lab/p/De9zzVORpZA/','Illustration'],
+  ['ig9','Instagram','Photo','2026-11-09','blind contour drawing of my hand','kinda hate it but it eez what it eez',2,1,null,'https://www.instagram.com/tahitis.lab/p/DfiZ8W_RVys/','Illustration'],
+  ['ig10','Instagram','Reel','2026-10-27','first attempt at a lottie animation','tools: adobe illustrator, lottie',0,0,null,'https://www.instagram.com/tahitis.lab/reel/DfA0lxUOCqa/','Illustration'],
+  ['ig11','Instagram','Photo','2026-11-22','contrast contours from items in the kitchen','',5,0,null,'https://www.instagram.com/tahitis.lab/p/DgERANsxP2z/','Illustration'],
+  ['ig12','Instagram','Carousel','2026-11-15','using gestalt principles to show the meaning of words','',1,0,null,'https://www.instagram.com/tahitis.lab/p/Dfx7sdDlU2X/','Typography'],
+  ['ig13','Instagram','Photo','2026-10-28','3D sculpture of an alien','experimenting with a new software. tools: nomad sculpt',1,0,null,'https://www.instagram.com/tahitis.lab/p/DfDtxW1RHef/','Illustration'],
+  ['ig14','Instagram','Reel','2026-11-15','messing around with clay 🥜🍇🍯','',2,0,null,'https://www.instagram.com/tahitis.lab/reel/DfxIHMeOR3U/','Behind the scenes'],
+  ['ig15','Instagram','Reel','2026-11-19','practicing calligraphy ✍️','just properly learned it with the correct technique and using ink for the first time',4,2,null,'https://www.instagram.com/tahitis.lab/reel/Df8x9T2BTtF/','Typography'],
+  ['tt1','TikTok','Video','2026-11-30',"POV: you can't find a planner that fits your needs, so you build your own",'original sound',1,1,82,'https://www.tiktok.com/@tahitis.lab/video/7713957513992932622','Behind the scenes',{saves:0,shares:1}]
+ ].map(r=>({k:r[0],platform:r[1],format:r[2],date:r[3],title:r[4],caption:r[5],likes:r[6],comments:r[7],views:r[8],url:r[9],pillar:r[10],saves:r[11]?r[11].saves:null,shares:r[11]?r[11].shares:null}))};
+const PLATS=['Instagram','TikTok','Pinterest'];
+const STAGES=['Idea','Scripting','Filming','Editing','Scheduled','Posted'];
+const PILLARS=['Educate','Inspire','Behind the scenes','UX/Product','Typography','Branding','Posters','Illustration'];
+const FORMATS={Instagram:['Reel','Carousel','Photo','Story'],TikTok:['Video','Photo mode'],Pinterest:['Pin','Video pin']};
+const STARTER=[['comics pt 3','Instagram','Carousel','Illustration','Your comics are your top carousels (11 and 8 interactions). Keep the series going.'],['planner build, part 2: how the calendar syncs','TikTok','Video','Behind the scenes','Your planner reel is your best post, and the TikTok got 82 views. Show the next step.'],['burgundy poster series, process timelapse','Instagram','Reel','Posters','Turn a finished poster into a reel showing the steps.'],['calligraphy practice sheet','Pinterest','Pin','Typography','Practice sheets get saved on Pinterest. Pin your calligraphy drills.']];
+const GOALS=['Grow followers','Get saves','Start conversations','Show my process','Promote something'];
+
+// ---------- helpers ----------
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=dkey(new Date());const pk=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(k,n)=>{const d=pk(k);d.setDate(d.getDate()+n);return dkey(d)};
+const fmtD=k=>k?pk(k).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'No date';
+const fmtN=n=>n==null?'–':n>=1e4?Math.round(n/1e3)+'K':n>=1e3?(n/1e3).toFixed(1)+'K':String(Math.round(n));
+const pct=x=>(x*100).toFixed(x<0.1?1:0)+'%';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const $=s=>document.querySelector(s);
+let tT;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),2400)};
+const copy=async(t,m)=>{try{await navigator.clipboard.writeText(t);toast(m||'Copied')}catch(e){toast('Copy was blocked here')}};
+const inter=p=>(p.likes||0)+(p.comments||0)+(p.saves||0)+(p.shares||0);
+const engOf=p=>{const f=SNAP.accounts[p.platform].followers;return p.platform==='TikTok'&&p.views?inter(p)/p.views:f?inter(p)/f:0};
+const pulledLbl=()=>{const d=new Date(SNAP.pulled);return isNaN(d)?'today':d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})};
+const median=a=>{const s=[...a].sort((x,y)=>x-y);if(!s.length)return 0;const m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+
+// ---------- saved state (private to Sahiti) ----------
+let S={items:[],topics:[],creators:[],refs:[],pinterest:''};
+let db=null,me=null;const LK='tlab-socials-v2';
+try{const l=JSON.parse(localStorage.getItem(LK)||'null');if(l)S={...S,...l}}catch(e){}
+const col=()=>db.collection('data/users/'+me);
+let chain=Promise.resolve();
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}}
+function saveMeta(){saveLocal();if(db)chain=chain.then(()=>col().doc('meta2').set({topics:S.topics,creators:S.creators,refs:S.refs,pinterest:S.pinterest})).catch(()=>toast('Saved on this device only'))}
+function saveItem(it){saveLocal();if(db)chain=chain.then(()=>col().doc('i_'+it.id).set(JSON.parse(JSON.stringify(it)))).catch(()=>toast('Saved on this device only'))}
+function delItem(id){S.items=S.items.filter(x=>x.id!==id);saveLocal();if(db)chain=chain.then(()=>col().doc('i_'+id).delete()).catch(()=>{})}
+async function connectDb(){try{const c=window.claude;if(!c)return;const[d,u]=await Promise.all([c.use('db'),c.use('user')]);if(!d||!u)return;me=await u.id();if(!me)return;db=d;
+  const snap=await col().get();if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length)return;
+  const mine=snap.docs.filter(ds=>ds.id==='meta2'||ds.id.startsWith('i_'));
+  if(!mine.length){if(S.items.length||S.topics.length){saveMeta();S.items.forEach(saveItem)}return}
+  const n={items:[],topics:[],creators:[],refs:[],pinterest:''};
+  for(const ds of mine){const v=ds.data();if(ds.id==='meta2')Object.assign(n,{topics:v.topics||[],creators:v.creators||[],refs:v.refs||[],pinterest:v.pinterest||''});else n.items.push({...v})}
+  S=n;saveLocal();render()}catch(e){}}
+
+// ---------- ranges ----------
+let range=30;try{range=+localStorage.getItem('tlab-range')||30}catch(e){}
+const inRange=(p,from,to)=>p.date>=from&&p.date<=to;
+function win(days,offset=0,pl){const to=addD(today,-offset*days),from=days>=9999?'0000':addD(to,-days+1);const ps=SNAP.posts.filter(p=>inRange(p,from,to)&&(!pl||p.platform===pl));
+  return{ps,from,to,inter:ps.reduce((a,p)=>a+inter(p),0),views:ps.reduce((a,p)=>a+(p.views||0),0),eng:ps.length?ps.reduce((a,p)=>a+engOf(p),0)/ps.length:0}}
+const rangeLbl=()=>range>=9999?'all time':`last ${range} days`;
+
+// ---------- navigation ----------
+const NAV=[['Analytics'],['overview','Overview','◫'],['platforms','Platforms','◎'],['posts','Posts','☰'],['Strategy'],['calendar','Content Planner','▤'],['ideas','Ideas','✦',1],['research','Research','⌕',1],['develop','Develop','✎',1],['film','Film','◉',1],['calendar','Calendar','▦',1],['trending','Trending Topics','♨']];
+const state={tab:{},sel:null,audit:null,calMonth:today.slice(0,7)};
+function route(){const h=location.hash.slice(1);if(h.startsWith('audit-')){state.audit=h.slice(6);return'audit'}return NAV.some(n=>n[0]===h)?h:'overview'}
+function side(){const r=route(),open=S.items.filter(i=>i.stage!=='Posted');
+  const cnt={ideas:open.filter(i=>i.stage==='Idea').length,research:open.filter(i=>i.stage==='Idea'&&!i.research).length,develop:open.filter(i=>i.stage==='Scripting').length,film:open.filter(i=>i.stage==='Filming').length};
+  let h=`<div class="who"><div class="av">tl</div><div><b>tahitis.lab</b><small>@tahitis.lab</small></div></div>`;
+  NAV.forEach((n,ix)=>{if(n.length===1){h+=`<div class="grp">${n[0]}</div>`;return}
+    const on=n[3]?r===n[0]:(r===n[0]&&n[1]!=='Content Planner')||(r==='audit'&&n[0]==='platforms');
+    const a=`<a href="#${n[0]}" class="${on?'on':''}"><span class="ic">${n[2]}</span><span>${n[1]}</span>${cnt[n[0]]?`<span class="ct">${cnt[n[0]]}</span>`:''}${n[3]&&n[0]==='calendar'?'<span class="tag">Planner</span>':''}</a>`;
+    h+=n[3]?`<div class="sub">${a}</div>`:a});
+  h+=`<div class="promo"><b>Linked to Sahiti's Planner</b>Ideas here use your planner's stages and pillars. Send them over in one go.<button data-act="sendall">Copy open ideas for planner</button></div>`;
+  $('#side').innerHTML=h}
+function render(){side();const r=route();const m=$('#main');
+  m.innerHTML=({overview,platforms,posts:postsV,audit,ideas,research,develop,film,calendar,trending})[r]();
+  m.querySelectorAll('[data-chart]').forEach(drawLine);if(r==='calendar'&&tab('calendar','Calendar')==='Pipeline')wireBoard()}
+const tab=(page,def)=>state.tab[page]||def;
+const tabs=(page,list,def)=>`<div class="tabs">${list.map(([k,c])=>`<button class="${tab(page,def)===k?'on':''}" data-tab="${page}" data-v="${k}">${k}${c!=null?`<span class="c">${c}</span>`:''}</button>`).join('')}</div>`;
+const rangeSel=()=>`<select class="inline" data-range aria-label="Date range">${[[7,'Last 7 days'],[30,'Last 30 days'],[90,'Last 90 days'],[9999,'All time']].map(([v,l])=>`<option value="${v}" ${range===v?'selected':''}>${l}</option>`).join('')}</select>`;
+
+// ---------- Overview ----------
+function overview(){
+  const w=win(range),w0=win(range,1),all=SNAP.posts;
+  const hr=new Date().getHours(),hi=hr<12?'Good morning':hr<18?'Good afternoon':'Good evening';
+  const byF={};all.forEach(p=>{(byF[p.format]=byF[p.format]||[]).push(inter(p))});
+  const fAvg=Object.entries(byF).filter(([,v])=>v.length>1).map(([k,v])=>[k,v.reduce((a,b)=>a+b,0)/v.length]).sort((a,b)=>b[1]-a[1]);
+  const top=[...all].sort((a,b)=>inter(b)-inter(a))[0];
+  const last=[...all].sort((a,b)=>b.date.localeCompare(a.date))[0];const gap=Math.round((pk(today)-pk(last.date))/864e5);
+  const fT=PLATS.reduce((a,p)=>a+(SNAP.accounts[p].followers||0),0);
+  const wd=Array(7).fill(0),wc=Array(7).fill(0);all.forEach(p=>{const d=(pk(p.date).getDay()+6)%7;wd[d]+=inter(p);wc[d]++});
+  const avg=wd.map((v,i)=>wc[i]?v/wc[i]:0),mx=Math.max(1,...avg),best=avg.indexOf(Math.max(...avg)),dn=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const wk=[...Array(8)].map((_,i)=>all.some(p=>p.date>addD(today,-(i+1)*7)&&p.date<=addD(today,-i*7)));const cons=wk.filter(Boolean).length/8;
+  const cmp=(a,b)=>range>=9999?'All your posts so far':b?`${a>=b?'▲':'▼'} ${Math.abs(Math.round((a-b)/b*100))}% vs the ${range} days before`:'Nothing to compare yet';
+  const up=S.items.filter(i=>i.date&&i.date>=today&&i.stage!=='Posted').sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
+  return`<div class="head"><div><h1>${hi}, Sahiti</h1><p class="lede">Here's how tahitis.lab did in the ${rangeLbl()}, with data as of ${pulledLbl()}.</p></div><div class="row">${rangeSel()}<button class="btn dk" data-act="newidea">+ New idea</button></div></div>
+  <div class="banner"><div class="bi">▮▮</div><div><b>Your ${esc(fAvg[0][0].toLowerCase())}s get the most love: ${fAvg[0][1].toFixed(1)} likes and comments each.</b><span>${gap>7?`It's been ${gap} days since your last post. `:''}Your best post is "${esc(top.title)}" with ${inter(top)} interactions.</span></div><button class="btn sm pk" data-act="explain">See recommendations</button></div>
+  <div id="explain"></div>
+  <div class="kpis">
+   <div class="kpi k1"><small>Likes and comments, ${rangeLbl()}</small><div class="v">${w.inter}</div><div class="d">${cmp(w.inter,w0.inter)}</div></div>
+   <div class="kpi k2"><small>Avg engagement</small><div class="v">${pct(w.eng)}</div><div class="d">Interactions ÷ views on TikTok, ÷ followers on Instagram</div></div>
+   <div class="kpi k3"><small>Followers, all platforms</small><div class="v">${fT}</div><div class="d">Instagram ${SNAP.accounts.Instagram.followers} · TikTok ${SNAP.accounts.TikTok.followers}</div></div>
+   <div class="kpi k4"><small>Posts, ${rangeLbl()}</small><div class="v">${w.ps.length}</div><div class="d">${w.ps.filter(x=>x.platform==='Instagram').length} Instagram · ${w.ps.filter(x=>x.platform==='TikTok').length} TikTok</div></div>
+  </div>
+  <div class="g2"><div class="card"><h3>Interactions by day posted <span class="note">${rangeLbl()}</span></h3><div class="big">${w.inter}</div><div class="note">likes, comments and shares${SNAP.posts.some(p=>p.views&&inRange(p,w.from,w.to))?` · plus ${w.views} video views`:''}</div><div class="fig" data-chart="line"></div></div>
+   <div class="card"><h3>Best day to post <span class="note">avg per post, all time</span></h3><div class="note">${wc[best]?`${dn[best]} posts average ${avg[best].toFixed(1)} interactions.`:''}</div><div class="vbars">${avg.map((v,i)=>`<div class="${i===best?'on':''}"><span>${v?v.toFixed(1):''}</span><i style="height:${Math.max(4,v/mx*120)}px"></i><span>${dn[i]}</span></div>`).join('')}</div></div></div>
+  <div class="g2"><div class="card"><h3>Audience by platform <span class="note">Top platform: Instagram</span></h3><div class="aud">
+   <div style="border-color:var(--ig)"><b>${SNAP.accounts.Instagram.followers}</b><span class="note">Instagram followers</span></div>
+   <div style="border-color:var(--tt)"><b>${SNAP.accounts.TikTok.followers}</b><span class="note">TikTok followers</span></div>
+   <div style="border-color:var(--pin)"><b>–</b><span class="note">Pinterest, not linked yet</span></div></div>
+   <h3 style="margin:18px 0 6px">Top posts</h3><ul class="list">${[...all].sort((a,b)=>inter(b)-inter(a)).slice(0,4).map(p=>`<li><span class="pill p-${p.platform}">${p.platform}</span><span class="gr"><a href="#audit-${p.k}" style="text-decoration:none">${esc(p.title)}</a><small>${fmtD(p.date)} · ${esc(p.format)}</small></span><span class="num">${inter(p)} ♥</span></li>`).join('')}</ul></div>
+   <div class="card"><h3>Posting consistency <span class="note">last 8 weeks</span></h3><div class="gauge">${gauge(cons)}</div><p class="note" style="text-align:center;margin:0">${wk.filter(Boolean).length} of 8 weeks had at least one post</p>
+   <h3 style="margin:16px 0 6px">Up next</h3><ul class="list">${up.map(i=>`<li><span class="gr"><button style="all:unset;cursor:pointer" data-edit="${esc(i.id)}">${esc(i.title)}</button><small>${fmtD(i.date)} · ${esc(i.stage)}</small></span><span class="pill p-${i.platform}">${i.platform}</span></li>`).join('')||'<li class="note">Nothing scheduled yet. Add an idea and give it a date.</li>'}</ul></div></div>`;
+}
+function gauge(f){const n=24;let t='';for(let i=0;i<n;i++){const a=Math.PI*(1-i/(n-1)),c=Math.cos(a),s=Math.sin(a);t+=`<line x1="${90+c*62}" y1="${88-s*62}" x2="${90+c*78}" y2="${88-s*78}" stroke="${i/(n-1)<=f&&f>0?'var(--limeD)':'var(--line)'}" stroke-width="4" stroke-linecap="round"/>`}
+  return`<svg viewBox="0 0 180 100" width="200" role="img" aria-label="${Math.round(f*100)} percent">${t}<text x="90" y="86" text-anchor="middle" font-family="Fraunces,serif" font-size="26" fill="var(--ink)">${Math.round(f*100)}%</text></svg>`}
+function drawLine(fig){fig.innerHTML='<svg role="img" aria-label="Interactions by day"></svg>';const s=fig.firstChild;
+  const first=SNAP.posts.reduce((a,p)=>p.date<a?p.date:a,today);const days=range>=9999?Math.round((pk(today)-pk(first))/864e5)+1:range;
+  const keys=[...Array(days)].map((_,i)=>addD(today,i-days+1));
+  const ser=['Instagram','TikTok'].map(pl=>keys.map(k=>SNAP.posts.filter(p=>p.platform===pl&&p.date===k).reduce((a,p)=>a+inter(p),0)));
+  const cols=['var(--ig)','var(--tt)'];
+  const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;const L=30,R=8,T=24,B=22,mx=Math.max(4,...ser.flat());const x=i=>L+i*(W-L-R)/Math.max(1,days-1),y=v=>T+(H-T-B)*(1-v/mx);
+    let g=[0,.5,1].map(f=>`<line x1="${L}" x2="${W-R}" y1="${y(mx*f)}" y2="${y(mx*f)}" stroke="var(--line)"/><text x="${L-6}" y="${y(mx*f)+4}" text-anchor="end" font-size="11" fill="var(--soft)">${Math.round(mx*f)}</text>`).join('');
+    const step=Math.max(1,Math.ceil(days/(W<520?3:6)));keys.forEach((k,i)=>{if(i%step===0)g+=`<text x="${x(i)}" y="${H-5}" text-anchor="middle" font-size="11" fill="var(--soft)">${fmtD(k)}</text>`});
+    ser.forEach((v,j)=>{g+=`<polyline points="${v.map((n,i)=>`${x(i)},${y(n)}`).join(' ')}" fill="none" stroke="${cols[j]}" stroke-width="2" stroke-linejoin="round" ${j?'stroke-dasharray="4 3"':''}/>`;v.forEach((n,i)=>{if(n)g+=`<circle cx="${x(i)}" cy="${y(n)}" r="4" fill="${cols[j]}"><title>${['Instagram','TikTok'][j]} ${fmtD(keys[i])}: ${n}</title></circle>`})});
+    g+=['Instagram','TikTok'].map((p,j)=>`<rect x="${L+j*92}" y="4" width="10" height="10" rx="3" fill="${cols[j]}"/><text x="${L+j*92+15}" y="13" font-size="12" fill="var(--ink)">${p}</text>`).join('');s.innerHTML=g};
+  const ro=new ResizeObserver(draw);ro.observe(s)}
+
+// ---------- Platforms & posts ----------
+function platforms(){
+  return`<div class="head"><div><h1>Platforms</h1><p class="lede">Each account, ${rangeLbl()}. Click any post for its audit.</p></div>${rangeSel()}</div>
+  <div class="g3">${PLATS.map(pl=>{const a=SNAP.accounts[pl],w=win(range,0,pl);const ps=SNAP.posts.filter(p=>p.platform===pl);
+   if(pl==='Pinterest')return`<div class="card"><h3><span class="pill p-Pinterest">Pinterest</span><span class="note">Not linked yet</span></h3><p style="margin:0 0 10px">Pinterest isn't signed in on Claude's browser yet, so your pins couldn't be read. Sign in there and ask me to refresh.</p><label>Pinterest account<input id="pinAcct" value="${esc(S.pinterest)}" placeholder="Name or email, saved privately"></label><div class="row" style="margin-top:10px"><button class="btn sm" data-act="savepin">Save</button><button class="btn sm" data-act="newpin">Plan a pin</button><a class="btn sm" href="https://www.pinterest.com/pin-builder/" target="_blank" rel="noopener">Pin builder ↗</a></div></div>`;
+   const best=ps.length?[...ps].sort((x,y)=>inter(y)-inter(x))[0]:null;
+   return`<div class="card"><h3><span class="pill p-${pl}">${pl}</span><a class="note" href="${a.url}" target="_blank" rel="noopener">${esc(a.handle)} ↗</a></h3>
+   <div class="row" style="gap:22px"><div><div class="big">${a.followers}</div><div class="note">followers</div></div><div><div class="big">${a.posts}</div><div class="note">posts</div></div><div><div class="big">${a.following}</div><div class="note">following</div></div></div>
+   <ul class="list" style="margin-top:10px"><li><span class="gr">Posts, ${rangeLbl()}</span><b>${w.ps.length}</b></li><li><span class="gr">Interactions</span><b>${w.inter}</b></li>${pl==='TikTok'?`<li><span class="gr">Views</span><b>${fmtN(w.views)}</b></li>`:''}<li><span class="gr">Avg engagement</span><b>${pct(w.eng)}</b></li><li><span class="gr">Best post</span><b style="text-align:right">${best?`<a href="#audit-${best.k}">${esc(best.title.slice(0,26))}${best.title.length>26?'…':''}</a>`:'–'}</b></li></ul></div>`}).join('')}</div>
+  ${postTable(SNAP.posts.filter(p=>inRange(p,win(range).from,today)),'Posts in this range')}`;
+}
+let sortBy='date';
+function postTable(ps,title){ps=[...ps].sort((a,b)=>sortBy==='eng'?engOf(b)-engOf(a):sortBy==='likes'?inter(b)-inter(a):b.date.localeCompare(a.date));
+  return`<div class="card"><h3>${title}<select class="inline" data-sort aria-label="Sort">${[['date','Newest'],['likes','Most interactions'],['eng','Best engagement']].map(([v,l])=>`<option value="${v}" ${sortBy===v?'selected':''}>${l}</option>`).join('')}</select></h3>
+  <table class="stack"><thead><tr><th>Post</th><th>Platform</th><th>Date</th><th class="num">Views</th><th class="num">Likes</th><th class="num">Comments</th><th class="num">Eng.</th></tr></thead><tbody>
+  ${ps.map(p=>`<tr class="click" data-audit="${p.k}"><td>${esc(p.title)}<div class="note">${esc(p.format)} · ${esc(p.pillar)}</div></td><td><span class="pill p-${p.platform}">${p.platform}</span></td><td style="white-space:nowrap">${fmtD(p.date)}</td><td class="num">${fmtN(p.views)}</td><td class="num">${p.likes}</td><td class="num">${p.comments}</td><td class="num">${pct(engOf(p))}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">No posts in this range. Try All time.</td></tr>'}</tbody></table></div>`}
+function postsV(){const q=($('#q').value||'').toLowerCase();return`<div class="head"><div><h1>Posts</h1><p class="lede">All ${SNAP.posts.length} posts across Instagram and TikTok, with their real likes and comments.</p></div></div>${postTable(SNAP.posts.filter(p=>!q||(p.title+' '+p.caption).toLowerCase().includes(q)),q?`Matching "${esc(q)}"`:'Every post')}`}
+
+// ---------- Post audit ----------
+function audit(){const p=SNAP.posts.find(x=>x.k===state.audit);if(!p)return`<div class="card empty">That post isn't here. <a href="#posts">See all posts</a></div>`;
+  const peers=SNAP.posts.filter(x=>x.platform===p.platform);const f=SNAP.accounts[p.platform].followers;
+  const rate=(x,k)=>(x[k]||0)/((x.platform==='TikTok'&&x.views)||f||1);
+  const rows=[['Interactions','♥','var(--pink)','var(--pinkD)',x=>inter(x),v=>String(+v.toFixed(1))],['Engagement rate','✧','var(--pink)','var(--pinkD)',engOf,pct],['Like rate','♡','var(--lime)','var(--limeD)',x=>rate(x,'likes'),pct],['Comment rate','✎','var(--peach)','var(--peachD)',x=>rate(x,'comments'),pct]];
+  const solo=peers.length<2;
+  const perf=rows.map(([n,ic,bg,fg,fn,fm])=>{const v=fn(p),m=median(peers.map(fn));const r=m?v/m:v?2:1;const ch=m?Math.round((v-m)/m*100):0;
+    return`<div class="pr"><span class="icn" style="background:${bg}">${ic}</span><div><div>${n}</div><div class="bar"><i style="width:${Math.min(100,r*50)}%;background:${fg}"></i><b></b></div></div><div class="val">${fm(v)}<small>${solo?'only post':`typical ${fm(m)}${m?` · ${ch>=0?'+':''}${ch}%`:''}`}</small></div></div>`}).join('');
+  const below=inter(p)<median(peers.map(inter));
+  const sorted=[...peers].sort((a,b)=>inter(b)-inter(a)),rank=sorted.indexOf(p)+1,mxI=Math.max(1,...peers.map(inter));
+  const cap=p.title+' '+p.caption;const cta=/\?|comment|save|follow|share|tell me|which/i.test(cap),tags=(cap.match(/#\w+/g)||[]).length,open=p.title.length<=60;
+  const bestOpeners=SNAP.posts.filter(x=>x!==p).sort((a,b)=>inter(b)-inter(a)).slice(0,2);
+  const fixes=[];if(!cta)fixes.push(['Add a question or call to action','Your most-commented posts (the comics, the planner reel) gave people something to react to. End with a question like "which one should I make next?"']);
+  if(!tags)fixes.push(['Add 3 to 5 hashtags','None of your captions use hashtags yet, so new people mostly can\'t find you. Try tags like #procreate or #posterdesign.']);
+  if(!open)fixes.push(['Shorten the opening line','The first line is long. Keep it under 60 characters so it is not cut off.']);
+  if(!fixes.length)fixes.push(['Keep the series going','This post did what your audience likes. Make a part 2.']);
+  return`<div class="crumbs"><a href="#platforms">Platforms</a> → ${p.platform} → ${esc(p.title)}</div>
+  <div class="audit">
+   <div class="pane"><div><h2 style="font-size:26px">${esc(p.title)}</h2><p class="note" style="margin:6px 0 0">${fmtD(p.date)} · ${esc(p.format)} · ${esc(p.pillar)}</p></div>
+    <div class="stat"><div class="sh"><span>${p.platform} · ${esc(p.format)}</span><span>${fmtD(p.date)}</span></div><dl>${p.views!=null?`<dt>Views</dt><dd>${p.views}</dd>`:''}<dt>Likes</dt><dd>${p.likes}</dd><dt>Comments</dt><dd>${p.comments}</dd>${p.shares!=null?`<dt>Shares</dt><dd>${p.shares}</dd>`:''}${p.saves!=null?`<dt>Saves</dt><dd>${p.saves}</dd>`:''}<dt>Engagement</dt><dd>${pct(engOf(p))}</dd><dt>Account</dt><dd>@tahitis.lab</dd></dl></div>
+    <div class="card"><h3>Caption check <span class="note">${[!cta,!tags,!open].filter(Boolean).length} to fix</span></h3><div class="chk"><span>Call to action</span><b>${cta?'Has one':'Missing'}</b></div><div class="chk"><span>Opening line</span><b>${open?'Short and clear':'Too long'}</b></div><div class="chk"><span>Hashtags</span><b>${tags} used</b></div>${p.caption?`<p class="note" style="margin:10px 0 0">"${esc(p.caption)}"</p>`:''}</div></div>
+   <div class="pane"><div class="row" style="justify-content:space-between"><h2 style="font-size:26px">Post audit</h2>${solo?'':`<span class="pill" style="background:var(--side);color:var(--sideInk)">● ${below?'Below typical':'At or above typical'}</span>`}</div>
+    <div class="card"><h3>Performance vs typical <span class="note">tick = your middle ${p.platform} post</span></h3><div class="perf">${perf}</div><p class="note" style="margin:12px 0 0">${solo?`This is your only ${p.platform} post so far, so there's nothing to compare yet.`:`Bars compare this post with your middle ${p.platform} post. A full bar is twice typical or more.`}${p.platform==='Instagram'?' Instagram rates use your follower count so photos, carousels and reels compare fairly.':''}</p></div>
+    <div class="card"><h3>Ranking <span class="pill" style="background:var(--side);color:var(--sideInk)">${rank} of ${peers.length} on ${p.platform}</span></h3><div class="rank">${sorted.map(x=>`<i class="${x===p?'me':''}" style="height:${Math.max(3,inter(x)/mxI*90)}px" title="${esc(x.title)}: ${inter(x)}"></i>`).join('')}</div></div></div>
+   <aside class="fix"><h2>Top fix</h2><b>✦ ${esc(fixes[0][0])}</b><p style="font-size:13.5px;opacity:.9">${esc(fixes[0][1])}</p>
+    ${fixes.slice(1).map(x=>`<div class="q">Also: ${esc(x[0])}</div>`).join('')}
+    <div class="lb">This post opened with</div><div class="q">"${esc(p.title)}"</div>
+    <div class="lb">Openers from your best posts</div>${bestOpeners.map(x=>`<div class="q">"${esc(x.title)}" · ${inter(x)} interactions</div>`).join('')}
+    <button class="btn pk" data-ai-audit="hooks">✦ Write new hooks</button><button class="btn" style="background:none;color:inherit;border-color:#ffffff44" data-ai-audit="caption">Rewrite caption</button>
+    <a class="btn" style="background:none;color:inherit;border-color:#ffffff44;display:block;text-align:center;text-decoration:none;margin-top:8px" href="${p.url}" target="_blank" rel="noopener">View on ${p.platform} ↗</a>
+    <div id="auditOut"></div></aside>
+  </div>`}
+
+// ---------- Planner pages ----------
+const items=st=>S.items.filter(i=>!st||i.stage===st);
+function newItem(extra={}){const it={id:uid(),title:'',platform:'Instagram',format:'Reel',stage:'Idea',date:'',filmDate:'',pillar:'',goal:'',audience:'',notes:'',research:'',hook:'',script:'',caption:'',createdAt:Date.now(),...extra};if(!FORMATS[it.platform].includes(it.format))it.format=FORMATS[it.platform][0];S.items.push(it);saveItem(it);return it}
+const ideaCard=(i,act)=>`<div class="card"><div class="row" style="justify-content:space-between"><span class="pill p-${i.platform}">${i.platform}</span><span class="note">${esc(i.pillar||'')}</span></div><h3 style="margin:10px 0 4px;font-size:16px">${esc(i.title||'Untitled')}</h3><p class="note" style="margin:0 0 10px">${esc((i.notes||i.research||'').slice(0,120))}</p><div class="row"><button class="btn sm" data-edit="${esc(i.id)}">Edit</button>${act||''}</div></div>`;
+function ideas(){const l=items('Idea');return`<div class="head"><div><h1>Ideas</h1><p class="lede">Everything you might make. Move an idea to Develop when you're ready to script it.</p></div><div class="row"><button class="btn" data-act="suggest">✦ Suggest ideas from my best posts</button><button class="btn dk" data-act="newidea">+ New idea</button></div></div>
+  <div id="sugg"></div><div class="g3">${l.map(i=>ideaCard(i,`<button class="btn sm" data-stage="${esc(i.id)}" data-to="Scripting">Develop →</button>`)).join('')||'<div class="card empty" style="grid-column:1/-1">No ideas yet. Add one, let Claude suggest some, or <button class="btn sm dk" data-act="starter">Start with 4 ideas from your best posts</button></div>'}</div>`}
+function research(){const l=items('Idea');return`<div class="head"><div><h1>Research</h1><p class="lede">Collect references, angles and comparisons for each idea before you script it.</p></div></div>
+  ${l.map(i=>`<div class="card" style="margin-bottom:12px"><h3>${esc(i.title||'Untitled')} <span class="pill p-${i.platform}">${i.platform}</span></h3><textarea data-field="research" data-id="${esc(i.id)}" placeholder="Links, notes, what similar creators did…">${esc(i.research)}</textarea><div class="row" style="margin-top:8px"><button class="btn sm" data-ai-item="research" data-id="${esc(i.id)}">✦ Start research with Claude</button><button class="btn sm" data-stage="${esc(i.id)}" data-to="Scripting">Develop →</button></div><div id="r_${esc(i.id)}" style="margin-top:8px"></div></div>`).join('')||'<div class="card empty">No ideas waiting for research. Add ideas first.</div>'}`}
+function develop(){const l=S.items.filter(i=>['Idea','Scripting'].includes(i.stage));
+  const it=S.items.find(i=>i.id===state.sel&&['Idea','Scripting'].includes(i.stage))||l.find(i=>i.stage==='Scripting')||l[0];
+  if(!it)return`<div class="head"><div><h1>Develop</h1><p class="lede">Write the hook, script and caption for an idea.</p></div></div><div class="card empty">Nothing to develop yet. <button class="btn sm" data-act="newidea">+ New idea</button> <button class="btn sm dk" data-act="starter">Start with 4 ideas from your best posts</button></div>`;
+  state.sel=it.id;const id=esc(it.id);const T=tab('claude','Write');
+  const acts={Write:[['script','✎','Draft the script','From your brief, notes and research'],['points','💡','Suggest talking points','Key angles to cover'],['hooks','⚡','New hook options','Five openers to compare']],Improve:[['tighten','✂','Tighten the script','Shorter, punchier lines'],['cta','?','Add a call to action','Give people a reason to comment'],['tags','#','Pick hashtags','Tags that fit your niche']],Repurpose:[['other','↻','Repurpose for other platforms','TikTok, Instagram and a Pinterest pin'],['carousel','▦','Turn into a carousel','Slide-by-slide outline'],['pin','📌','Write a Pinterest pin','Title, description, keywords']]}[T];
+  return`<div class="head"><div><h1>Develop</h1><p class="lede">Write the hook, script and caption.</p></div><div class="row"><select class="inline" data-pick aria-label="Pick idea">${l.map(i=>`<option value="${esc(i.id)}" ${i.id===it.id?'selected':''}>${esc(i.title||'Untitled')}</option>`).join('')}</select><button class="btn dk" data-stage="${id}" data-to="Filming">Ready to film →</button></div></div>
+  <div class="dev"><div class="pane"><div class="card"><input data-field="title" data-id="${id}" value="${esc(it.title)}" style="font:600 22px Fraunces,serif;border:0;padding:0;background:none" aria-label="Title" placeholder="Title">
+   <div class="row" style="margin:10px 0"><select class="inline" data-field="platform" data-id="${id}" aria-label="Platform">${PLATS.map(p=>`<option ${p===it.platform?'selected':''}>${p}</option>`).join('')}</select><select class="inline" data-field="format" data-id="${id}" aria-label="Format">${FORMATS[it.platform].map(p=>`<option ${p===it.format?'selected':''}>${p}</option>`).join('')}</select><select class="inline" data-field="pillar" data-id="${id}" aria-label="Pillar"><option value="">Pillar</option>${PILLARS.map(p=>`<option ${p===it.pillar?'selected':''}>${p}</option>`).join('')}</select></div>
+   <label>Hook<input data-field="hook" data-id="${id}" value="${esc(it.hook)}" placeholder="The first line people hear or read"></label>
+   <label style="margin-top:10px">Script<textarea data-field="script" data-id="${id}" style="min-height:220px" placeholder="Write here, or draft with Claude">${esc(it.script)}</textarea></label>
+   <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm dk" data-ai-item="script" data-id="${id}">✦ Draft with Claude</button></div></div>
+   <div class="card"><h3>Caption <button class="btn sm" data-ai-item="caption" data-id="${id}">✦ Write caption</button></h3><textarea data-field="caption" data-id="${id}" placeholder="Caption text, then hashtags">${esc(it.caption)}</textarea><div class="cnt">${(it.caption||'').length} / ${it.platform==='Pinterest'?500:it.platform==='TikTok'?4000:2200}</div></div></div>
+  <div class="pane"><div class="card"><h3>Creative brief</h3><label>Goal<select data-field="goal" data-id="${id}"><option value="">Choose a goal</option>${GOALS.map(g=>`<option ${g===it.goal?'selected':''}>${g}</option>`).join('')}</select></label><label style="margin-top:8px">Audience<input data-field="audience" data-id="${id}" value="${esc(it.audience)}" placeholder="e.g. art students who use Procreate"></label><label style="margin-top:8px">Notes<textarea data-field="notes" data-id="${id}" style="min-height:70px" placeholder="Talking points, things to show">${esc(it.notes)}</textarea></label></div>
+   <div class="card"><h3>Research <a href="#research" class="note">Start research</a></h3><p class="note" style="margin:0">${esc(it.research?it.research.slice(0,180):'Optional. Compare ideas or references, then save hooks.')}</p></div>
+   <div class="card ai"><h3>✦ Claude <span class="note">uses your brief, notes and past posts</span></h3>${tabs('claude',[['Write'],['Improve'],['Repurpose']],'Write')}
+    ${acts.map(([k,ic,t,s])=>`<button class="act" data-ai-item="${k}" data-id="${id}"><span class="ic">${ic}</span><span><b>${t}</b><small>${s}</small></span></button>`).join('')}
+    <div class="note" style="margin-top:6px">Recent response</div><div class="resp" id="devOut"><span class="note">Nothing yet.</span></div></div></div></div>`}
+function film(){const l=items('Filming'),wk=[...Array(7)].map((_,i)=>addD(today,i));
+  return`<div class="head"><div><h1>Film</h1><p class="lede">What's ready to shoot, and when. Set a filming day on each one.</p></div></div>
+  <div class="card" style="margin-bottom:12px"><h3>Filming schedule <span class="note">next 7 days</span></h3><div class="week">${wk.map(d=>`<div><div class="note">${pk(d).toLocaleDateString(undefined,{weekday:'short'})} ${pk(d).getDate()}</div>${l.filter(i=>i.filmDate===d).map(i=>`<button class="ev" data-edit="${esc(i.id)}">${esc(i.title)}</button>`).join('')}</div>`).join('')}</div></div>
+  <div class="g3">${l.map(i=>ideaCard(i,`<label style="flex:1;min-width:150px">Film on<input type="date" data-field="filmDate" data-id="${esc(i.id)}" value="${esc(i.filmDate)}"></label><button class="btn sm" data-stage="${esc(i.id)}" data-to="Editing">Filmed ✓</button>`)).join('')||'<div class="card empty" style="grid-column:1/-1">Nothing ready to film. Move a script here from Develop.</div>'}</div>`}
+function calendar(){const t=tab('calendar','Calendar'),open=S.items.filter(i=>i.stage!=='Posted');
+  const stats=[[open.length,'In pipeline'],[open.filter(i=>i.date&&i.date>=today&&i.date<=addD(today,6)).length,'Posting this week'],[items('Filming').length,'Ready to film'],[open.filter(i=>i.date&&i.date<today).length,'Overdue'],[SNAP.posts.filter(p=>p.date>=addD(today,-29)).length,'Posted, 30 days']];
+  return`<div class="head"><div><h1>Content Calendar</h1><p class="lede">Plan, schedule and track posts here and in Sahiti's Planner. Your real posts show in green.</p></div><div class="row"><button class="btn" data-act="importplanner">Import from planner</button><button class="btn dk" data-act="newidea">+ New</button></div></div>
+  <div class="stripe">${stats.map(([n,l])=>`<span><b>${n}</b>${l}</span>`).join('')}</div>
+  <div style="margin-bottom:12px">${tabs('calendar',[['Calendar'],['Pipeline'],['List']],'Calendar')}</div>
+  ${t==='Calendar'?monthGrid():t==='Pipeline'?board():listV()}`}
+function monthGrid(){const[y,m]=state.calMonth.split('-').map(Number);const first=new Date(y,m-1,1),start=new Date(y,m-1,1-((first.getDay()+6)%7));
+  let cells='';for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);if(i%7===0&&i>0&&d.getMonth()!==m-1)break;const k=dkey(d);
+    const ev=SNAP.posts.filter(p=>p.date===k).map(p=>`<a class="ev posted" href="#audit-${p.k}">✓ ${esc(p.title)}</a>`).join('')+S.items.filter(i=>i.date===k&&i.stage!=='Posted').map(i=>`<button class="ev ${k<today?'late':''}" data-edit="${esc(i.id)}">${esc(i.title||'Untitled')}</button>`).join('');
+    cells+=`<div class="dc ${d.getMonth()!==m-1?'out':''} ${k===today?'today':''}"><span class="n">${d.getDate()}</span>${ev}</div>`}
+  return`<div class="row" style="margin-bottom:10px"><button class="btn sm" data-mon="-1" aria-label="Previous month">‹</button><h2 style="min-width:190px;text-align:center">${first.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</h2><button class="btn sm" data-mon="1" aria-label="Next month">›</button><button class="btn sm" data-mon="0">Today</button></div>
+  <div class="cal">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="dh">${d}</div>`).join('')}${cells}</div>`}
+function board(){return`<div class="board">${STAGES.map(st=>{const l=S.items.filter(i=>i.stage===st);return`<div class="col" data-col="${st}"><h3>${st} <span class="note">${l.length}</span></h3>${l.map(i=>`<button class="pc" draggable="true" data-id="${esc(i.id)}"><span class="pill p-${i.platform}">${i.platform}</span><b>${esc(i.title||'Untitled')}</b><small>${fmtD(i.date)}${i.pillar?' · '+esc(i.pillar):''}</small></button>`).join('')}</div>`}).join('')}</div><p class="note">Drag a card to move it along. Same steps as your planner.</p>`}
+function wireBoard(){document.querySelectorAll('.pc').forEach(c=>{c.ondragstart=e=>e.dataTransfer.setData('text/plain',c.dataset.id);c.onclick=()=>editItem(c.dataset.id)});
+  document.querySelectorAll('.col').forEach(c=>{c.ondragover=e=>{e.preventDefault();c.classList.add('over')};c.ondragleave=()=>c.classList.remove('over');c.ondrop=e=>{e.preventDefault();const it=S.items.find(x=>x.id===e.dataTransfer.getData('text/plain'));if(it){it.stage=c.dataset.col;saveItem(it);render();toast('Moved to '+it.stage)}}})}
+function listV(){const l=[...S.items].sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));return`<div class="card"><table class="stack"><thead><tr><th>Title</th><th>Platform</th><th>Stage</th><th>Post date</th><th>Pillar</th></tr></thead><tbody>${l.map(i=>`<tr class="click" data-edit="${esc(i.id)}"><td>${esc(i.title||'Untitled')}</td><td><span class="pill p-${i.platform}">${i.platform}</span></td><td>${esc(i.stage)}</td><td>${fmtD(i.date)}</td><td>${esc(i.pillar)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No planned posts yet.</td></tr>'}</tbody></table></div>`}
+
+// ---------- Trending ----------
+let tq='';
+function trending(){const t=tab('trending','Topics'),q=tq.toLowerCase();
+  const words=s=>new Set(String(s).toLowerCase().match(/[a-z]{4,}/g)||[]);
+  const fits=tp=>{const w=words(tp.text+' '+(tp.tag||''));return SNAP.posts.filter(p=>[...words(p.title+' '+p.caption)].some(x=>w.has(x)))};
+  const body=t==='Topics'?(S.topics.filter(x=>!q||(x.text+' '+x.tag).toLowerCase().includes(q)).map(tp=>{const f=fits(tp);return`<div class="topic"><div class="row" style="justify-content:space-between"><h2 style="font-size:19px">${esc(tp.text)}</h2><span class="pill p-${tp.platform}">${tp.platform}</span></div><div class="note">${esc(tp.tag||'')}</div>
+     <div class="meta3"><div>Your content<b>${f.length} post${f.length===1?'':'s'}</b>${f.length?'already on this':'nothing yet'}</div><div>Planned<b>${S.items.filter(i=>i.topic===tp.id).length} idea(s)</b>from this topic</div><div>Saved<b>${fmtD(tp.saved)}</b></div></div>
+     ${f.length?`<div class="note"><b style="color:var(--ink)">Why it fits</b> You already posted ${f.slice(0,3).map(p=>'"'+esc(p.title)+'"').join(', ')}.</div>`:''}
+     <div class="angle"><span class="note">Suggested angle</span><div>${esc(tp.angle||'Ask Claude for an angle that fits tahitis.lab.')}</div></div>
+     <div class="row" style="justify-content:flex-end"><button class="btn sm" data-del-topic="${esc(tp.id)}">Remove</button><button class="btn sm" data-angle="${esc(tp.id)}">✦ Suggest angle</button><button class="btn sm dk" data-topic-idea="${esc(tp.id)}">+ Save as idea</button></div></div>`}).join('')||'<div class="card empty">No topics saved yet. Add something you saw trending.</div>')
+   :t==='Top posts'?`<div class="card"><ul class="list">${S.refs.filter(x=>!q||(x.title+x.who).toLowerCase().includes(q)).map(r=>`<li><span class="pill p-${r.platform}">${r.platform}</span><span class="gr">${esc(r.title)}<small>${esc(r.who)}${r.views?' · '+esc(r.views)+' views':''}</small></span>${/^https:\/\//.test(r.url||'')?`<a class="btn sm" href="${esc(r.url)}" target="_blank" rel="noopener">↗</a>`:''}<button class="btn sm" data-del-ref="${esc(r.id)}" aria-label="Remove">✕</button></li>`).join('')||'<li class="empty">Save posts in your niche that are doing well, to learn from them.</li>'}</ul></div>`
+   :`<div class="card"><p class="note" style="margin-top:0">Creators posting in your niche. Save one to keep an eye on what's working for them.</p><ul class="list">${S.creators.filter(x=>!q||x.handle.toLowerCase().includes(q)).map(c=>`<li><span class="av" style="width:34px;height:34px;font-size:14px;background:var(--pink);color:#1F3A2E;border:0">${esc((c.handle.replace('@','')[0]||'?').toUpperCase())}</span><span class="gr">${esc(c.handle)}<small>${esc(c.note||'')}</small></span><span class="pill p-${c.platform}">${c.platform}</span><button class="btn sm" data-del-cr="${esc(c.id)}" aria-label="Remove">✕</button></li>`).join('')||'<li class="empty">No creators saved yet.</li>'}</ul></div>`;
+  const form=t==='Topics'?`<input name="text" placeholder="Topic, e.g. procreate brush tutorials" required style="flex:2"><input name="tag" placeholder="#hashtag (optional)" style="flex:1">`:t==='Top posts'?`<input name="title" placeholder="What the post is" required style="flex:2"><input name="who" placeholder="@creator" style="flex:1"><input name="views" placeholder="Views" style="flex:1"><input name="url" type="url" placeholder="https:// link" style="flex:1">`:`<input name="handle" placeholder="@creator" required style="flex:1"><input name="note" placeholder="Why you're watching them" style="flex:2">`;
+  return`<div class="head"><div><h1>Trending Topics</h1><p class="lede">What's taking off in art and design on TikTok and Instagram, matched to your content. Save what you spot, and save ideas from them.</p></div></div>
+  <div style="margin-bottom:12px">${tabs('trending',[['Topics',S.topics.length],['Top posts',S.refs.length],['Creators',S.creators.length]],'Topics')}</div>
+  <input id="tq" placeholder="Search topics, keywords or creators" value="${esc(tq)}" style="margin-bottom:12px">
+  <form class="card row" id="tform" style="margin-bottom:12px">${form}<select name="platform" class="inline" aria-label="Platform">${PLATS.map(p=>`<option>${p}</option>`).join('')}</select><button class="btn dk">Save</button></form>
+  ${body}<p class="note">Automatic trend pulls need your Apify connection working again. Until then, this list is what you save.</p>`}
+
+// ---------- dialogs ----------
+function editItem(id,preset){const it=id?S.items.find(i=>i.id===id):null;const v=it||{title:'',platform:'Instagram',stage:'Idea',date:'',pillar:'',notes:'',...preset};const d=$('#dlg');if(d.open)d.close();
+  d.innerHTML=`<form method="dialog" id="ef"><div class="dlh"><h2>${it?'Edit':'New idea'}</h2><button class="btn sm" value="x" aria-label="Close">✕</button></div><div class="dlb">
+  <label class="full">Title<input name="title" value="${esc(v.title)}" required></label>
+  <label>Platform<select name="platform">${PLATS.map(p=>`<option ${p===v.platform?'selected':''}>${p}</option>`).join('')}</select></label>
+  <label>Stage<select name="stage">${STAGES.map(p=>`<option ${p===v.stage?'selected':''}>${p}</option>`).join('')}</select></label>
+  <label>Post date<input type="date" name="date" value="${esc(v.date)}"></label>
+  <label>Pillar<select name="pillar"><option value="">None</option>${PILLARS.map(p=>`<option ${p===v.pillar?'selected':''}>${p}</option>`).join('')}</select></label>
+  <label class="full">Notes<textarea name="notes" style="min-height:80px">${esc(v.notes)}</textarea></label></div>
+  <div class="dlf"><span class="row">${it?`<button type="button" class="btn sm" data-x="del">Delete</button><button type="button" class="btn sm" data-x="plan">Copy for planner</button><button type="button" class="btn sm" data-x="dev">Open in Develop</button>`:''}</span><button class="btn dk" value="save">Save</button></div></form>`;
+  const f=d.querySelector('#ef');
+  f.onsubmit=e=>{if(e.submitter&&e.submitter.value!=='save')return;const o=Object.fromEntries(new FormData(f));if(it){Object.assign(it,o);if(!FORMATS[it.platform].includes(it.format))it.format=FORMATS[it.platform][0];saveItem(it)}else newItem({...preset,...o});render();toast('Saved')};
+  d.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const x=b.dataset.x;if(x==='del'){delItem(it.id);d.close();render();toast('Deleted')}else if(x==='plan')copy(JSON.stringify([toPlanner(it)]),'Copied. In the planner, tap Import from socials.');else{state.sel=it.id;d.close();location.hash='develop'}});
+  d.showModal()}
+const toPlanner=i=>({source:'tahitis.lab socials',title:i.title,platform:i.platform,stage:i.stage,date:i.date||'',pillar:i.pillar||'',text:[i.hook,i.script||i.notes,i.caption].filter(Boolean).join('\n\n'),format:i.format||''});
+function importDialog(){const d=$('#dlg');if(d.open)d.close();d.innerHTML=`<form method="dialog" id="imf"><div class="dlh"><h2>Import from planner</h2><button class="btn sm" value="x" aria-label="Close">✕</button></div><div class="dlb"><label class="full">Paste posts as a JSON list<textarea name="j" placeholder='[{"title":"…","platform":"TikTok","stage":"Idea","date":"2026-12-20"}]'></textarea></label></div><div class="dlf"><span></span><button class="btn dk" value="go">Import</button></div></form>`;
+  d.querySelector('#imf').onsubmit=e=>{if(e.submitter&&e.submitter.value!=='go')return;try{let l=JSON.parse(new FormData(e.target).get('j'));if(!Array.isArray(l))l=[l];let n=0;for(const x of l){if(!x||!x.title)continue;const pl=PLATS.find(p=>p.toLowerCase()===String(x.platform||'').toLowerCase())||'Instagram';newItem({title:String(x.title).slice(0,200),platform:pl,stage:STAGES.includes(x.stage)?x.stage:'Idea',date:/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')?x.date:'',pillar:String(x.pillar||''),notes:String(x.text||'')});n++}render();toast(`Added ${n}`)}catch(err){toast('That is not valid JSON')}};d.showModal()}
+
+// ---------- Claude ----------
+const VOICE=`You write for tahitis.lab, a small art and design account run by Sahiti (Instagram ${SNAP.accounts.Instagram.followers} followers, TikTok ${SNAP.accounts.TikTok.followers}). They post posters, comics, digital drawing, stop motion, lottie animation, calligraphy, clay, 3D sculpting, and behind-the-scenes of coding their own planner. Voice: casual, mostly lowercase, playful and honest, never salesy. Captions often end with "tools: ...".`;
+const PAST=()=>SNAP.posts.map(p=>`${p.platform} ${p.format} ${p.date}: "${p.title}" (${inter(p)} interactions)`).join('\n');
+let busy=null;
+async function ask(prompt,out){if(busy)busy.abort();let sm=null;try{sm=await window.claude?.use('sample')}catch(e){}
+  if(!sm){out.innerHTML='<span class="note">Claude is not available in this view.</span>';return null}
+  const ac=new AbortController();busy=ac;out.innerHTML='<div class="row" style="justify-content:space-between"><b>✦ Writing…</b><button class="btn sm" type="button">Stop</button></div><pre>Thinking…</pre>';
+  out.querySelector('button').onclick=()=>ac.abort();const pre=out.querySelector('pre');
+  try{const r=await sm(prompt,{signal:ac.signal,modelTier:'default',onText:({text})=>{pre.textContent=text}});pre.textContent=r.text;out.querySelector('b').textContent='✦ Claude';out.querySelector('button').remove();return r.text}
+  catch(e){pre.textContent=e&&e.name==='AbortError'?'Stopped.':e&&e.code==='rate_limited'?'Claude is busy, try again in a minute.':e&&e.code==='not_granted'?'Claude was not allowed here.':'Something went wrong.';return null}finally{if(busy===ac)busy=null}}
+function useBtn(out,it,field){const t=out.querySelector('pre')?.textContent;if(!t)return;const b=document.createElement('button');b.className='btn sm dk';b.type='button';b.textContent=`Use as ${field}`;b.style.marginTop='8px';
+  b.onclick=()=>{it[field]=t;saveItem(it);render();toast('Added to '+field)};out.append(b)}
+async function aiItem(kind,id){const it=S.items.find(i=>i.id===id);if(!it)return;
+  const out=kind==='research'?document.getElementById('r_'+id):$('#devOut');if(!out)return;
+  const ctx=`Idea: ${it.title}\nPlatform: ${it.platform} ${it.format||''}\nPillar: ${it.pillar}\nGoal: ${it.goal}\nAudience: ${it.audience}\nNotes: ${it.notes}\nResearch: ${it.research}\nHook: ${it.hook}\nScript so far: ${it.script}\nCaption so far: ${it.caption}\n\nTheir past posts:\n${PAST()}`;
+  const Q={research:'Suggest research for this idea: 3 angles, what to compare or show, and 3 kinds of reference posts to look up. Short bullets.',
+   script:`Write a short ${it.platform==='TikTok'?'TikTok':'Reel'} script (20 to 40 seconds): a hook line, then beats with [On-screen: ...] text cues, then a closing line that invites comments.`,
+   points:'List 5 talking points for this post, one line each.',hooks:'Give 5 different opening hooks, numbered, each under 12 words, in their voice.',
+   caption:`Write a ${it.platform} caption in their voice, ending with "tools: ..." if tools are known, then 3 to 5 hashtags. Under 60 words.`,
+   tighten:'Rewrite the script tighter and punchier. Keep the structure.',cta:'Suggest 3 closing lines that give people a reason to comment.',tags:'Suggest 8 hashtags for this post, a mix of broad and niche, on one line.',
+   other:'Repurpose this for the other platforms out of TikTok, Instagram and Pinterest: format, hook or pin title, and a one-line caption for each.',carousel:'Turn this into an Instagram carousel: 6 to 8 slides, one line of text per slide.',pin:'Write a Pinterest pin: title under 100 characters, description under 500 characters, and 5 keywords.'}[kind];
+  const t=await ask(`${VOICE}\n\n${ctx}\n\nTask: ${Q}`,out);
+  const map={research:'research',script:'script',tighten:'script',caption:'caption'};if(t&&map[kind])useBtn(out,it,map[kind])}
+function aiAudit(kind){const p=SNAP.posts.find(x=>x.k===state.audit);const out=$('#auditOut');out.className='resp';out.style.cssText='margin-top:12px;color:var(--ink)';
+  ask(`${VOICE}\n\nPost: ${p.platform} ${p.format}, "${p.title}", caption "${p.caption}", ${p.likes} likes, ${p.comments} comments${p.views?', '+p.views+' views':''}.\nTheir past posts:\n${PAST()}\n\nTask: ${kind==='hooks'?'Write 5 stronger opening hooks for a repost or part 2 of this, each under 12 words.':'Rewrite the caption so it keeps their voice, adds a question to invite comments, keeps "tools: ..." and adds 4 hashtags.'}`,out)}
+function explain(){const box=$('#explain');box.innerHTML='<div class="card resp" style="margin-bottom:14px"></div>';
+  ask(`${VOICE}\n\nToday is ${today}. Their posts:\n${PAST()}\n\nIn under 140 words: what is working best, what is not, and 3 specific things to post next. Be honest that the account is small and the numbers are early.`,box.firstChild)}
+async function suggest(){const box=$('#sugg');box.innerHTML='<div class="card resp" style="margin-bottom:14px"></div>';
+  const t=await ask(`${VOICE}\n\nTheir posts:\n${PAST()}\n\nSuggest 6 new post ideas that build on their best posts (2 for TikTok, 3 for Instagram, 1 Pinterest pin). Answer with JSON only: [{"title":"...","platform":"Instagram|TikTok|Pinterest","pillar":"one of ${PILLARS.join(', ')}","notes":"one line on why"}]`,box.firstChild);
+  if(!t)return;let l=null;try{l=JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}catch(e){}
+  if(!Array.isArray(l))return;const pre=box.querySelector('pre');pre.textContent='';l.slice(0,8).forEach(x=>{const r=document.createElement('div');r.className='row';r.style.cssText='justify-content:space-between;border-top:1px solid var(--line);padding:8px 0';
+    const s=document.createElement('span');s.textContent=`${x.platform}: ${x.title}`;s.style.flex='1';const b=document.createElement('button');b.className='btn sm';b.type='button';b.textContent='+ Save idea';
+    b.onclick=()=>{newItem({title:String(x.title||'').slice(0,200),platform:PLATS.includes(x.platform)?x.platform:'Instagram',pillar:PILLARS.includes(x.pillar)?x.pillar:'',notes:String(x.notes||'')});b.textContent='Saved ✓';b.disabled=true;side()};r.append(s,b);pre.append(r)})}
+async function angle(id){const tp=S.topics.find(t=>t.id===id);const btn=document.querySelector(`[data-angle="${CSS.escape(id)}"]`);let sm=null;try{sm=await window.claude?.use('sample')}catch(e){}
+  if(!sm){toast('Claude is not available here');return}btn.textContent='Thinking…';
+  try{const r=await sm(`${VOICE}\n\nTrending topic on ${tp.platform}: ${tp.text} ${tp.tag||''}\nTheir posts:\n${PAST()}\n\nGive one suggested angle for tahitis.lab in one sentence under 20 words. No quotes.`,{modelTier:'quick'});tp.angle=r.text.trim().slice(0,240);saveMeta();render()}catch(e){toast('Claude could not answer just now');btn.textContent='✦ Suggest angle'}}
+
+// ---------- events ----------
+let ft;
+document.addEventListener('click',e=>{const t=e.target.closest('button,tr[data-audit],tr[data-edit]');if(!t)return;const D=t.dataset;
+  if(D.audit){location.hash='audit-'+D.audit;return}
+  if(D.edit){editItem(D.edit);return}
+  if(D.tab){state.tab[D.tab]=D.v;render();return}
+  if(D.mon!=null){const[y,m]=state.calMonth.split('-').map(Number);const d=+D.mon?new Date(y,m-1+(+D.mon),1):pk(today);state.calMonth=dkey(d).slice(0,7);render();return}
+  if(D.stage){const it=S.items.find(i=>i.id===D.stage);if(it){it.stage=D.to;saveItem(it);toast('Moved to '+D.to);if(D.to==='Scripting'){state.sel=it.id;if(location.hash!=='#develop'){location.hash='develop';return}}render()}return}
+  if(D.aiItem){aiItem(D.aiItem,D.id);return}
+  if(D.aiAudit){aiAudit(D.aiAudit);return}
+  if(D.angle){angle(D.angle);return}
+  if(D.topicIdea){const tp=S.topics.find(x=>x.id===D.topicIdea);newItem({title:tp.angle||tp.text,platform:tp.platform,topic:tp.id,notes:`From trending topic: ${tp.text} ${tp.tag||''}`});render();toast('Saved as idea');return}
+  if(D.delTopic){S.topics=S.topics.filter(x=>x.id!==D.delTopic);saveMeta();render();return}
+  if(D.delRef){S.refs=S.refs.filter(x=>x.id!==D.delRef);saveMeta();render();return}
+  if(D.delCr){S.creators=S.creators.filter(x=>x.id!==D.delCr);saveMeta();render();return}
+  const a=D.act;if(!a)return;
+  if(a==='newidea')editItem(null);
+  else if(a==='newpin')editItem(null,{platform:'Pinterest'});
+  else if(a==='starter'){STARTER.forEach(([title,platform,format,pillar,notes])=>newItem({title,platform,format,pillar,notes}));render();toast('Added 4 ideas')}
+  else if(a==='explain')explain();
+  else if(a==='suggest')suggest();
+  else if(a==='importplanner')importDialog();
+  else if(a==='savepin'){S.pinterest=$('#pinAcct').value.trim();saveMeta();render();toast('Saved privately')}
+  else if(a==='sendall'){const l=S.items.filter(i=>i.stage!=='Posted').map(toPlanner);if(!l.length){toast('No open ideas yet');return}copy(JSON.stringify(l),`Copied ${l.length} ideas. In the planner, tap Import from socials.`)}
+});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.matches('[data-range]')){range=+t.value;try{localStorage.setItem('tlab-range',range)}catch(x){}render();return}
+  if(t.matches('[data-sort]')){sortBy=t.value;render();return}
+  if(t.matches('[data-pick]')){state.sel=t.value;render();return}
+  if(t.matches('select[data-field],input[type=date][data-field]')){const it=S.items.find(i=>i.id===t.dataset.id);if(it){it[t.dataset.field]=t.value;if(t.dataset.field==='platform')it.format=FORMATS[it.platform][0];saveItem(it);render()}}});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.matches('textarea[data-field],input[data-field]:not([type=date])')){const it=S.items.find(i=>i.id===t.dataset.id);if(it){it[t.dataset.field]=t.value;clearTimeout(ft);ft=setTimeout(()=>{saveItem(it);side()},600)}return}
+  if(t.id==='q'){clearTimeout(ft);ft=setTimeout(()=>{if(route()!=='posts')location.hash='posts';else render()},300);return}
+  if(t.id==='tq'){tq=t.value;clearTimeout(ft);ft=setTimeout(()=>{render();const q=$('#tq');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},350)}});
+document.addEventListener('submit',e=>{if(e.target.id!=='tform')return;e.preventDefault();const o=Object.fromEntries(new FormData(e.target));const t=tab('trending','Topics');
+  if(t==='Topics')S.topics.unshift({id:uid(),text:o.text.trim(),tag:(o.tag||'').trim(),platform:o.platform,saved:today,angle:''});
+  else if(t==='Top posts')S.refs.unshift({id:uid(),title:o.title.trim(),who:(o.who||'').trim(),views:(o.views||'').trim(),url:(o.url||'').trim(),platform:o.platform});
+  else S.creators.unshift({id:uid(),handle:o.handle.trim(),note:(o.note||'').trim(),platform:o.platform});
+  saveMeta();render();toast('Saved')});
+window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
+if(!window.claude)document.body.classList.add('noai');
+render();connectDb();
+fetch('./data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.posts)&&d.accounts){SNAP=d;$('#syncTxt').textContent='Stats updated '+pulledLbl();render()}}).catch(()=>{});
+}
+</script>
+</body>
+</html>

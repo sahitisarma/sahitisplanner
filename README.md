@@ -122,3 +122,12 @@ tests/                logic tests (node tests/organize.test.mjs, node tests/work
 ```
 
 Fonts are from Google Fonts / Fontsource under the SIL Open Font License (see `fonts/`).
+
+## Socials dashboard (tahitis.lab)
+
+`socials/` is a dashboard for the tahitis.lab Instagram, TikTok and Pinterest accounts. It lives at
+**https://sahitisarma.github.io/sahitisplanner/socials/**.
+
+- Stats come from `socials/data.json`. The **Refresh socials stats** GitHub Action (`.github/workflows/socials-refresh.yml`) updates that file from Apify at 8 AM and 8 PM New York time. To refresh at any other time, open the Action on GitHub and click **Run workflow**.
+- One-time setup: in the repo, go to **Settings → Secrets and variables → Actions → New repository secret**. Name it `APIFY_TOKEN` and paste your Apify API token. The token stays secret and never appears on the website.
+- Ideas you plan on the dashboard are saved in the browser you use. Send them to the planner with "Copy open ideas for planner", then use **Import from socials** in the planner.
