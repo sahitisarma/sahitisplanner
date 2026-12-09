@@ -123,7 +123,7 @@ dialog{border:0;border-radius:20px;padding:0;width:min(560px,94vw);background:va
 .dlh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
 .dlb{padding:16px 18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.full{grid-column:1/-1}
 .dlf{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--side);color:var(--sideInk);padding:10px 18px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}.toast.on{opacity:1}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--side);color:var(--sideInk);padding:10px 18px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}.toast.on{opacity:1;pointer-events:auto}
 .cnt{font-size:12px;text-align:right;color:var(--soft)}
 pre,.scroll{overflow-x:auto}
 .noai [data-ai-item],.noai [data-ai-audit],.noai [data-angle],.noai [data-act=explain],.noai [data-act=suggest],.noai .ai{display:none!important}
@@ -356,26 +356,100 @@ function liveRecs(){const all=SNAP.posts,r=[];const avgOf=f=>{const l=all.filter
 function recs(){const S2=STRAT;const lr=liveRecs();
   const ideaById=id=>S2&&S2.ideas.find(i=>i.id===id);
   return`<div class="head"><div><h1>Recommendations</h1><p class="lede">What to post next, based on your real numbers. The tips at the top update every time your stats refresh.</p></div><div class="row"><button class="btn dk" data-act="planall">Add the 4-week plan to my ideas</button></div></div>
-  <div class="g2" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${lr.map(([t,d],i)=>`<div class="card" style="background:${['var(--pink)','var(--lime)','var(--peach)'][i%3]};border:0"><h3 style="margin-bottom:6px">${esc(t)}</h3><p style="margin:0;font-size:14px">${esc(d)}</p></div>`).join('')}</div>
+  ${plannerBlock()}
+  <h2 style="margin:18px 0 10px">From your stats</h2>
+  <div class="g2" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${lr.filter(([t])=>!isHidden('tips',tipKey(t))).map(([t,d],i)=>`<div class="card" style="background:${['var(--pink)','var(--lime)','var(--peach)'][i%3]};border:0;position:relative">${xBtn('tips',tipKey(t))}<h3 style="margin:0 26px 6px 0">${esc(t)}</h3><p style="margin:0;font-size:14px">${esc(d)}</p></div>`).join('')}</div>
   ${S2?`<div class="card" style="margin-bottom:12px"><h3>Your weekly rhythm</h3><table class="stack"><thead><tr><th>Day</th><th>What</th><th>Why</th></tr></thead><tbody>${S2.rhythm.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="note">${esc(r[2])}</td></tr>`).join('')}</tbody></table></div>
   <div class="card" style="margin-bottom:12px"><h3>Posting timeline <span class="note">next 4 weeks</span></h3><div class="g3" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));margin:0">${S2.plan.map(([w,days])=>`<div style="background:var(--bg);border-radius:14px;padding:12px"><b>${esc(w)}</b><ul class="list">${days.map(([d,id])=>{const i=ideaById(id);return i?`<li><span class="note" style="width:34px">${esc(d)}</span><span class="gr">${esc(i.title)}<small>${esc(i.platform)} · ${esc(i.format)}</small></span></li>`:''}).join('')}</ul></div>`).join('')}</div></div>
   <h2 style="margin:18px 0 10px">Post ideas, ready to go</h2>
-  <div class="g3" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${S2.ideas.map(i=>{const tg=(S2.hashtags[i.tags]||[]).join(' ');return`<div class="card"><div class="row" style="justify-content:space-between"><span class="pill p-${esc(i.platform)}">${esc(i.platform)} · ${esc(i.format)}</span><span class="note">${esc(i.pillar)}</span></div>
+  <div class="g3" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${S2.ideas.filter(i=>!isHidden('ideas',i.id)).map(i=>{const tg=(S2.hashtags[i.tags]||[]).join(' ');return`<div class="card"><div class="row" style="justify-content:space-between"><span class="pill p-${esc(i.platform)}">${esc(i.platform)} · ${esc(i.format)}</span><span class="row" style="gap:6px">${inPlanner(i.title)?'<span class="pill" style="background:var(--lime)">In planner ✓</span>':''}<span class="note">${esc(i.pillar)}</span>${xBtn('ideas',i.id,true)}</span></div>
    <h3 style="margin:10px 0 6px;font-size:16px">${esc(i.title)}</h3><div class="angle"><span class="note">Hook</span><div>${esc(i.hook)}</div></div>
    <p style="margin:6px 0;font-size:14px">${esc(i.caption)}</p><p class="note" style="margin:0 0 8px">${i.platform==='Pinterest'?'':esc(tg)}</p><p class="note" style="margin:0 0 10px"><b style="color:var(--ink)">Why:</b> ${esc(i.why)}</p>
-   <div class="row"><button class="btn sm" data-copy-idea="${esc(i.id)}">Copy caption + tags</button><button class="btn sm" data-save-idea="${esc(i.id)}">+ Save idea</button><button class="btn sm dk" data-send-idea="${esc(i.id)}">Send to planner</button></div></div>`}).join('')}</div>
+   <div class="row"><button class="btn sm" data-copy-idea="${esc(i.id)}">Copy caption + tags</button><button class="btn sm" data-save-idea="${esc(i.id)}">+ Save idea</button><button class="btn sm" data-cal-idea="${esc(i.id)}">📅 Add to calendar</button><button class="btn sm dk" data-send-idea="${esc(i.id)}">Send to planner</button></div></div>`}).join('')}</div>
   <h2 style="margin:18px 0 10px">Hashtags and keywords to copy</h2>
   <div class="g3" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">${[...Object.entries(S2.hashtags),...Object.entries(S2.keywords)].map(([k,v])=>`<div class="card"><h3>${esc(k)} <button class="btn sm" data-copy-set="${esc(k)}">Copy</button></h3><div class="row" style="gap:6px">${v.map(chip).join('')}</div></div>`).join('')}</div>`
-  :'<div class="card empty">Loading your content plan…</div>'}`}
-function sendToPlanner(list){try{const cur=JSON.parse(localStorage.getItem('sp-socials-inbox')||'[]');localStorage.setItem('sp-socials-inbox',JSON.stringify([...cur,...list]))}catch(e){}
-  copy(JSON.stringify(list),`Sent ${list.length} to your planner. Open its Content section and they'll be added.`)}
+  :'<div class="card empty">Loading your content plan…</div>'}
+  ${hiddenCount()?`<p class="note" style="margin-top:16px">${hiddenCount()} hidden. <button class="btn sm" data-act="unhide">Show them again</button></p>`:''}`}
+function sendToPlanner(list,msg){try{const cur=JSON.parse(localStorage.getItem('sp-socials-inbox')||'[]');localStorage.setItem('sp-socials-inbox',JSON.stringify([...cur,...list]))}catch(e){}
+  toast(msg||`Sent ${list.length} to your planner. Open its Content section and they'll be added.`);try{navigator.clipboard.writeText(JSON.stringify(list)).catch(()=>{})}catch(e){}}
 const ideaToPost=(i,date)=>({source:'tahitis.lab socials',title:i.title,platform:i.platform,stage:'Idea',date:date||'',pillar:['Posters','Typography','Illustration','Behind the scenes','Educate'].includes(i.pillar)?i.pillar:'',text:[`Hook: ${i.hook}`,i.caption,i.platform==='Pinterest'?'':(STRAT.hashtags[i.tags]||[]).join(' ')].filter(Boolean).join('\n\n'),format:i.format});
 function planDates(){const out=[];const base='2026-12-14',off={Mon:0,Tue:1,Wed:2,Thu:3,Fri:4,Sat:5,Sun:6};STRAT.plan.forEach(([w,days],wi)=>days.forEach(([d,id])=>{const i=STRAT.ideas.find(x=>x.id===id);if(i)out.push([i,addD(base,wi*7+off[d])])}));return out}
+
+// ---------- Auto-schedule: next open day that fits your weekly rhythm ----------
+function slotDays(platform,format){if(platform==='Pinterest')return[0];if(platform==='TikTok')return[4,3];if(platform==='YouTube')return[6];
+  if(format==='Carousel'||format==='Photo')return[1];if(format==='Reel')return[3,4];if(platform==='Instagram'&&!format)return[1,3];return[1,3,4]}
+function nextSlot(platform,format,skipId){const taken=new Set([...S.items.filter(i=>i.id!==skipId&&i.date&&i.stage!=='Posted').map(i=>i.date+'|'+i.platform),...(PL?PL.posts.filter(n=>n.date).map(n=>n.date+'|'+(n.platform||'')):[])]);
+  const days=slotDays(platform,format);for(let k=1;k<=56;k++){const d=addD(today,k);if(days.includes(pk(d).getDay())&&!taken.has(d+'|'+platform))return d}return addD(today,1)}
+function addToCalendar(i){const d=nextSlot(i.platform,i.format);const tg=i.platform==='Pinterest'?'':(STRAT.hashtags[i.tags]||[]).join(' ');
+  if(!S.items.some(x=>x.title===i.title&&x.date===d))newItem({title:i.title,platform:i.platform,format:i.format,pillar:i.pillar,date:d,hook:i.hook,caption:i.caption+(tg?'\n\n'+tg:''),notes:i.why});
+  sendToPlanner([ideaToPost(i,d)],`Added to ${fmtWD(d)} in your calendar and sent to your planner`);render()}
+
+// ---------- Hide / delete ----------
+const HID_K='sp-socials-hidden';
+const hid=()=>{try{return JSON.parse(localStorage.getItem(HID_K)||'{}')}catch(e){return{}}};
+const isHidden=(k,id)=>(hid()[k]||[]).includes(id);
+function hideRec(k,id){const h=hid();h[k]=[...new Set([...(h[k]||[]),id])];localStorage.setItem(HID_K,JSON.stringify(h))}
+const hiddenCount=()=>Object.values(hid()).reduce((a,v)=>a+v.length,0);
+const tipKey=t=>t.replace(/[0-9]+/g,'#').slice(0,60);
+const xBtn=(k,id,inline)=>`<button class="btn sm" data-hide="${esc(k+'|'+id)}" aria-label="Remove" title="Remove" style="${inline?'':'position:absolute;top:10px;right:10px;'}padding:2px 8px;background:rgba(255,255,255,.6)">✕</button>`;
+let lastDel=null;
+function toastUndo(t){const e=$('#toast');e.innerHTML=esc(t)+' <button class="btn sm" data-act="undo" style="margin-left:8px">Undo</button>';e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),5000)}
+
+// ---------- Read Sahiti's Planner (same site, same browser) ----------
+let PL=null;
+function readPlanner(){return new Promise(res=>{let req;try{req=indexedDB.open('sahitis-planner',1)}catch(e){return res(null)}
+  // If the planner has never run in this browser, create exactly the stores it would create, so it still opens normally later.
+  req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('records'))d.createObjectStore('records');if(!d.objectStoreNames.contains('blobs'))d.createObjectStore('blobs')};
+  req.onerror=()=>res(null);
+  req.onsuccess=()=>{const db=req.result;const out={notes:[],voice:[],sections:[]};try{const c=db.transaction('records','readonly').objectStore('records').openCursor();
+    c.onsuccess=()=>{const cur=c.result;if(!cur){db.close();return res(out)}const k=String(cur.key),col=k.split(':')[0],v=cur.value;if(out[col]&&v&&!v.deleted)out[col].push(v);cur.continue()};c.onerror=()=>{db.close();res(null)}}catch(e){db.close();res(null)}}})}
+const STG=['Idea','Scripting','Filming','Editing','Scheduled','Posted'];
+async function loadPlanner(){const r=await readPlanner();if(!r)return;
+  const ideas=r.notes.filter(n=>n.kind==='idea');
+  PL={posts:ideas.filter(n=>!n.role||n.role==='post').filter(n=>(n.title||'').trim()),hooks:ideas.filter(n=>n.role==='hook'&&(n.title||'').trim()),
+    projects:r.notes.filter(n=>n.kind==='project'&&(n.status||'Active')==='Active'&&(n.name||'').trim()),
+    voice:r.voice.filter(v=>/\b(post|video|reel|tiktok|carousel|idea|film|pin)\b/i.test(v.transcript||'')).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,4)};
+  if(route()==='recs')render()}
+const inPlanner=t=>!!(PL&&PL.posts.some(n=>n.title.trim().toLowerCase()===t.trim().toLowerCase()));
+const fmtWD=k=>pk(k).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+const tagsFor=pl=>(STRAT&&STRAT.hashtags[pl])||[];
+function hookFor(n){const t=n.title.trim(),pl=n.pillar||'';const opts=pl==='Educate'?[`the ${t.toLowerCase()} tip nobody told me`,`save this: ${t.toLowerCase()}`]
+  :pl==='Behind the scenes'?[`come build ${t.toLowerCase()} with me`,`what making ${t.toLowerCase()} actually looks like`]
+  :pl==='Posters'||pl==='Typography'||pl==='Illustration'||pl==='Branding'?[`${t.toLowerCase()}, blank page to final`,`i spent hours on ${t.toLowerCase()}. worth it?`]
+  :pl==='UX/Product'?[`i redesigned ${t.toLowerCase()}. before vs after`,`fixing ${t.toLowerCase()} in 3 steps`]
+  :[`${t.toLowerCase()}: part 1`,`trying ${t.toLowerCase()} for the first time`];return opts[t.length%opts.length]}
+function plCopy(n){const tg=n.platform==='Pinterest'?'':tagsFor(n.pillar).join(' ');return[hookFor(n),(n.text||'').split('\n').filter(l=>!/^Hook:|^#/.test(l)).join('\n').trim()||'which part should i show next?',tg].filter(Boolean).join('\n\n')}
+function plannerRecs(){if(!PL)return[];const r=[],T=today,P=PL.posts,open=P.filter(n=>n.stage!=='Posted');
+  const late=open.filter(n=>n.date&&n.date<T).sort((a,b)=>a.date.localeCompare(b.date));
+  if(late.length)r.push(['Catch up on what slipped',`${late.slice(0,3).map(n=>`"${n.title}" (planned ${fmtWD(n.date)})`).join(', ')}${late.length>3?` and ${late.length-3} more`:''}. Post it or give it a new date.`]);
+  const stuck=open.filter(n=>['Filming','Editing'].includes(n.stage)).sort((a,b)=>(a.updatedAt||0)-(b.updatedAt||0));
+  if(stuck.length)r.push([`Finish "${stuck[0].title}" first`,`It's already in ${stuck[0].stage.toLowerCase()}, so it's your fastest post.${stuck.length>1?` ${stuck.length-1} more are close too.`:''}`]);
+  const undated=open.filter(n=>!n.date&&n.stage==='Idea');
+  if(undated.length)r.push([`Give ${Math.min(3,undated.length)} ideas a date`,`${undated.slice(0,3).map(n=>`"${n.title}"`).join(', ')} ${undated.length===1?'has':'have'} no date yet${undated.length>3?`, plus ${undated.length-3} more`:''}. Ideas with a date get made.`]);
+  const gaps=[];for(let i=1;i<=14;i++){const d=addD(T,i),wd=pk(d).getDay();if([1,3,4].includes(wd)&&!P.some(n=>n.date===d))gaps.push(d)}
+  if(gaps.length)r.push([`${gaps.length} open posting day${gaps.length===1?'':'s'} in the next 2 weeks`,`Nothing planned for ${gaps.slice(0,3).map(fmtWD).join(', ')}${gaps.length>3?'…':''}. Fill them from the ideas below.`]);
+  const byPl={};open.forEach(n=>{if(n.pillar)byPl[n.pillar]=(byPl[n.pillar]||0)+1});const sp={};SNAP.posts.forEach(p=>{if(p.pillar){sp[p.pillar]=sp[p.pillar]||[0,0];sp[p.pillar][0]+=inter(p);sp[p.pillar][1]++}});
+  const best=Object.entries(sp).map(([k,[a,c]])=>[k,a/c]).sort((a,b)=>b[1]-a[1])[0];
+  if(best&&!byPl[best[0]])r.push([`Plan more ${best[0].toLowerCase()} posts`,`${best[0]} is your best pillar (${best[1].toFixed(1)} interactions per post), but none of your planned posts use it.`]);
+  const plats=new Set(open.map(n=>n.platform));['TikTok','Pinterest'].forEach(pf=>{if(open.length&&!plats.has(pf))r.push([`Nothing planned for ${pf}`,pf==='TikTok'?'Re-post one of your planned reels there. It costs you nothing extra.':'Turn a finished poster or palette into a pin this week.'])});
+  if(PL.hooks.length)r.push([`Use a hook you already wrote`,`"${PL.hooks[0].title}" is saved on your idea board. Pair it with your next post.`]);
+  return r}
+function plannerBlock(){if(!PL)return`<div class="card" style="margin-bottom:12px"><h3>From your planner</h3><p class="note" style="margin:0">Open your planner in this browser once, and your planned posts will show up here with tips.</p></div>`;
+  const recs=plannerRecs().filter(([t])=>!isHidden('tips','pl:'+tipKey(t)));
+  const ideas=PL.posts.filter(n=>n.stage!=='Posted'&&!isHidden('ideas','pl:'+n.id)).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')).slice(0,9);
+  const counts=STG.map(s=>[s,PL.posts.filter(n=>(n.stage||'Idea')===s).length]);
+  const projIdeas=PL.projects.filter(p=>!isHidden('ideas','pj:'+p.id)&&!inPlanner(`process: ${p.name}`)).slice(0,3);
+  return`<h2 style="margin:8px 0 10px">From your planner</h2>
+  <div class="card" style="margin-bottom:12px"><div class="row" style="gap:18px">${counts.map(([s,c])=>`<span><b style="font:600 22px Fraunces,serif">${c}</b> <span class="note">${s}</span></span>`).join('')}</div></div>
+  ${recs.length?`<div class="g2" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${recs.map(([t,d],i)=>`<div class="card" style="background:${['var(--lime)','var(--peach)','var(--pink)'][i%3]};border:0;position:relative">${xBtn('tips','pl:'+tipKey(t))}<h3 style="margin:0 26px 6px 0">${esc(t)}</h3><p style="margin:0;font-size:14px">${esc(d)}</p></div>`).join('')}</div>`:''}
+  ${ideas.length?`<h3 style="margin:14px 0 8px">Your planned posts, ready to write</h3><div class="g3" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">${ideas.map(n=>`<div class="card"><div class="row" style="justify-content:space-between"><span class="pill p-${esc(n.platform||'Other')}">${esc(n.platform||'Other')} · ${esc(n.stage||'Idea')}</span><span class="row" style="gap:6px"><span class="note">${n.date?fmtWD(n.date):'no date'}</span>${xBtn('ideas','pl:'+n.id,true)}</span></div>
+    <h3 style="margin:10px 0 6px;font-size:16px">${esc(n.title)}</h3><div class="angle"><span class="note">Hook idea</span><div>${esc(hookFor(n))}</div></div><p class="note" style="margin:6px 0 10px">${esc(n.platform==='Pinterest'?'':tagsFor(n.pillar).join(' '))}</p><div class="row"><button class="btn sm" data-pl-use="${esc(n.id)}">Copy hook + hashtags</button>${n.date?'':`<button class="btn sm dk" data-pl-cal="${esc(n.id)}">📅 Pick a date for me</button>`}</div></div>`).join('')}</div>`:''}
+  ${projIdeas.length||PL.voice.length?`<h3 style="margin:14px 0 8px">Post ideas from your projects and voice notes</h3><div class="g3" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">${projIdeas.map(p=>`<div class="card"><div class="row" style="justify-content:space-between"><span class="note">From your project</span>${xBtn('ideas','pj:'+p.id,true)}</div><h3 style="margin:8px 0 6px;font-size:16px">process: ${esc(p.name)}</h3><div class="angle"><span class="note">Hook idea</span><div>${esc(`what working on ${p.name.toLowerCase()} actually looks like`)}</div></div><div class="row" style="margin-top:8px"><button class="btn sm" data-pj-cal="${esc(p.id)}">📅 Add to calendar</button><button class="btn sm dk" data-pj-send="${esc(p.id)}">Send to planner</button></div></div>`).join('')}${PL.voice.map(v=>`<div class="card"><span class="note">You said in a voice note</span><p style="margin:8px 0 0;font-size:14px">"${esc((v.transcript||'').slice(0,180))}${(v.transcript||'').length>180?'…':''}"</p></div>`).join('')}</div>`:''}`}
 
 // ---------- Planner pages ----------
 const items=st=>S.items.filter(i=>!st||i.stage===st);
 function newItem(extra={}){const it={id:uid(),title:'',platform:'Instagram',format:'Reel',stage:'Idea',date:'',filmDate:'',pillar:'',goal:'',audience:'',notes:'',research:'',hook:'',script:'',caption:'',createdAt:Date.now(),...extra};if(!FORMATS[it.platform].includes(it.format))it.format=FORMATS[it.platform][0];S.items.push(it);saveItem(it);return it}
-const ideaCard=(i,act)=>`<div class="card"><div class="row" style="justify-content:space-between"><span class="pill p-${i.platform}">${i.platform}</span><span class="note">${esc(i.pillar||'')}</span></div><h3 style="margin:10px 0 4px;font-size:16px">${esc(i.title||'Untitled')}</h3><p class="note" style="margin:0 0 10px">${esc((i.notes||i.research||'').slice(0,120))}</p><div class="row"><button class="btn sm" data-edit="${esc(i.id)}">Edit</button>${act||''}</div></div>`;
+const ideaCard=(i,act)=>`<div class="card"><div class="row" style="justify-content:space-between"><span class="pill p-${i.platform}">${i.platform}</span><span class="note">${esc(i.pillar||'')}</span></div><h3 style="margin:10px 0 4px;font-size:16px">${esc(i.title||'Untitled')}</h3><p class="note" style="margin:0 0 10px">${esc((i.notes||i.research||'').slice(0,120))}</p><div class="row"><button class="btn sm" data-edit="${esc(i.id)}">Edit</button>${act||''}<button class="btn sm" data-del-item="${esc(i.id)}" aria-label="Delete idea" title="Delete">🗑</button></div></div>`;
 function ideas(){const l=items('Idea');return`<div class="head"><div><h1>Ideas</h1><p class="lede">Everything you might make. Move an idea to Develop when you're ready to script it.</p></div><div class="row"><button class="btn" data-act="suggest">✦ Suggest ideas from my best posts</button><button class="btn dk" data-act="newidea">+ New idea</button></div></div>
   <div id="sugg"></div><div class="g3">${l.map(i=>ideaCard(i,`<button class="btn sm" data-stage="${esc(i.id)}" data-to="Scripting">Develop →</button>`)).join('')||'<div class="card empty" style="grid-column:1/-1">No ideas yet. Add one, let Claude suggest some, or <button class="btn sm dk" data-act="starter">Start with 4 ideas from your best posts</button></div>'}</div>`}
 function research(){const l=items('Idea');return`<div class="head"><div><h1>Research</h1><p class="lede">Collect references, angles and comparisons for each idea before you script it.</p></div></div>
@@ -499,13 +573,20 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,tr[data-a
   if(D.edit){editItem(D.edit);return}
   if(D.tab){state.tab[D.tab]=D.v;render();return}
   if(D.mon!=null){const[y,m]=state.calMonth.split('-').map(Number);const d=+D.mon?new Date(y,m-1+(+D.mon),1):pk(today);state.calMonth=dkey(d).slice(0,7);render();return}
-  if(D.stage){const it=S.items.find(i=>i.id===D.stage);if(it){it.stage=D.to;saveItem(it);toast('Moved to '+D.to);if(D.to==='Scripting'){state.sel=it.id;if(location.hash!=='#develop'){location.hash='develop';return}}render()}return}
+  if(D.stage){const it=S.items.find(i=>i.id===D.stage);if(it){it.stage=D.to;let msg='Moved to '+D.to;if(D.to==='Scripting'&&!it.date){it.date=nextSlot(it.platform,it.format,it.id);msg=`Moved to Develop and scheduled for ${fmtWD(it.date)}`;try{const cur=JSON.parse(localStorage.getItem('sp-socials-inbox')||'[]');localStorage.setItem('sp-socials-inbox',JSON.stringify([...cur,toPlanner(it)]))}catch(e){}}saveItem(it);toast(msg);if(D.to==='Scripting'){state.sel=it.id;if(location.hash!=='#develop'){location.hash='develop';return}}render()}return}
   if(D.aiItem){aiItem(D.aiItem,D.id);return}
   if(D.aiAudit){aiAudit(D.aiAudit);return}
   if(D.angle){angle(D.angle);return}
   if(D.topicIdea){const tp=S.topics.find(x=>x.id===D.topicIdea);newItem({title:tp.angle||tp.text,platform:tp.platform,topic:tp.id,notes:`From trending topic: ${tp.text} ${tp.tag||''}`});render();toast('Saved as idea');return}
   if(D.copyIdea||D.saveIdea||D.sendIdea){const i=STRAT&&STRAT.ideas.find(x=>x.id===(D.copyIdea||D.saveIdea||D.sendIdea));if(!i)return;const tg=i.platform==='Pinterest'?'':(STRAT.hashtags[i.tags]||[]).join(' ');
     if(D.copyIdea)copy(`${i.hook}\n\n${i.caption}${tg?'\n\n'+tg:''}`,'Caption and hashtags copied');else if(D.saveIdea){newItem({title:i.title,platform:i.platform,format:i.format,pillar:i.pillar,hook:i.hook,caption:i.caption+(tg?'\n\n'+tg:''),notes:i.why});render();toast('Saved to Ideas')}else sendToPlanner([ideaToPost(i)]);return}
+  if(D.hide){const [k,id]=D.hide.split('|');hideRec(k,id);render();toast('Hidden. Use "Show them again" at the bottom to undo.');return}
+  if(D.delItem){const it=S.items.find(x=>x.id===D.delItem);if(!it)return;lastDel=it;delItem(it.id);render();toastUndo('Idea deleted');return}
+  if(D.pjSend){const p=PL&&PL.projects.find(x=>x.id===D.pjSend);if(p)sendToPlanner([{source:'tahitis.lab socials',title:`process: ${p.name}`,platform:'Instagram',stage:'Idea',date:'',pillar:'Behind the scenes',text:`Hook: what working on ${p.name.toLowerCase()} actually looks like\n\n${tagsFor('Behind the scenes').join(' ')}`}]);return}
+  if(D.calIdea){const i=STRAT&&STRAT.ideas.find(x=>x.id===D.calIdea);if(i)addToCalendar(i);return}
+  if(D.plCal){const n=PL&&PL.posts.find(x=>x.id===D.plCal);if(!n)return;const d=nextSlot(n.platform||'Instagram','');n.date=d;sendToPlanner([{source:'tahitis.lab socials',title:n.title,platform:n.platform||'Other',stage:n.stage||'Idea',date:d,pillar:n.pillar||'',text:n.text||''}],`Scheduled "${n.title}" for ${fmtWD(d)}. Open your planner to see it.`);render();return}
+  if(D.pjCal){const p=PL&&PL.projects.find(x=>x.id===D.pjCal);if(p)addToCalendar({title:`process: ${p.name}`,platform:'Instagram',format:'Reel',pillar:'Behind the scenes',tags:'Behind the scenes',hook:`what working on ${p.name.toLowerCase()} actually looks like`,caption:'which part should i show next?',why:'From your planner project.'});return}
+  if(D.plUse){const x=PL&&PL.posts.find(n=>n.id===D.plUse);if(x)copy(plCopy(x),'Hook, caption and hashtags copied');return}
   if(D.copySet){const v=STRAT.hashtags[D.copySet]||STRAT.keywords[D.copySet]||[];copy(v.join(STRAT.hashtags[D.copySet]?' ':', '),'Copied');return}
   if(D.delTopic){S.topics=S.topics.filter(x=>x.id!==D.delTopic);saveMeta();render();return}
   if(D.delRef){S.refs=S.refs.filter(x=>x.id!==D.delRef);saveMeta();render();return}
@@ -519,6 +600,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,tr[data-a
   else if(a==='importplanner')importDialog();
   else if(a==='savepin'){S.pinterest=$('#pinAcct').value.trim();saveMeta();render();toast('Saved privately')}
   else if(a==='sendall'){const l=S.items.filter(i=>i.stage!=='Posted').map(toPlanner);if(!l.length){toast('No open ideas yet');return}sendToPlanner(l)}
+  else if(a==='unhide'){localStorage.removeItem(HID_K);render();toast('Showing everything again')}
+  else if(a==='undo'){if(lastDel){newItem(lastDel);lastDel=null;render();toast('Restored')}}
   else if(a==='planall'){if(!STRAT)return;const l=planDates();l.forEach(([i,d])=>newItem({title:i.title,platform:i.platform,format:i.format,pillar:i.pillar,date:d,hook:i.hook,caption:i.caption+(i.platform==='Pinterest'?'':'\n\n'+(STRAT.hashtags[i.tags]||[]).join(' ')),notes:i.why}));sendToPlanner(l.map(([i,d])=>ideaToPost(i,d)));render()}
 });
 document.addEventListener('change',e=>{const t=e.target;
@@ -538,6 +621,7 @@ document.addEventListener('submit',e=>{if(e.target.id!=='tform')return;e.prevent
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
 if(!window.claude)document.body.classList.add('noai');
 render();connectDb();
+loadPlanner();
 fetch('./strategy.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.ideas)){STRAT=d;if(route()==='recs')render()}}).catch(()=>{});
 fetch('./data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.posts)&&d.accounts){SNAP=d;$('#syncTxt').textContent='Stats updated '+pulledLbl();render()}}).catch(()=>{});
 }
