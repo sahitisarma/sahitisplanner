@@ -9,7 +9,7 @@ const FILE = new URL('../socials/data.json', import.meta.url);
 if (!TOKEN) { console.error('APIFY_TOKEN secret is missing.'); process.exit(1); }
 
 async function run(actor, input) {
-  const res = await fetch(`https://api.apify.com/v2/acts/${actor}/run-sync-get-dataset-items?timeout=240`, {
+  const res = await fetch(`https://api.apify.com/v2/acts/${actor}/run-sync-get-dataset-items?timeout=240&maxTotalChargeUsd=0.25`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` },
     body: JSON.stringify(input),
@@ -37,7 +37,7 @@ function split(caption) {
 }
 
 const [profile] = await run('apify~instagram-profile-scraper', { usernames: [HANDLE] });
-const igPosts = await run('apify~instagram-post-scraper', { username: [HANDLE], resultsLimit: 60 });
+const igPosts = await run('apify~instagram-post-scraper', { username: [HANDLE], resultsLimit: 30 });
 const tt = await run('clockworks~tiktok-scraper', { profiles: [HANDLE], resultsPerPage: 60, shouldDownloadVideos: false, shouldDownloadCovers: false });
 
 const posts = [];
