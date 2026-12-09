@@ -1,0 +1,37 @@
+name: Refresh socials stats
+
+on:
+  schedule:
+    # 8:00 AM and 8:00 PM New York time (13:00 and 01:00 UTC)
+    - cron: "0 13 * * *"
+    - cron: "0 1 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: socials-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Pull stats from Apify
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: node scripts/refresh-socials.mjs
+      - name: Save if anything changed
+        run: |
+          git config user.name "socials-refresh"
+          git config user.email "socials-refresh@users.noreply.github.com"
+          git add socials/data.json
+          git diff --cached --quiet && echo "No changes" && exit 0
+          git commit -m "Refresh socials stats"
+          git push
