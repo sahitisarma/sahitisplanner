@@ -36,6 +36,7 @@ export function renderContent(host, sec, { compact = false } = {}) {
     fill(tabs, [['plan', 'Pipeline'], ['calendar', 'Calendar'], ['brainstorm', 'Idea boards'], ['hooks', 'Hooks'], ['results', 'Results']].map(([k, l]) => h('button', { class: state.tab === k ? 'on' : '', onclick: () => setTab(k) }, l)));
     fill(btns, h('div', { class: 'head-btns' },
       state.tab === 'plan' ? h('button', { class: 'btn', onclick: () => editPillars(sec) }, 'Pillars') : null,
+      ['plan', 'calendar'].includes(state.tab) ? h('button', { class: 'btn', onclick: () => importSocials(sec) }, 'Import from socials') : null,
       ['plan', 'calendar'].includes(state.tab) ? h('button', { class: 'btn primary', onclick: () => open(newCard(sec.id, 'idea', { stage: 'Idea', role: 'post' })) }, 'New post') : null));
     fill(body,
       state.tab === 'plan' ? pipeline(sec)
@@ -466,4 +467,33 @@ function ideaBoard(sec) {
         h('p', {}, 'Put the main video, shoot or idea in the middle. Then branch out every post you can make from it, and the hooks you could open with.'),
         h('button', { class: 'btn primary', onclick: () => add('core') }, 'Add the main piece')) : null),
     h('p', { class: 'ccal-tip' }, 'Drag notes anywhere. Use + Post and + Hook to branch out. Posts you add here also show up in the Pipeline. Draw on the board with your Pencil. Pinch to zoom.'));
+}
+
+// Bring posts over from the tahitis.lab socials dashboard ("Copy for planner" there, paste here).
+function importSocials(sec) {
+  const box = h('textarea', { class: 'input', rows: 8, placeholder: 'Paste what you copied from the socials dashboard', style: { width: '100%', fontSize: '16px' } });
+  const body = h('div', {}, h('p', {}, 'In the socials dashboard, tap "Copy for planner" on a post (or "Send open posts to planner"). Then paste here.'), box);
+  sheet('Import from socials', body, { actions: [{ label: 'Cancel' }, { label: 'Import', kind: 'primary', run: () => {
+    let list;
+    try { list = JSON.parse(box.value); } catch { toast('That does not look like posts from the dashboard.'); return false; }
+    if (!Array.isArray(list)) list = [list];
+    const existing = posts(sec);
+    let added = 0, updated = 0;
+    for (const x of list) {
+      if (!x || typeof x !== 'object' || !x.title) continue;
+      const title = String(x.title).slice(0, 200);
+      const platform = PLATFORMS.find((p) => p.toLowerCase() === String(x.platform || '').toLowerCase()) || 'Other';
+      const stage = STAGES.includes(x.stage) ? x.stage : 'Idea';
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(x.date || '') ? x.date : '';
+      const pillar = x.pillar ? String(x.pillar) : '';
+      const fields = { title, platform, stage, date: date || null, pillar: pillar || null, pillars: pillar ? [pillar] : [], text: x.text ? String(x.text) : '' };
+      const twin = existing.find((n) => (n.title || '').trim().toLowerCase() === title.trim().toLowerCase() && (n.platform || '') === platform);
+      if (twin) { store.put('notes', { id: twin.id, ...fields, text: fields.text || twin.text || '' }); syncPostEvent(twin.id); updated++; }
+      else { const n = newCard(sec.id, 'idea', { role: 'post', ...fields }); syncPostEvent(n.id); added++; }
+    }
+    if (!added && !updated) { toast('No posts found in what you pasted.'); return false; }
+    toast(`Added ${added} post${added === 1 ? '' : 's'}${updated ? `, updated ${updated}` : ''}`);
+    bus.rerender();
+  } }] });
+  setTimeout(() => box.focus(), 50);
 }
