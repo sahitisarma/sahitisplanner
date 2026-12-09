@@ -222,7 +222,7 @@ function win(days,offset=0,pl){const to=addD(today,-offset*days),from=days>=9999
 const rangeLbl=()=>range>=9999?'all time':`last ${range} days`;
 
 // ---------- navigation ----------
-const NAV=[['Analytics'],['overview','Overview','◫'],['platforms','Platforms','◎'],['posts','Posts','☰'],['Strategy'],['calendar','Content Planner','▤'],['ideas','Ideas','✦',1],['research','Research','⌕',1],['develop','Develop','✎',1],['film','Film','◉',1],['calendar','Calendar','▦',1],['trending','Trending Topics','♨']];
+const NAV=[['Analytics'],['overview','Overview','◫'],['platforms','Platforms','◎'],['posts','Posts','☰'],['Strategy'],['recs','Recommendations','★'],['calendar','Content Planner','▤'],['ideas','Ideas','✦',1],['research','Research','⌕',1],['develop','Develop','✎',1],['film','Film','◉',1],['calendar','Calendar','▦',1],['trending','Trending Topics','♨']];
 const state={tab:{},sel:null,audit:null,calMonth:today.slice(0,7)};
 function route(){const h=location.hash.slice(1);if(h.startsWith('audit-')){state.audit=h.slice(6);return'audit'}return NAV.some(n=>n[0]===h)?h:'overview'}
 function side(){const r=route(),open=S.items.filter(i=>i.stage!=='Posted');
@@ -232,10 +232,10 @@ function side(){const r=route(),open=S.items.filter(i=>i.stage!=='Posted');
     const on=n[3]?r===n[0]:(r===n[0]&&n[1]!=='Content Planner')||(r==='audit'&&n[0]==='platforms');
     const a=`<a href="#${n[0]}" class="${on?'on':''}"><span class="ic">${n[2]}</span><span>${n[1]}</span>${cnt[n[0]]?`<span class="ct">${cnt[n[0]]}</span>`:''}${n[3]&&n[0]==='calendar'?'<span class="tag">Planner</span>':''}</a>`;
     h+=n[3]?`<div class="sub">${a}</div>`:a});
-  h+=`<div class="promo"><b>Linked to Sahiti's Planner</b>Ideas here use your planner's stages and pillars. Send them over in one go.<button data-act="sendall">Copy open ideas for planner</button></div>`;
+  h+=`<div class="promo"><b>Linked to Sahiti's Planner</b>Ideas here use your planner's stages and pillars. Send them over in one go.<button data-act="sendall">Send open ideas to planner</button></div>`;
   $('#side').innerHTML=h}
 function render(){side();const r=route();const m=$('#main');
-  m.innerHTML=({overview,platforms,posts:postsV,audit,ideas,research,develop,film,calendar,trending})[r]();
+  m.innerHTML=({overview,platforms,posts:postsV,audit,recs,ideas,research,develop,film,calendar,trending})[r]();
   m.querySelectorAll('[data-chart]').forEach(drawLine);if(r==='calendar'&&tab('calendar','Calendar')==='Pipeline')wireBoard()}
 const tab=(page,def)=>state.tab[page]||def;
 const tabs=(page,list,def)=>`<div class="tabs">${list.map(([k,c])=>`<button class="${tab(page,def)===k?'on':''}" data-tab="${page}" data-v="${k}">${k}${c!=null?`<span class="c">${c}</span>`:''}</button>`).join('')}</div>`;
@@ -256,7 +256,7 @@ function overview(){
   const cmp=(a,b)=>range>=9999?'All your posts so far':b?`${a>=b?'▲':'▼'} ${Math.abs(Math.round((a-b)/b*100))}% vs the ${range} days before`:'Nothing to compare yet';
   const up=S.items.filter(i=>i.date&&i.date>=today&&i.stage!=='Posted').sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
   return`<div class="head"><div><h1>${hi}, Sahiti</h1><p class="lede">Here's how tahitis.lab did in the ${rangeLbl()}, with data as of ${pulledLbl()}.</p></div><div class="row">${rangeSel()}<button class="btn dk" data-act="newidea">+ New idea</button></div></div>
-  <div class="banner"><div class="bi">▮▮</div><div><b>Your ${esc(fAvg[0][0].toLowerCase())}s get the most love: ${fAvg[0][1].toFixed(1)} likes and comments each.</b><span>${gap>7?`It's been ${gap} days since your last post. `:''}Your best post is "${esc(top.title)}" with ${inter(top)} interactions.</span></div><button class="btn sm pk" data-act="explain">See recommendations</button></div>
+  <div class="banner"><div class="bi">▮▮</div><div><b>Your ${esc(fAvg[0][0].toLowerCase())}s get the most love: ${fAvg[0][1].toFixed(1)} likes and comments each.</b><span>${gap>7?`It's been ${gap} days since your last post. `:''}Your best post is "${esc(top.title)}" with ${inter(top)} interactions.</span></div><a class="btn sm pk" href="#recs" style="text-decoration:none">See recommendations</a></div>
   <div id="explain"></div>
   <div class="kpis">
    <div class="kpi k1"><small>Likes and comments, ${rangeLbl()}</small><div class="v">${w.inter}</div><div class="d">${cmp(w.inter,w0.inter)}</div></div>
@@ -338,6 +338,39 @@ function audit(){const p=SNAP.posts.find(x=>x.k===state.audit);if(!p)return`<div
     <a class="btn" style="background:none;color:inherit;border-color:#ffffff44;display:block;text-align:center;text-decoration:none;margin-top:8px" href="${p.url}" target="_blank" rel="noopener">View on ${p.platform} ↗</a>
     <div id="auditOut"></div></aside>
   </div>`}
+
+// ---------- Recommendations ----------
+let STRAT=null;
+const chip=(t)=>`<span class="pill" style="background:var(--bg);border:1px solid var(--line);font-weight:500">${esc(t)}</span>`;
+function liveRecs(){const all=SNAP.posts,r=[];const avgOf=f=>{const l=all.filter(f);return l.length?l.reduce((a,p)=>a+inter(p),0)/l.length:0};
+  const byF={};all.forEach(p=>{(byF[p.format]=byF[p.format]||[]).push(p)});const fr=Object.entries(byF).filter(([,v])=>v.length>1).map(([k,v])=>[k,v.reduce((a,p)=>a+inter(p),0)/v.length]).sort((a,b)=>b[1]-a[1]);
+  if(fr.length)r.push(['Lean into '+fr[0][0].toLowerCase()+'s',`They average ${fr[0][1].toFixed(1)} likes and comments, versus ${fr[fr.length-1][1].toFixed(1)} for ${fr[fr.length-1][0].toLowerCase()}s.`]);
+  const reels=all.filter(p=>p.platform==='Instagram'&&p.views);if(reels.length){const rv=reels.reduce((a,p)=>a+p.views,0)/reels.length;r.push(['Reels reach the most people',`Your reels average ${Math.round(rv)} plays, about ${Math.max(1,Math.round(rv/(SNAP.accounts.Instagram.followers||1)))}x your follower count. Make one reel a week.`])}
+  const last=[...all].sort((a,b)=>b.date.localeCompare(a.date))[0];const gap=Math.round((pk(today)-pk(last.date))/864e5);if(gap>5)r.push([`Post again soon: it's been ${gap} days`,'Small accounts grow on rhythm. Three posts a week is a good target.']);
+  const wd=Array(7).fill(0),wc=Array(7).fill(0);all.forEach(p=>{const d=(pk(p.date).getDay()+6)%7;wd[d]+=inter(p);wc[d]++});const av=wd.map((v,i)=>wc[i]?v/wc[i]:0);const b=av.indexOf(Math.max(...av));r.push([`Save your best post for ${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][b]}`,`Those posts average ${av[b].toFixed(1)} interactions, your best day so far.`]);
+  if(!all.some(p=>/#\w/.test(p.title+p.caption)))r.push(['Start using hashtags','None of your posts use them yet. Copy a set below for each post.']);
+  if(!all.some(p=>/\?/.test(p.title+p.caption)))r.push(['End captions with a question','Your posts with the most comments gave people something to answer.']);
+  const top=[...all].sort((a,b)=>inter(b)-inter(a))[0];r.push([`Make a follow-up to "${top.title}"`,`It's your best post (${inter(top)} interactions). Part 2s bring people back.`]);
+  const tt=SNAP.accounts.TikTok;if(tt.posts<=2)r.push(['Cross-post your reels to TikTok',`You have ${tt.posts} TikTok post${tt.posts===1?'':'s'}. The same video can reach a whole new audience there.`]);
+  return r}
+function recs(){const S2=STRAT;const lr=liveRecs();
+  const ideaById=id=>S2&&S2.ideas.find(i=>i.id===id);
+  return`<div class="head"><div><h1>Recommendations</h1><p class="lede">What to post next, based on your real numbers. The tips at the top update every time your stats refresh.</p></div><div class="row"><button class="btn dk" data-act="planall">Add the 4-week plan to my ideas</button></div></div>
+  <div class="g2" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${lr.map(([t,d],i)=>`<div class="card" style="background:${['var(--pink)','var(--lime)','var(--peach)'][i%3]};border:0"><h3 style="margin-bottom:6px">${esc(t)}</h3><p style="margin:0;font-size:14px">${esc(d)}</p></div>`).join('')}</div>
+  ${S2?`<div class="card" style="margin-bottom:12px"><h3>Your weekly rhythm</h3><table class="stack"><thead><tr><th>Day</th><th>What</th><th>Why</th></tr></thead><tbody>${S2.rhythm.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="note">${esc(r[2])}</td></tr>`).join('')}</tbody></table></div>
+  <div class="card" style="margin-bottom:12px"><h3>Posting timeline <span class="note">next 4 weeks</span></h3><div class="g3" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));margin:0">${S2.plan.map(([w,days])=>`<div style="background:var(--bg);border-radius:14px;padding:12px"><b>${esc(w)}</b><ul class="list">${days.map(([d,id])=>{const i=ideaById(id);return i?`<li><span class="note" style="width:34px">${esc(d)}</span><span class="gr">${esc(i.title)}<small>${esc(i.platform)} · ${esc(i.format)}</small></span></li>`:''}).join('')}</ul></div>`).join('')}</div></div>
+  <h2 style="margin:18px 0 10px">Post ideas, ready to go</h2>
+  <div class="g3" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${S2.ideas.map(i=>{const tg=(S2.hashtags[i.tags]||[]).join(' ');return`<div class="card"><div class="row" style="justify-content:space-between"><span class="pill p-${esc(i.platform)}">${esc(i.platform)} · ${esc(i.format)}</span><span class="note">${esc(i.pillar)}</span></div>
+   <h3 style="margin:10px 0 6px;font-size:16px">${esc(i.title)}</h3><div class="angle"><span class="note">Hook</span><div>${esc(i.hook)}</div></div>
+   <p style="margin:6px 0;font-size:14px">${esc(i.caption)}</p><p class="note" style="margin:0 0 8px">${i.platform==='Pinterest'?'':esc(tg)}</p><p class="note" style="margin:0 0 10px"><b style="color:var(--ink)">Why:</b> ${esc(i.why)}</p>
+   <div class="row"><button class="btn sm" data-copy-idea="${esc(i.id)}">Copy caption + tags</button><button class="btn sm" data-save-idea="${esc(i.id)}">+ Save idea</button><button class="btn sm dk" data-send-idea="${esc(i.id)}">Send to planner</button></div></div>`}).join('')}</div>
+  <h2 style="margin:18px 0 10px">Hashtags and keywords to copy</h2>
+  <div class="g3" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">${[...Object.entries(S2.hashtags),...Object.entries(S2.keywords)].map(([k,v])=>`<div class="card"><h3>${esc(k)} <button class="btn sm" data-copy-set="${esc(k)}">Copy</button></h3><div class="row" style="gap:6px">${v.map(chip).join('')}</div></div>`).join('')}</div>`
+  :'<div class="card empty">Loading your content plan…</div>'}`}
+function sendToPlanner(list){try{const cur=JSON.parse(localStorage.getItem('sp-socials-inbox')||'[]');localStorage.setItem('sp-socials-inbox',JSON.stringify([...cur,...list]))}catch(e){}
+  copy(JSON.stringify(list),`Sent ${list.length} to your planner. Open its Content section and they'll be added.`)}
+const ideaToPost=(i,date)=>({source:'tahitis.lab socials',title:i.title,platform:i.platform,stage:'Idea',date:date||'',pillar:['Posters','Typography','Illustration','Behind the scenes','Educate'].includes(i.pillar)?i.pillar:'',text:[`Hook: ${i.hook}`,i.caption,i.platform==='Pinterest'?'':(STRAT.hashtags[i.tags]||[]).join(' ')].filter(Boolean).join('\n\n'),format:i.format});
+function planDates(){const out=[];const base='2026-12-14',off={Mon:0,Tue:1,Wed:2,Thu:3,Fri:4,Sat:5,Sun:6};STRAT.plan.forEach(([w,days],wi)=>days.forEach(([d,id])=>{const i=STRAT.ideas.find(x=>x.id===id);if(i)out.push([i,addD(base,wi*7+off[d])])}));return out}
 
 // ---------- Planner pages ----------
 const items=st=>S.items.filter(i=>!st||i.stage===st);
@@ -471,6 +504,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,tr[data-a
   if(D.aiAudit){aiAudit(D.aiAudit);return}
   if(D.angle){angle(D.angle);return}
   if(D.topicIdea){const tp=S.topics.find(x=>x.id===D.topicIdea);newItem({title:tp.angle||tp.text,platform:tp.platform,topic:tp.id,notes:`From trending topic: ${tp.text} ${tp.tag||''}`});render();toast('Saved as idea');return}
+  if(D.copyIdea||D.saveIdea||D.sendIdea){const i=STRAT&&STRAT.ideas.find(x=>x.id===(D.copyIdea||D.saveIdea||D.sendIdea));if(!i)return;const tg=i.platform==='Pinterest'?'':(STRAT.hashtags[i.tags]||[]).join(' ');
+    if(D.copyIdea)copy(`${i.hook}\n\n${i.caption}${tg?'\n\n'+tg:''}`,'Caption and hashtags copied');else if(D.saveIdea){newItem({title:i.title,platform:i.platform,format:i.format,pillar:i.pillar,hook:i.hook,caption:i.caption+(tg?'\n\n'+tg:''),notes:i.why});render();toast('Saved to Ideas')}else sendToPlanner([ideaToPost(i)]);return}
+  if(D.copySet){const v=STRAT.hashtags[D.copySet]||STRAT.keywords[D.copySet]||[];copy(v.join(STRAT.hashtags[D.copySet]?' ':', '),'Copied');return}
   if(D.delTopic){S.topics=S.topics.filter(x=>x.id!==D.delTopic);saveMeta();render();return}
   if(D.delRef){S.refs=S.refs.filter(x=>x.id!==D.delRef);saveMeta();render();return}
   if(D.delCr){S.creators=S.creators.filter(x=>x.id!==D.delCr);saveMeta();render();return}
@@ -482,7 +518,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,tr[data-a
   else if(a==='suggest')suggest();
   else if(a==='importplanner')importDialog();
   else if(a==='savepin'){S.pinterest=$('#pinAcct').value.trim();saveMeta();render();toast('Saved privately')}
-  else if(a==='sendall'){const l=S.items.filter(i=>i.stage!=='Posted').map(toPlanner);if(!l.length){toast('No open ideas yet');return}copy(JSON.stringify(l),`Copied ${l.length} ideas. In the planner, tap Import from socials.`)}
+  else if(a==='sendall'){const l=S.items.filter(i=>i.stage!=='Posted').map(toPlanner);if(!l.length){toast('No open ideas yet');return}sendToPlanner(l)}
+  else if(a==='planall'){if(!STRAT)return;const l=planDates();l.forEach(([i,d])=>newItem({title:i.title,platform:i.platform,format:i.format,pillar:i.pillar,date:d,hook:i.hook,caption:i.caption+(i.platform==='Pinterest'?'':'\n\n'+(STRAT.hashtags[i.tags]||[]).join(' ')),notes:i.why}));sendToPlanner(l.map(([i,d])=>ideaToPost(i,d)));render()}
 });
 document.addEventListener('change',e=>{const t=e.target;
   if(t.matches('[data-range]')){range=+t.value;try{localStorage.setItem('tlab-range',range)}catch(x){}render();return}
@@ -501,6 +538,7 @@ document.addEventListener('submit',e=>{if(e.target.id!=='tform')return;e.prevent
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
 if(!window.claude)document.body.classList.add('noai');
 render();connectDb();
+fetch('./strategy.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.ideas)){STRAT=d;if(route()==='recs')render()}}).catch(()=>{});
 fetch('./data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.posts)&&d.accounts){SNAP=d;$('#syncTxt').textContent='Stats updated '+pulledLbl();render()}}).catch(()=>{});
 }
 </script>
