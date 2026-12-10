@@ -683,18 +683,26 @@ function importDialog(){const d=$('#dlg');if(d.open)d.close();d.innerHTML=`<form
   d.querySelector('#imf').onsubmit=e=>{if(e.submitter&&e.submitter.value!=='go')return;try{let l=JSON.parse(new FormData(e.target).get('j'));if(!Array.isArray(l))l=[l];let n=0;for(const x of l){if(!x||!x.title)continue;const pl=PLATS.find(p=>p.toLowerCase()===String(x.platform||'').toLowerCase())||'Instagram';newItem({title:String(x.title).slice(0,200),platform:pl,stage:STAGES.includes(x.stage)?x.stage:'Idea',date:/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')?x.date:'',pillar:String(x.pillar||''),notes:String(x.text||'')});n++}render();toast(`Added ${n}`)}catch(err){toast('That is not valid JSON')}};d.showModal()}
 
 // ---------- Claude ----------
-const VOICE=`You write for tahitis.lab, a small art and design account run by Sahiti (Instagram ${SNAP.accounts.Instagram.followers} followers, TikTok ${SNAP.accounts.TikTok.followers}). They post posters, comics, digital drawing, stop motion, lottie animation, calligraphy, clay, 3D sculpting, and behind-the-scenes of coding their own planner. Voice: casual, mostly lowercase, playful and honest, never salesy. Captions often end with "tools: ...".`;
+const VOICE=`You write for tahitis.lab, a small art and design account run by Sahiti (Instagram ${SNAP.accounts.Instagram.followers} followers, TikTok ${SNAP.accounts.TikTok.followers}). They post posters, comics, digital drawing, stop motion, lottie animation, calligraphy, clay, 3D sculpting, and behind-the-scenes of coding their own planner. Voice: casual, mostly lowercase, playful and honest, never salesy. Process posts often end with "tools: ..." naming what they used.`;
 const PAST=()=>SNAP.posts.map(p=>`${p.platform} ${p.format} ${p.date}: "${p.title}" (${inter(p)} interactions)`).join('\n');
 let busy=null;
 const KEYK='sp-socials-claude-key';
 function apiKey(){try{return localStorage.getItem(KEYK)||''}catch(e){return''}}
 let noSample=false;
 function aiMode(){document.body.classList.toggle('noai',(!window.claude||noSample)&&!apiKey())}
-const SYS=`${VOICE}\n\nYou are writing inside their content planner. Do only the task asked. Answer with the finished text alone: no greeting, no preamble, no notes about what you did, no markdown headings. Stay on this exact idea and platform.`;
+const SYS=`${VOICE}
+
+You are Sahiti's writing partner inside their content planner. How to answer well:
+- First work out what this specific post is about from its title, notes and anything already written (an announcement, a process video, a tutorial, a series part, a personal story) and write for that, not a generic art post.
+- Write like Sahiti, not like a marketer: specific, warm, a little funny, no buzzwords, no "elevate", "unleash", "dive in" or "game-changer". Emojis only if they fit, at most two.
+- Never make up facts (prices, dates, links, tools, client names, numbers). If a detail is needed and not given, leave a short [bracket] for Sahiti to fill.
+- Respect the platform: Instagram captions can be a few short lines; TikTok captions are one or two lines; Pinterest is search-friendly and descriptive.
+- Do only the task asked and give the finished text alone: no greeting, no "here's", no explanation, no markdown headings or bold.
+- When Sahiti replies, change the last answer the way Sahiti asks and give the full new version.`;
 // Calls the Claude API straight from this page with Sahiti's own key (kept only in this browser).
 async function apiSample(input,{signal,onText,quick}={}){const msgs=Array.isArray(input)?input:[{role:'user',content:input}];const key=apiKey();if(!key){const e=new Error('nokey');e.code='nokey';throw e}
   const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-beta':'server-side-fallback-2026-07-01','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model:'claude-opus-5-5',max_tokens:quick?1500:6000,stream:true,fallbacks:'default',thinking:{type:'adaptive'},output_config:{effort:'low'},system:SYS,messages:msgs})});
+    body:JSON.stringify({model:'claude-opus-5-5',max_tokens:quick?3000:8000,stream:true,fallbacks:'default',thinking:{type:'adaptive'},output_config:{effort:quick?'low':'medium'},system:SYS,messages:msgs})});
   if(!r.ok){let m='';try{m=(await r.json()).error?.message||''}catch(e){}const e=new Error(m||('HTTP '+r.status));e.code=r.status===401||r.status===403?'badkey':r.status===429||r.status===529?'rate_limited':r.status===400&&/credit|billing/i.test(m)?'billing':'api';throw e}
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='',stop='';
   for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let k;
@@ -704,7 +712,7 @@ async function apiSample(input,{signal,onText,quick}={}){const msgs=Array.isArra
       else if(d.type==='error'){const e=new Error(d.error?.message||'error');e.code=d.error?.type==='overloaded_error'?'rate_limited':'api';throw e}}}
   if(stop==='refusal'&&!text.trim()){const e=new Error('refusal');e.code='refusal';throw e}
   return{text:text.trim()}}
-const flat=p=>Array.isArray(p)?(p.length===1?p[0].content:`${SYS}\n\nConversation so far:\n\n${p.slice(0,-1).map(m=>(m.role==='user'?'Sahiti':'You')+': '+m.content).join('\n\n')}\n\nSahiti now says: ${p[p.length-1].content}\n\nAnswer that, with the finished text alone.`):p;
+const flat=p=>!Array.isArray(p)?`${SYS}\n\n${p}`:(p.length===1?`${SYS}\n\n${p[0].content}`:`${SYS}\n\nConversation so far:\n\n${p.slice(0,-1).map(m=>(m.role==='user'?'Sahiti':'You')+': '+m.content).join('\n\n')}\n\nSahiti now says: ${p[p.length-1].content}\n\nAnswer that, with the finished text alone.`);
 async function sampler(){let sm=null;if(window.claude){try{sm=await window.claude.use('sample')}catch(e){}}
   if(sm)return(p,o={})=>sm(flat(p),{signal:o.signal,modelTier:o.quick?'quick':'default',onText:o.onText});
   if(apiKey())return apiSample;return null}
@@ -736,15 +744,25 @@ function connectCard(inline){return`<div class="card ext connect"${inline?' styl
   <p class="note" style="margin:8px 0 0">Each caption costs about one or two cents. In the Claude app version of this page, Claude already works with no key.</p></div>`}
 function useBtn(out,it,field){const t=lastAns(out);if(!t)return;const b=document.createElement('button');b.className='btn sm dk';b.type='button';b.dataset.use=field;b.textContent=`Use as ${field}`;
   b.onclick=()=>{it[field]=t;if(it.stage==='Idea'&&field!=='research')it.stage='Scripting';saveItem(it);const el=document.querySelector(`[data-field="${field}"][data-id="${CSS.escape(it.id)}"]`);if(el&&document.activeElement!==el)el.value=t;b.textContent='Added ✓';toast('Added to '+field)};(out.querySelector('.uses')||out).append(b)}
-function aiPrompt(kind,it){const f=[['Idea',it.title],['Platform',(it.platform||'')+' '+(it.format||'')],['Pillar',it.pillar],['Goal',it.goal],['Audience',it.audience],['Notes',it.notes],['Research',(it.research||'').slice(0,600)],['Hook',it.hook],['Script so far',it.script],['Caption so far',it.caption]].filter(x=>String(x[1]||'').trim());
-  const ctx=f.map(([k,v])=>`${k}: ${String(v).trim()}`).join('\n')+`\n\nFor tone only, some of their recent posts:\n${PAST().split('\n').slice(-6).join('\n')}`;
-  const Q={research:'Suggest research for this idea: 3 angles, what to compare or show, and 3 kinds of reference posts to look up. Short bullets.',
-   script:`Write a short ${it.platform==='TikTok'?'TikTok':'Reel'} script (20 to 40 seconds): a hook line, then beats with [On-screen: ...] text cues, then a closing line that invites comments.`,
-   points:'List 5 talking points for this post, one line each.',hooks:'Give 5 different opening hooks, numbered, each under 12 words, in their voice.',
-   caption:`Write a ${it.platform} caption in their voice, ending with "tools: ..." if tools are known, then 3 to 5 hashtags. Under 60 words.`,
-   tighten:'Rewrite the script tighter and punchier. Keep the structure.',cta:'Suggest 3 closing lines that give people a reason to comment.',tags:'Suggest 8 hashtags for this post, a mix of broad and niche, on one line.',
-   other:'Repurpose this for the other platforms out of TikTok, Instagram and Pinterest: format, hook or pin title, and a one-line caption for each.',carousel:'Turn this into an Instagram carousel: 6 to 8 slides, one line of text per slide.',pin:'Write a Pinterest pin: title under 100 characters, description under 500 characters, and 5 keywords.'}[kind];
-  return`Task: ${Q}\n\nThe post:\n${ctx}\n\nNow do the task for "${it.title}" only. Reply with just the ${kind==='caption'?'caption':kind==='script'||kind==='tighten'?'script':'answer'}.`}
+function aiPrompt(kind,it){const vid=/Reel|Video|Story|Short|Live/i.test(it.format||'')||it.platform==='TikTok';
+  const f=[['Title',it.title],['Platform',it.platform],['Format',it.format],['Stage',it.stage==='Scripting'?'Writing':it.stage],['Post date',it.date],['Pillar',it.pillar],['Goal',it.goal],['Audience',it.audience],['Notes from Sahiti',it.notes],['Research',(it.research||'').slice(0,800)],['Hook',it.hook],['Script',it.script],['Caption',it.caption]].filter(x=>String(x[1]||'').trim());
+  const ctx=f.map(([k,v])=>`${k}: ${String(v).trim()}`).join('\n');
+  const tone=`Their recent posts, for voice only (do not copy topics):\n${SNAP.posts.slice(0,5).map(p=>`- ${p.platform}: "${p.title}"${p.caption?` / caption: "${String(p.caption).slice(0,140)}"`:''}`).join('\n')}`;
+  const len=it.platform==='TikTok'?'one or two short lines':it.platform==='Pinterest'?'2 to 3 descriptive sentences with natural keywords':'2 to 5 short lines';
+  const Q={
+   caption:`Write one ready-to-post ${it.platform} caption for this ${it.format||'post'}: ${len}. Open with a line that makes people stop, say what the post actually is, and end with a question or nudge that invites comments. Add "tools: ..." only if tools are named in the notes or script. Then a blank line and ${it.platform==='Pinterest'?'no hashtags':'4 to 6 relevant hashtags (mix of niche and broad)'}.`,
+   script:vid?`Write a ${it.platform==='TikTok'?'TikTok':'Reel'} script of 20 to 40 seconds. Format each beat on its own line as "VOICE: ..." or "ON SCREEN: ...", starting with the hook in the first 2 seconds and ending with a line that invites comments.`:`This is a ${it.format||'static'} post, not a video, so instead of a script write the slide-by-slide or image plan: what each image or slide shows and any text on it, one line each.`,
+   tighten:it.script?'Rewrite the script tighter and punchier, same structure and meaning, about 30% shorter.':'There is no script yet. Write a short one as described: hook, 4 to 6 beats, closing line.',
+   points:'List 5 specific talking points or moments to show for this post, one line each, in the order they should appear.',
+   hooks:`Write 5 different opening hooks for this ${it.platform} ${it.format||'post'}, each under 12 words, each a different angle (curiosity, relatable, bold claim, question, behind the scenes). One per line, no numbers, no quotes.`,
+   capfix:'Improve the existing caption: keep what is good and the meaning, make the first line stronger, cut filler, end with a question that invites comments, and keep or fix the hashtags. Give the full new caption.',
+   cta:'Write 3 different closing lines that give people a real reason to comment on this post. One per line.',
+   tags:`Suggest ${it.platform==='Pinterest'?'8 search keywords':'8 hashtags'} for this exact post, a mix of niche and broad, on one line.`,
+   other:'Repurpose this post for the other two of Instagram, TikTok and Pinterest. For each: the platform, the best format, a hook or pin title, and a ready caption. Keep it short.',
+   carousel:'Turn this into an Instagram carousel of 6 to 8 slides. One line per slide: "Slide N: <what it shows> / text: <words on it>". The first slide is the hook, the last asks people to comment or save.',
+   pin:'Write a Pinterest pin for this: a title under 100 characters, a description under 500 characters, and 5 keywords. Label the three parts plainly.',
+   research:'Help Sahiti research this post: 3 specific angles to take, what to show or compare for each, and 3 kinds of posts to look up for reference. Short bullets.'}[kind];
+  return`Task: ${Q}\n\nThe post:\n${ctx}\n\n${tone}\n\nRemember: this is about "${it.title||'this post'}". Use what is in the post details above, and leave [brackets] for anything Sahiti needs to fill in.`}
 async function aiItem(kind,id){const it=S.items.find(i=>i.id===id);if(!it)return;
   const out=kind==='research'?document.getElementById('r_'+id):$('#devOut');if(!out)return;
   const map={research:'research',script:'script',tighten:'script',caption:'caption',};
@@ -772,7 +790,7 @@ function askFor(kind,id,el){const st=STRAT||{ideas:[],hashtags:{}};
   if(kind==='covertitle'){const it=S.items.find(i=>i.id===TS.idea);return{p:`Write 6 short cover titles (2 to 5 words, lowercase, punchy) for a ${it?it.platform:'Instagram'} video${it?` called "${it.title}"`:''}${TS.title?`, currently titled "${TS.title}"`:''}. One per line, no numbering, no quotes.`,after:(t,out)=>{const u=out.querySelector('.uses');t.split('\n').map(x=>x.replace(/^[-*\d.)\s"]+|["\s]+$/g,'')).filter(x=>x&&x.length<=40).slice(0,6).forEach(x=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=x;b.onclick=()=>{TS.title=x;const el=$('#tsTitle');if(el)el.value=x;tsDraw();toast('Title set')};u.append(b)});chipOnly(out)}}}
   const it=S.items.find(i=>i.id===id);if(!it)return null;
   if(kind==='hooks')return{p:aiPrompt('hooks',it),after:(t,out)=>hookChips(out,it)};
-  if(kind==='caption')return{p:aiPrompt(it.caption?'tighten':'caption',it).replace('Rewrite the script tighter and punchier. Keep the structure.','Rewrite the caption so it is tighter, keeps their voice and ends with 3 to 5 hashtags.'),use:'caption'};
+  if(kind==='caption')return{p:aiPrompt(it.caption?'capfix':'caption',it),use:'caption'};
   if(kind==='shot')return{p:`Plan the filming for this post: a shot list of 5 to 7 shots (what to film, angle, roughly how long), plus one tip for good light at home.\n\nPost: ${it.title} (${it.platform} ${it.format||''})\nScript: ${it.script||'none yet'}\nNotes: ${it.notes||''}`};
   return null}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-save-item]');if(!b)return;const it=S.items.find(i=>i.id===b.dataset.saveItem);if(!it)return;
