@@ -113,6 +113,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
 .dev{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;align-items:stretch}.dev>.pane{display:flex;flex-direction:column}.dev>.pane>.card:last-child,body:not(.noai) .dev>.pane>.card.ai{flex:1}
 .ai,.ext{display:grid;gap:6px}.ext .act{display:flex;gap:10px;align-items:center;text-align:left;border:0;background:none;padding:9px 6px;border-radius:10px;width:100%}.ext .act:hover{background:var(--bg)}.ext .act .ic{width:30px;height:30px;border-radius:9px;background:var(--lime);display:grid;place-items:center;flex:none}.ext .act small{display:block;color:var(--soft);font-size:12.5px}
 body:not(.noai) .ext{display:none!important}
+.linkbtn{border:0;background:none;padding:0;color:var(--soft);text-decoration:underline;font:inherit;cursor:pointer}.connect .ckey{font-family:ui-monospace,monospace}
 .flow{display:flex;align-items:stretch;gap:6px;margin-bottom:14px;overflow-x:auto}.flow a{flex:1;min-width:130px;display:flex;gap:10px;align-items:center;text-decoration:none;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:9px 12px}.flow a b{width:26px;height:26px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:13px;flex:none}.flow a strong{font-size:14px}.flow a em{font-style:normal;font-size:12px;background:var(--lime);border-radius:99px;padding:0 7px;margin-left:4px}.flow a small{display:block;font-size:12px;color:var(--soft)}.flow a.on{background:var(--side);color:var(--sideInk);border-color:var(--side)}.flow a.on b{background:#C9E86B;color:#1F3A2E}.flow a.on small{color:#cfd8c8}.flow a.on em{background:#C9E86B;color:#1F3A2E}.flow a span{white-space:nowrap}@media(max-width:1100px){.flow a small{display:none}.flow a{min-width:104px;padding:8px 10px}}.flow i{align-self:center;color:var(--soft);font-style:normal}
 .flash{animation:flash 2s ease}@keyframes flash{0%,40%{box-shadow:0 0 0 4px #9CBF3B}100%{box-shadow:0 0 0 0 transparent}}
 .nextstep{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--lime);border-color:#9CBF3B66}
@@ -581,19 +582,16 @@ function develop(){const l=S.items.filter(i=>OPEN_ST.includes(i.stage));
    <div class="row" style="margin:10px 0"><select class="inline" data-field="platform" data-id="${id}" aria-label="Platform">${PLATS.map(p=>`<option ${p===it.platform?'selected':''}>${p}</option>`).join('')}</select><select class="inline" data-field="format" data-id="${id}" aria-label="Format">${FORMATS[it.platform].map(p=>`<option ${p===it.format?'selected':''}>${p}</option>`).join('')}</select><select class="inline" data-field="stage" data-id="${id}" aria-label="Stage">${STAGES.map(p=>`<option value="${p}" ${p===it.stage?'selected':''}>${p==='Scripting'?'Writing':p==='Scheduled'?'Ready to post':p}</option>`).join('')}</select><select class="inline" data-field="pillar" data-id="${id}" aria-label="Pillar"><option value="">Pillar</option>${PILLARS.map(p=>`<option ${p===it.pillar?'selected':''}>${p}</option>`).join('')}</select></div>
    <label>Hook<input data-field="hook" data-id="${id}" value="${esc(it.hook)}" placeholder="The first line people hear or read"></label>
 </div>
-   <div class="card" id="secCaption"><h3>Caption <span class="row" style="gap:6px"><button class="btn sm" data-copy-cap="${id}">Copy</button><button class="btn sm" data-ai-item="caption" data-id="${id}">✦ Write caption</button><button class="btn sm ext" data-ext-ai="caption" data-id="${id}">✦ Write caption</button></span></h3><textarea data-field="caption" data-id="${id}" placeholder="Caption text, then hashtags">${esc(it.caption)}</textarea><div class="cnt">${(it.caption||'').length} / ${it.platform==='Pinterest'?500:it.platform==='TikTok'?4000:2200}</div></div>
+   <div class="card" id="secCaption"><h3>Caption <span class="row" style="gap:6px"><button class="btn sm" data-copy-cap="${id}">Copy</button><button class="btn sm" data-ai-item="caption" data-id="${id}">✦ Write caption</button><button class="btn sm ext" data-act="claudeconnect">✦ Write caption</button></span></h3><textarea data-field="caption" data-id="${id}" placeholder="Caption text, then hashtags">${esc(it.caption)}</textarea><div class="cnt">${(it.caption||'').length} / ${it.platform==='Pinterest'?500:it.platform==='TikTok'?4000:2200}</div></div>
    <div class="card" id="secScript"><h3>Script <span class="note">optional, for videos</span></h3><textarea data-field="script" data-id="${id}" style="min-height:200px" placeholder="Write here, or draft with Claude">${esc(it.script)}</textarea>
-   <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm dk" data-ai-item="script" data-id="${id}">✦ Draft with Claude</button><button class="btn sm dk ext" data-ext-ai="script" data-id="${id}">✦ Draft with Claude</button></div></div>
+   <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm dk" data-ai-item="script" data-id="${id}">✦ Draft with Claude</button><button class="btn sm dk ext" data-act="claudeconnect">✦ Draft with Claude</button></div></div>
    <div class="card nextstep"><b>Next:</b> ${devDone(it).every(x=>x[1])?'Everything is written.':devDone(it).filter(x=>!x[1]).map(x=>x[0].toLowerCase()).join(' and ')+' still to write.'} <span class="note" style="color:inherit">Stage: <b>${it.stage==='Scripting'?'Writing':it.stage==='Scheduled'?'Ready to post':esc(it.stage)}</b>.</span> ${stBtn(it)}</div></div>
   <div class="pane"><div class="card"><h3>Creative brief</h3><label>Goal<select data-field="goal" data-id="${id}"><option value="">Choose a goal</option>${GOALS.map(g=>`<option ${g===it.goal?'selected':''}>${g}</option>`).join('')}</select></label><label style="margin-top:8px">Audience<input data-field="audience" data-id="${id}" value="${esc(it.audience)}" placeholder="e.g. art students who use Procreate"></label><label style="margin-top:8px">Notes<textarea data-field="notes" data-id="${id}" style="min-height:70px" placeholder="Talking points, things to show">${esc(it.notes)}</textarea></label></div>
    <div class="card"><h3>Research <a href="#research" class="note">Start research</a></h3><p class="note" style="margin:0">${esc(it.research?it.research.slice(0,180):'Optional. Compare ideas or references, then save hooks.')}</p></div>
-   <div class="card ai"><h3>✦ Claude <span class="note">uses your brief, notes and past posts</span></h3>${tabs('claude',[['Write'],['Improve'],['Repurpose']],'Write')}
+   <div class="card ai"><h3>✦ Claude <span class="note">${apiKey()&&!window.claude?'<button class="linkbtn" data-act="claudeforget">Disconnect</button>':'uses your brief and notes'}</span></h3>${tabs('claude',[['Write'],['Improve'],['Repurpose']],'Write')}
     ${acts.map(([k,ic,t,s])=>`<button class="act" data-ai-item="${k}" data-id="${id}"><span class="ic">${ic}</span><span><b>${t}</b><small>${s}</small></span></button>`).join('')}
     <div class="note" style="margin-top:6px">Recent response</div><div class="resp" id="devOut"><span class="note">Nothing yet.</span></div></div>
-   <div class="card ext"><h3>✦ Write with Claude <span class="note">opens Claude with everything filled in</span></h3>${tabs('claude',[['Write'],['Improve'],['Repurpose']],'Write')}
-    ${[['caption','#','Write the caption','Caption plus hashtags'],...acts].map(([k,ic,t,sub])=>`<button class="act" data-ext-ai="${k}" data-id="${id}"><span class="ic">${ic}</span><span><b>${t}</b><small>${sub}</small></span></button>`).join('')}
-    <label style="margin-top:8px">Paste Claude's answer here<textarea id="extOut" style="min-height:120px" placeholder="Copy Claude's reply and paste it here"></textarea></label>
-    <div class="row" style="margin-top:8px"><button class="btn sm dk" data-ext-use="caption" data-id="${id}">Use as caption</button><button class="btn sm" data-ext-use="script" data-id="${id}">Use as script</button><button class="btn sm" data-ext-use="hook" data-id="${id}">Use as hook</button></div></div></div></div></div>`}
+   ${connectCard()}</div></div></div>`}
 function flowBar(cur){const n={ideas:items('Idea').length,develop:S.items.filter(i=>['Scripting','Filming','Editing','Scheduled'].includes(i.stage)).length,film:items('Filming').length,publish:items('Editing').length+items('Scheduled').length};
   const st=[['ideas','1','Ideas','Write down anything'],['develop','2','Write','Everything in progress'],['film','3','Film','Shoot it'],['publish','4','Post','Edit, schedule, post']];
   return`<nav class="flow" aria-label="Your workflow">${st.map(([k,num,t,sub],ix)=>`<a href="#${k}" class="${k===cur?'on':''}"><b>${num}</b><span><strong>${t}</strong> <em>${n[k]}</em><small>${sub}</small></span></a>${ix<3?'<i>›</i>':''}`).join('')}</nav>`}
@@ -677,22 +675,50 @@ function importDialog(){const d=$('#dlg');if(d.open)d.close();d.innerHTML=`<form
 const VOICE=`You write for tahitis.lab, a small art and design account run by Sahiti (Instagram ${SNAP.accounts.Instagram.followers} followers, TikTok ${SNAP.accounts.TikTok.followers}). They post posters, comics, digital drawing, stop motion, lottie animation, calligraphy, clay, 3D sculpting, and behind-the-scenes of coding their own planner. Voice: casual, mostly lowercase, playful and honest, never salesy. Captions often end with "tools: ...".`;
 const PAST=()=>SNAP.posts.map(p=>`${p.platform} ${p.format} ${p.date}: "${p.title}" (${inter(p)} interactions)`).join('\n');
 let busy=null;
-async function ask(prompt,out){if(busy)busy.abort();let sm=null;try{sm=await window.claude?.use('sample')}catch(e){}
-  if(!sm){document.body.classList.add('noai');render();toast("Claude can't write inside this page right now, so these buttons open Claude in a new tab instead.");return null}
+const KEYK='sp-socials-claude-key';
+function apiKey(){try{return localStorage.getItem(KEYK)||''}catch(e){return''}}
+let noSample=false;
+function aiMode(){document.body.classList.toggle('noai',(!window.claude||noSample)&&!apiKey())}
+const SYS=`${VOICE}\n\nYou are writing inside their content planner. Do only the task asked. Answer with the finished text alone: no greeting, no preamble, no notes about what you did, no markdown headings. Stay on this exact idea and platform.`;
+// Calls the Claude API straight from this page with Sahiti's own key (kept only in this browser).
+async function apiSample(prompt,{signal,onText,quick}={}){const key=apiKey();if(!key){const e=new Error('nokey');e.code='nokey';throw e}
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-beta':'server-side-fallback-2026-07-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-opus-5-5',max_tokens:quick?1500:6000,stream:true,fallbacks:'default',thinking:{type:'adaptive'},output_config:{effort:'low'},system:SYS,messages:[{role:'user',content:prompt}]})});
+  if(!r.ok){let m='';try{m=(await r.json()).error?.message||''}catch(e){}const e=new Error(m||('HTTP '+r.status));e.code=r.status===401||r.status===403?'badkey':r.status===429||r.status===529?'rate_limited':r.status===400&&/credit|billing/i.test(m)?'billing':'api';throw e}
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='',stop='';
+  for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let k;
+    while((k=buf.indexOf('\n\n'))>=0){const ev=buf.slice(0,k);buf=buf.slice(k+2);const dl=ev.split('\n').find(l=>l.startsWith('data:'));if(!dl)continue;let d;try{d=JSON.parse(dl.slice(5))}catch(e){continue}
+      if(d.type==='content_block_delta'&&d.delta?.type==='text_delta'){text+=d.delta.text;onText&&onText({text})}
+      else if(d.type==='message_delta'&&d.delta?.stop_reason)stop=d.delta.stop_reason;
+      else if(d.type==='error'){const e=new Error(d.error?.message||'error');e.code=d.error?.type==='overloaded_error'?'rate_limited':'api';throw e}}}
+  if(stop==='refusal'&&!text.trim()){const e=new Error('refusal');e.code='refusal';throw e}
+  return{text:text.trim()}}
+async function sampler(){let sm=null;if(window.claude){try{sm=await window.claude.use('sample')}catch(e){}}
+  if(sm)return(p,o={})=>sm(p,{signal:o.signal,modelTier:o.quick?'quick':'default',onText:o.onText});
+  if(apiKey())return apiSample;return null}
+async function ask(prompt,out){if(busy)busy.abort();const sm=await sampler();
+  if(!sm){noSample=true;aiMode();out.innerHTML='';const c=document.createElement('div');c.innerHTML=connectCard(true);out.append(c.firstElementChild);return null}
   const ac=new AbortController();busy=ac;out.innerHTML='<div class="row" style="justify-content:space-between"><b>✦ Writing…</b><button class="btn sm" type="button">Stop</button></div><pre>Thinking…</pre>';
   out.querySelector('button').onclick=()=>ac.abort();const pre=out.querySelector('pre');
-  try{const r=await sm(prompt,{signal:ac.signal,modelTier:'default',onText:({text})=>{pre.textContent=text}});pre.textContent=r.text;out.querySelector('b').textContent='✦ Claude';out.querySelector('button').remove();return r.text}
-  catch(e){pre.textContent=e&&e.name==='AbortError'?'Stopped.':e&&e.code==='rate_limited'?'Claude is busy, try again in a minute.':e&&e.code==='not_granted'?'Claude was not allowed here.':'Something went wrong.';return null}finally{if(busy===ac)busy=null}}
+  try{const r=await sm(prompt,{signal:ac.signal,onText:({text})=>{pre.textContent=text}});pre.textContent=r.text;out.querySelector('b').textContent='✦ Claude';out.querySelector('button').remove();return r.text}
+  catch(e){const c=e&&e.code;pre.textContent=e&&e.name==='AbortError'?'Stopped.':c==='rate_limited'?'Claude is busy, try again in a minute.':c==='badkey'?'Your Claude key was not accepted. Disconnect and paste a new one.':c==='billing'?'Your Anthropic account needs credit. Add some at console.anthropic.com, then try again.':c==='refusal'?'Claude declined this one. Try rewording the idea.':c==='not_granted'?'Claude was not allowed here.':'Something went wrong. Check your connection and try again.';
+    const b=out.querySelector('button');if(b)b.remove();out.querySelector('b').textContent='✦ Claude';return null}finally{if(busy===ac)busy=null}}
+function connectCard(inline){return`<div class="card ext connect"${inline?' style="box-shadow:none;border:0;padding:0"':''}${inline?'':' id="claudeConnect"'}><h3>✦ Connect Claude to write here</h3>
+  <p class="note" style="margin:0 0 8px">Claude will write captions, hooks and scripts right on this page. Paste your Anthropic API key once. It stays in this browser only and is sent only to Anthropic.</p>
+  <ol class="note" style="margin:0 0 8px;padding-left:18px"><li>Open <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>, sign in and add a little credit.</li><li>Create a key and copy it.</li><li>Paste it below.</li></ol>
+  <div class="row" style="gap:6px"><input type="password" class="ckey" autocomplete="off" spellcheck="false" placeholder="sk-ant-..." style="flex:1;min-width:0"><button class="btn sm dk" data-act="claudesave">Connect</button></div>
+  <p class="note" style="margin:8px 0 0">Each caption costs about one or two cents. In the Claude app version of this page, Claude already works with no key.</p></div>`}
 function useBtn(out,it,field){const t=out.querySelector('pre')?.textContent;if(!t)return;const b=document.createElement('button');b.className='btn sm dk';b.type='button';b.textContent=`Use as ${field}`;b.style.marginTop='8px';
   b.onclick=()=>{it[field]=t;saveItem(it);render();toast('Added to '+field)};out.append(b)}
-function aiPrompt(kind,it){const ctx=`Idea: ${it.title}\nPlatform: ${it.platform} ${it.format||''}\nPillar: ${it.pillar}\nGoal: ${it.goal}\nAudience: ${it.audience}\nNotes: ${it.notes}\nResearch: ${it.research}\nHook: ${it.hook}\nScript so far: ${it.script}\nCaption so far: ${it.caption}\n\nTheir past posts:\n${PAST()}`;
+function aiPrompt(kind,it){const f=[['Idea',it.title],['Platform',(it.platform||'')+' '+(it.format||'')],['Pillar',it.pillar],['Goal',it.goal],['Audience',it.audience],['Notes',it.notes],['Research',(it.research||'').slice(0,600)],['Hook',it.hook],['Script so far',it.script],['Caption so far',it.caption]].filter(x=>String(x[1]||'').trim());
+  const ctx=f.map(([k,v])=>`${k}: ${String(v).trim()}`).join('\n')+`\n\nFor tone only, some of their recent posts:\n${PAST().split('\n').slice(-6).join('\n')}`;
   const Q={research:'Suggest research for this idea: 3 angles, what to compare or show, and 3 kinds of reference posts to look up. Short bullets.',
    script:`Write a short ${it.platform==='TikTok'?'TikTok':'Reel'} script (20 to 40 seconds): a hook line, then beats with [On-screen: ...] text cues, then a closing line that invites comments.`,
    points:'List 5 talking points for this post, one line each.',hooks:'Give 5 different opening hooks, numbered, each under 12 words, in their voice.',
    caption:`Write a ${it.platform} caption in their voice, ending with "tools: ..." if tools are known, then 3 to 5 hashtags. Under 60 words.`,
    tighten:'Rewrite the script tighter and punchier. Keep the structure.',cta:'Suggest 3 closing lines that give people a reason to comment.',tags:'Suggest 8 hashtags for this post, a mix of broad and niche, on one line.',
    other:'Repurpose this for the other platforms out of TikTok, Instagram and Pinterest: format, hook or pin title, and a one-line caption for each.',carousel:'Turn this into an Instagram carousel: 6 to 8 slides, one line of text per slide.',pin:'Write a Pinterest pin: title under 100 characters, description under 500 characters, and 5 keywords.'}[kind];
-  return`${VOICE}\n\n${ctx}\n\nTask: ${Q}`}
+  return`Task: ${Q}\n\nThe post:\n${ctx}\n\nNow do the task for "${it.title}" only. Reply with just the ${kind==='caption'?'caption':kind==='script'||kind==='tighten'?'script':'answer'}.`}
 async function aiItem(kind,id){const it=S.items.find(i=>i.id===id);if(!it)return;
   const out=kind==='research'?document.getElementById('r_'+id):$('#devOut');if(!out)return;
   const t=await ask(aiPrompt(kind,it),out);
@@ -707,18 +733,23 @@ async function suggest(){const box=$('#sugg');box.innerHTML='<div class="card re
   if(!Array.isArray(l))return;const pre=box.querySelector('pre');pre.textContent='';l.slice(0,8).forEach(x=>{const r=document.createElement('div');r.className='row';r.style.cssText='justify-content:space-between;border-top:1px solid var(--line);padding:8px 0';
     const s=document.createElement('span');s.textContent=`${x.platform}: ${x.title}`;s.style.flex='1';const b=document.createElement('button');b.className='btn sm';b.type='button';b.textContent='+ Save idea';
     b.onclick=()=>{newItem({title:String(x.title||'').slice(0,200),platform:PLATS.includes(x.platform)?x.platform:'Instagram',pillar:PILLARS.includes(x.pillar)?x.pillar:'',notes:String(x.notes||'')});b.textContent='Saved ✓';b.disabled=true;side()};r.append(s,b);pre.append(r)})}
-async function angle(id){const tp=S.topics.find(t=>t.id===id);const btn=document.querySelector(`[data-angle="${CSS.escape(id)}"]`);let sm=null;try{sm=await window.claude?.use('sample')}catch(e){}
-  if(!sm){toast('Claude is not available here');return}btn.textContent='Thinking…';
-  try{const r=await sm(`${VOICE}\n\nTrending topic on ${tp.platform}: ${tp.text} ${tp.tag||''}\nTheir posts:\n${PAST()}\n\nGive one suggested angle for tahitis.lab in one sentence under 20 words. No quotes.`,{modelTier:'quick'});tp.angle=r.text.trim().slice(0,240);saveMeta();render()}catch(e){toast('Claude could not answer just now');btn.textContent='✦ Suggest angle'}}
+async function angle(id){const tp=S.topics.find(t=>t.id===id);const btn=document.querySelector(`[data-angle="${CSS.escape(id)}"]`);const sm=await sampler();
+  if(!sm){toast('Connect Claude in Write first');return}btn.textContent='Thinking…';
+  try{const r=await sm(`${VOICE}\n\nTrending topic on ${tp.platform}: ${tp.text} ${tp.tag||''}\nTheir posts:\n${PAST()}\n\nGive one suggested angle for tahitis.lab in one sentence under 20 words. No quotes.`,{quick:true});tp.angle=r.text.trim().slice(0,240);saveMeta();render()}catch(e){toast('Claude could not answer just now');btn.textContent='✦ Suggest angle'}}
 
 // ---------- develop: finder + Claude on the GitHub site ----------
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const D=t.dataset;
   if(D.df){const[k,v]=D.df.split('|');DF[k]=v;saveDF();render();return}
   if(D.act==='devclear'){Object.assign(DF,{q:'',pf:'All',pl:'',show:'all'});saveDF();render();return}
-  if(D.extAi){const it=S.items.find(i=>i.id===D.id);if(!it)return;let q=aiPrompt(D.extAi,it);if(q.length>7000)q=q.slice(0,7000);
-    try{navigator.clipboard&&navigator.clipboard.writeText(q).catch(()=>{})}catch(x){}window.open('https://claude.ai/new?q='+encodeURIComponent(q),'_blank','noopener');toast('Opening Claude with your idea filled in. Paste the answer back here.');setTimeout(()=>$('#extOut')?.focus({preventScroll:true}),400);return}
-  if(D.extUse){const it=S.items.find(i=>i.id===D.id);const v=($('#extOut')?.value||'').trim();if(!it)return;if(!v){toast("Paste Claude's answer in the box first");$('#extOut')?.focus();return}
-    it[D.extUse]=v;if(it.stage==='Idea')it.stage='Scripting';saveItem(it);render();toast('Added to '+D.extUse);return}});
+  if(D.act==='claudeconnect'){const c=$('#claudeConnect');if(c){c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),1800);setTimeout(()=>c.querySelector('.ckey')?.focus({preventScroll:true}),350)}return}
+  if(D.act==='claudesave'){const inp=t.closest('.connect')?.querySelector('.ckey');const v=(inp?.value||'').trim();
+    if(!/^sk-ant-[\w-]{20,}$/.test(v)){toast('That does not look like an Anthropic key. It starts with sk-ant-');inp?.focus();return}
+    t.disabled=true;t.textContent='Checking…';
+    fetch('https://api.anthropic.com/v1/models?limit=1',{headers:{'x-api-key':v,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}}).then(r=>{
+      if(r.status===401||r.status===403){toast('Anthropic did not accept that key. Copy it again from the console.');t.disabled=false;t.textContent='Connect';return}
+      try{localStorage.setItem(KEYK,v)}catch(e){}aiMode();render();toast('Claude is connected. Pick what to write.')})
+     .catch(()=>{toast('Could not reach Anthropic. Check your connection and try again.');t.disabled=false;t.textContent='Connect'});return}
+  if(D.act==='claudeforget'){try{localStorage.removeItem(KEYK)}catch(e){}aiMode();render();toast('Claude key removed from this browser');return}});
 document.addEventListener('input',e=>{if(e.target.id==='dq'){DF.q=e.target.value;const r=$('#dRows');if(r)r.innerHTML=devRows(state.sel)}});
 document.addEventListener('change',e=>{if(e.target.id==='dsort'){DF.sort=e.target.value;saveDF();render()}else if(e.target.id==='dpl'){DF.pl=e.target.value;saveDF();render()}});
 
@@ -974,7 +1005,7 @@ document.addEventListener('submit',e=>{if(e.target.id!=='tform')return;e.prevent
   else S.creators.unshift({id:uid(),handle:o.handle.trim(),note:(o.note||'').trim(),platform:o.platform});
   saveMeta();render();toast('Saved')});
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
-if(!window.claude)document.body.classList.add('noai');
+aiMode();
 render();connectDb();
 loadPlanner();
 fetch('./strategy.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.ideas)){STRAT=d;if(route()==='recs')render()}}).catch(()=>{});
