@@ -1,11 +1,12 @@
 // Pulls fresh tahitis.lab stats from Apify and writes socials/data.json.
 // Runs in GitHub Actions (see .github/workflows/socials-refresh.yml).
 // Needs the APIFY_TOKEN repository secret. Keeps pillars and titles you already have.
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, access } from 'node:fs/promises';
 
 const TOKEN = process.env.APIFY_TOKEN;
 const HANDLE = 'tahitis.lab';
 const FILE = new URL('../socials/data.json', import.meta.url);
+const THUMBS = new URL('../socials/thumbs/', import.meta.url);
 if (!TOKEN) { console.error('APIFY_TOKEN secret is missing.'); process.exit(1); }
 
 async function run(actor, input) {
@@ -40,6 +41,22 @@ const [profile] = await run('apify~instagram-profile-scraper', { usernames: [HAN
 const igPosts = await run('apify~instagram-post-scraper', { username: [HANDLE], resultsLimit: 30 });
 const tt = await run('clockworks~tiktok-scraper', { profiles: [HANDLE], resultsPerPage: 60, shouldDownloadVideos: false, shouldDownloadCovers: false });
 
+// Saves a small copy of each post's picture once, so the Grid Planner can show it
+// (Instagram and TikTok picture links expire and can't be shown from other sites).
+async function thumb(k, src) {
+  const name = `${k.replace(/[^\w-]/g, '')}.jpg`, file = new URL(name, THUMBS);
+  try { await access(file); return `thumbs/${name}`; } catch {}
+  if (!src) return null;
+  try {
+    const r = await fetch(src);
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (!r.ok || buf.length < 500 || buf.length > 1_500_000) return null;
+    await mkdir(THUMBS, { recursive: true });
+    await writeFile(file, buf);
+    return `thumbs/${name}`;
+  } catch { return null; }
+}
+
 const posts = [];
 for (const p of igPosts) {
   if (!p.shortCode) continue;
@@ -52,6 +69,7 @@ for (const p of igPosts) {
     likes: num(p.likesCount, was?.likes ?? 0), comments: num(p.commentsCount, was?.comments ?? 0),
     views: num(p.videoPlayCount ?? p.videoViewCount, was?.views), saves: null, shares: null,
     url: `https://www.instagram.com/p/${p.shortCode}/`, pillar: was?.pillar || guessPillar(p.caption || ''),
+    thumb: await thumb(k, p.displayUrl) || was?.thumb,
   });
 }
 for (const v of tt) {
@@ -64,6 +82,7 @@ for (const v of tt) {
     likes: num(v.diggCount, 0), comments: num(v.commentCount, 0), views: num(v.playCount, 0),
     saves: num(v.collectCount, 0), shares: num(v.shareCount, 0),
     url: v.webVideoUrl || `https://www.tiktok.com/@${HANDLE}/video/${v.id}`, pillar: was?.pillar || guessPillar(v.text || ''),
+    thumb: await thumb(k, v.videoMeta?.coverUrl || v.videoMeta?.originalCoverUrl) || was?.thumb,
   });
 }
 // Keep posts the scrapers missed this time rather than dropping them.
