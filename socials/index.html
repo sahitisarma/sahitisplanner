@@ -147,7 +147,7 @@ pre,.scroll{overflow-x:auto}
 .iggrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;border-radius:6px;overflow:hidden}
 .iggrid .gt{border-radius:0;border:0;font-size:11px}.iggrid .gt.plan{outline:2px dashed #E2879F;outline-offset:-2px}
 .iggrid .gt .dl{position:absolute;left:3px;bottom:3px;background:#1F3A2Ecc;color:#EEF3E6;border-radius:6px;padding:0 5px;font-size:10px;font-weight:700}
-.iggrid .gt.new{outline:3px solid #9CBF3B;outline-offset:-3px}
+.iggrid.pins .gt{aspect-ratio:2/3}.iggrid.pins{gap:6px}.iggrid.pins .gt{border-radius:10px}.iggrid .gt.new{outline:3px solid #9CBF3B;outline-offset:-3px}
 .tray{border:1px dashed var(--line);border-radius:14px;padding:10px;margin-top:12px;min-height:70px}.tray .gtiles{grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}
 .steps{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.steps span{border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:13.5px;background:var(--card)}.steps span.on{background:var(--side);color:var(--sideInk);border-color:var(--side)}.steps span.done{background:var(--lime)}
 .drop{display:grid;place-items:center;text-align:center;gap:6px;border:2px dashed var(--line);border-radius:18px;padding:28px 16px;cursor:pointer;background:var(--bg)}.drop.over{border-color:var(--limeD);background:var(--lime)}
@@ -671,17 +671,18 @@ function grid(){const pf=tab('grid','Instagram'),open=S.items.filter(i=>i.stage!
     const t=SNAP.posts.filter(p=>p.date===k&&(pf==='All'||p.platform===pf)).map(pTile).join('')+open.filter(i=>i.date===k).map(i=>gTile(i)).join('');
     cells+=`<div class="dc ${d.getMonth()!==m-1?'out':''} ${k===today?'today':''}" data-day="${k}"><span class="n">${d.getDate()}</span>${t?`<div class="gtiles">${t}</div>`:''}</div>`}
   const undated=open.filter(i=>!i.date);
-  const plan=S.items.filter(i=>i.platform==='Instagram'&&i.stage!=='Posted'&&i.date).sort((a,b)=>b.date.localeCompare(a.date));
-  const live=SNAP.posts.filter(p=>p.platform==='Instagram').sort((a,b)=>b.date.localeCompare(a.date));
-  const A=SNAP.accounts.Instagram||{};
-  return`<div class="head"><div><h1>Grid Planner</h1><p class="lede">Month at a glance. Drag a post to another day to move it, or tap it to add a cover. Your grid on the right shows how your profile will look.</p></div><div class="row"><a class="btn" href="#thumbs">▣ Make a cover</a><button class="btn dk" data-act="newidea">+ New post</button></div></div>
+  const gp=pf==='All'?'Instagram':pf;
+  const plan=S.items.filter(i=>i.platform===gp&&i.stage!=='Posted'&&i.date).sort((a,b)=>b.date.localeCompare(a.date));
+  const live=SNAP.posts.filter(p=>p.platform===gp).sort((a,b)=>b.date.localeCompare(a.date));
+  const A=SNAP.accounts[gp]||{};
+  return`<div class="head"><div><h1>Grid Planner</h1><p class="lede">Month at a glance. Drag a post to another day to move it, or tap it to add a cover. The grid on the right shows how your ${pf==='All'?'Instagram':pf} profile will look.</p></div><div class="row"><a class="btn" href="#thumbs">▣ Make a cover</a><button class="btn dk" data-act="newidea">+ New post</button></div></div>
   <div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="row"><button class="btn sm" data-mon="-1" aria-label="Previous month">‹</button><h2 style="min-width:190px;text-align:center">${first.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</h2><button class="btn sm" data-mon="1" aria-label="Next month">›</button><button class="btn sm" data-mon="0">Today</button></div>${tabs('grid',[['Instagram'],['TikTok'],['Pinterest'],['All']],'Instagram')}</div>
   <div class="gp"><div><div class="cal gcal">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="dh">${d}</div>`).join('')}${cells}</div>
     <div class="legend"><span><i class="sd"></i>Idea</span><span><i class="sd s-work"></i>In progress</span><span><i class="sd s-ready"></i>Scheduled</span><span><i class="sd s-live"></i>Live</span><span><i class="sd s-late"></i>Late</span></div>
     <div class="tray" data-day=""><h3 style="margin-bottom:6px">Not on the calendar yet <span class="note">${undated.length?'drag one onto a day':'drop a post here to take it off the calendar'}</span></h3>${undated.length?`<div class="gtiles">${undated.map(i=>gTile(i)).join('')}</div>`:''}</div></div>
-   <div class="card igp"><div class="igh"><div class="av">tl</div><div><b>tahitis.lab</b><div class="nums"><span><b>${fmtN(A.posts??live.length)}</b>posts</span><span><b>${fmtN(A.followers??0)}</b>followers</span><span><b>${fmtN(A.following??0)}</b>following</span></div></div></div>
-    <p class="note" style="margin:0 0 8px">${plan.length?`${plan.length} planned post${plan.length===1?'':'s'} (dashed) on top of what's live. Drag one onto another to swap their dates.`:'Plan an Instagram post to see it on your grid.'}</p>
-    <div class="iggrid">${plan.map(i=>gTile(i,'plan')).join('')}${live.map(pTile).join('')}</div></div></div>`}
+   <div class="card igp"><h3 style="margin-bottom:10px">Your ${gp} ${gp==='Pinterest'?'pins':'grid'}${pf==='All'?' <span class="note">pick a platform above to see its grid</span>':''}</h3><div class="igh"><div class="av">tl</div><div><b>tahitis.lab</b><div class="nums"><span><b>${fmtN(A.posts??live.length)}</b>${gp==='TikTok'?'videos':gp==='Pinterest'?'pins':'posts'}</span><span><b>${fmtN(A.followers??0)}</b>followers</span><span><b>${fmtN(A.following??0)}</b>following</span></div></div></div>
+    <p class="note" style="margin:0 0 8px">${plan.length?`${plan.length} planned post${plan.length===1?'':'s'} (dashed) on top of what's live. Drag one onto another to swap their dates.`:`Plan a ${gp} post to see it here.`}</p>
+    <div class="iggrid ${gp==='Pinterest'?'pins':''}">${plan.map(i=>gTile(i,'plan')).join('')}${live.map(pTile).join('')}</div></div></div>`}
 function coverDialog(id){const it=S.items.find(x=>x.id===id);if(!it)return;const d=$('#dlg');if(d.open)d.close();
   d.innerHTML=`<form method="dialog" style="padding:20px;display:grid;gap:12px"><div class="row" style="justify-content:space-between"><h2>${esc(it.title||'Untitled')}</h2><button class="btn sm" value="x" formnovalidate aria-label="Close">✕</button></div>
   <div class="row" style="align-items:flex-start;gap:14px"><div class="gt ${hue(it.id)}" style="width:120px;cursor:default"><span class="tt" style="font-size:12px">${esc(it.title||'')}</span>${COV[id]?`<img src="${COV[id]}" alt="Cover">`:''}</div>
