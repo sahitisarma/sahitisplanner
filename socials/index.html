@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>tahitis.lab socials</title>
 <meta name="claude:search" content="A social media command center for one creator covering Instagram, TikTok and Pinterest. It shows real follower and post stats, a post audit against typical performance, a content planner with ideas, research, develop and film steps, a content calendar, and trending topics. Dark green sidebar with pink, lime and peach cards on cream, like a creator analytics app.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Rubik:wght@800&display=swap">
 <style>
 /* VOICE: a creator's own command center: warm, tidy, numbers first, friendly words.
    IDEA: the reference "command center" app in tahitis.lab's colours (the forest green and lime of the logo).
@@ -128,6 +128,41 @@ dialog{border:0;border-radius:20px;padding:0;width:min(560px,94vw);background:va
 pre,.scroll{overflow-x:auto}
 .noai [data-ai-item],.noai [data-ai-audit],.noai [data-angle],.noai [data-act=explain],.noai [data-act=suggest],.noai .ai{display:none!important}
 .sync a{color:inherit}
+/* grid planner + thumbnail studio */
+.gp{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}
+.gcal .dc{min-height:118px;transition:background .12s}.gcal .dc.over,.tray.over{background:var(--lime)}
+.gtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:4px;margin-top:4px}
+.gt{position:relative;display:block;aspect-ratio:3/4;border-radius:7px;overflow:hidden;border:1px solid var(--line);background:var(--peach);padding:0;text-decoration:none;color:#1F2A22;font-size:10px;line-height:1.15;text-align:left;cursor:grab}
+.gt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gt .tt{position:absolute;inset:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;font-weight:700;word-break:break-word}
+.gt.c1{background:#F9D3DD}.gt.c2{background:#E3EFB8}.gt.c3{background:#F7E1CC}.gt.c4{background:#1F3A2E;color:#C9E86B}
+.gt .sd{position:absolute;right:3px;bottom:3px;width:9px;height:9px;border-radius:50%;border:1.5px solid #fff}
+.sd.s-work{background:#E0A877}.sd.s-ready{background:#9CBF3B}.sd.s-live{background:#2E7D4F}.sd.s-late{background:var(--warn)}
+.gt .fm{position:absolute;right:3px;top:2px;font-size:10px;color:#fff;text-shadow:0 1px 2px #0008}
+.gt.posted{cursor:pointer}.gt.dragging{opacity:.4}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--soft);margin-top:10px}.legend span{display:flex;align-items:center;gap:6px}.legend .sd{position:static;display:inline-block;width:10px;height:10px;border-radius:50%;border:0}.sd{background:#B8B8B0}
+.igp{position:sticky;top:12px}
+.igh{display:flex;gap:12px;align-items:center;margin-bottom:10px}.igh .av{width:54px;height:54px;font-size:20px;background:#1F3A2E}
+.igh .nums{display:flex;gap:14px;font-size:12.5px;color:var(--soft)}.igh .nums b{display:block;color:var(--ink);font-size:15px}
+.iggrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;border-radius:6px;overflow:hidden}
+.iggrid .gt{border-radius:0;border:0;font-size:11px}.iggrid .gt.plan{outline:2px dashed #E2879F;outline-offset:-2px}
+.iggrid .gt .dl{position:absolute;left:3px;bottom:3px;background:#1F3A2Ecc;color:#EEF3E6;border-radius:6px;padding:0 5px;font-size:10px;font-weight:700}
+.iggrid .gt.new{outline:3px solid #9CBF3B;outline-offset:-3px}
+.tray{border:1px dashed var(--line);border-radius:14px;padding:10px;margin-top:12px;min-height:70px}.tray .gtiles{grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.steps span{border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:13.5px;background:var(--card)}.steps span.on{background:var(--side);color:var(--sideInk);border-color:var(--side)}.steps span.done{background:var(--lime)}
+.drop{display:grid;place-items:center;text-align:center;gap:6px;border:2px dashed var(--line);border-radius:18px;padding:28px 16px;cursor:pointer;background:var(--bg)}.drop.over{border-color:var(--limeD);background:var(--lime)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.frames{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.fr{position:relative;padding:0;border:2px solid transparent;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:9/16}.fr img{width:100%;height:100%;object-fit:cover;display:block}
+.fr.on{border-color:var(--limeD);box-shadow:0 0 0 3px #9CBF3B55}.fr small{position:absolute;left:4px;bottom:4px;right:4px;background:#000a;color:#fff;border-radius:6px;font-size:11px;padding:1px 5px;text-align:left}
+.covers{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.cv{align-self:start;padding:0;border:2px solid transparent;border-radius:14px;background:none;text-align:left}.cv.on{border-color:var(--limeD)}
+.cvw{position:relative;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:#222}.cvw canvas{width:100%;height:100%;display:block}
+.crop .cvw::before,.crop .cvw::after{content:"";position:absolute;left:0;right:0;height:12.5%;background:#000a;pointer-events:none}.crop .cvw::before{top:0;border-bottom:1.5px dashed #C9E86B}.crop .cvw::after{bottom:0;border-top:1.5px dashed #C9E86B}
+.cv b{display:block;font-size:13px;margin:6px 4px 0}.cv .note{display:block;margin:0 4px 4px}
+.cvbig{width:min(300px,100%)}
+@media(max-width:1100px){.gp{grid-template-columns:minmax(0,1fr)}.igp{position:static;max-width:420px}.frames{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:780px){.gcal .dc{min-height:76px;padding:3px}.gtiles{grid-template-columns:repeat(auto-fill,minmax(26px,1fr));gap:2px}.gt .tt{font-size:8px;inset:2px}.gt .fm{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:1100px){.audit{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}.audit .fix{grid-column:1/-1}}
 @media(max-width:980px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.g2,.g3,.dev{grid-template-columns:minmax(0,1fr)}.audit{grid-template-columns:minmax(0,1fr)}}
@@ -222,7 +257,7 @@ function win(days,offset=0,pl){const to=addD(today,-offset*days),from=days>=9999
 const rangeLbl=()=>range>=9999?'all time':`last ${range} days`;
 
 // ---------- navigation ----------
-const NAV=[['Analytics'],['overview','Overview','◫'],['platforms','Platforms','◎'],['posts','Posts','☰'],['Strategy'],['recs','Recommendations','★'],['calendar','Content Planner','▤'],['ideas','Ideas','✦',1],['research','Research','⌕',1],['develop','Develop','✎',1],['film','Film','◉',1],['calendar','Calendar','▦',1],['trending','Trending Topics','♨']];
+const NAV=[['Analytics'],['overview','Overview','◫'],['platforms','Platforms','◎'],['posts','Posts','☰'],['Strategy'],['recs','Recommendations','★'],['calendar','Content Planner','▤'],['ideas','Ideas','✦',1],['research','Research','⌕',1],['develop','Develop','✎',1],['film','Film','◉',1],['calendar','Calendar','▦',1],['grid','Grid Planner','▩',1],['thumbs','Thumbnail Studio','▣',1],['trending','Trending Topics','♨']];
 const state={tab:{},sel:null,audit:null,calMonth:today.slice(0,7)};
 function route(){const h=location.hash.slice(1);if(h.startsWith('audit-')){state.audit=h.slice(6);return'audit'}return NAV.some(n=>n[0]===h)?h:'overview'}
 function side(){const r=route(),open=S.items.filter(i=>i.stage!=='Posted');
@@ -235,8 +270,8 @@ function side(){const r=route(),open=S.items.filter(i=>i.stage!=='Posted');
   h+=`<div class="promo"><b>Linked to Sahiti's Planner</b>Ideas here use your planner's stages and pillars. Send them over in one go.<button data-act="sendall">Send open ideas to planner</button></div>`;
   $('#side').innerHTML=h}
 function render(){side();const r=route();const m=$('#main');
-  m.innerHTML=({overview,platforms,posts:postsV,audit,recs,ideas,research,develop,film,calendar,trending})[r]();
-  m.querySelectorAll('[data-chart]').forEach(drawLine);if(r==='calendar'&&tab('calendar','Calendar')==='Pipeline')wireBoard()}
+  m.innerHTML=({overview,platforms,posts:postsV,audit,recs,ideas,research,develop,film,calendar,trending,grid,thumbs})[r]();
+  m.querySelectorAll('[data-chart]').forEach(drawLine);if(r==='calendar'&&tab('calendar','Calendar')==='Pipeline')wireBoard();if(r==='thumbs')tsDraw()}
 const tab=(page,def)=>state.tab[page]||def;
 const tabs=(page,list,def)=>`<div class="tabs">${list.map(([k,c])=>`<button class="${tab(page,def)===k?'on':''}" data-tab="${page}" data-v="${k}">${k}${c!=null?`<span class="c">${c}</span>`:''}</button>`).join('')}</div>`;
 const rangeSel=()=>`<select class="inline" data-range aria-label="Date range">${[[7,'Last 7 days'],[30,'Last 30 days'],[90,'Last 90 days'],[9999,'All time']].map(([v,l])=>`<option value="${v}" ${range===v?'selected':''}>${l}</option>`).join('')}</select>`;
@@ -613,6 +648,143 @@ async function suggest(){const box=$('#sugg');box.innerHTML='<div class="card re
 async function angle(id){const tp=S.topics.find(t=>t.id===id);const btn=document.querySelector(`[data-angle="${CSS.escape(id)}"]`);let sm=null;try{sm=await window.claude?.use('sample')}catch(e){}
   if(!sm){toast('Claude is not available here');return}btn.textContent='Thinking…';
   try{const r=await sm(`${VOICE}\n\nTrending topic on ${tp.platform}: ${tp.text} ${tp.tag||''}\nTheir posts:\n${PAST()}\n\nGive one suggested angle for tahitis.lab in one sentence under 20 words. No quotes.`,{modelTier:'quick'});tp.angle=r.text.trim().slice(0,240);saveMeta();render()}catch(e){toast('Claude could not answer just now');btn.textContent='✦ Suggest angle'}}
+
+// ---------- covers (kept on this device, in IndexedDB) ----------
+const COV={};let covDb=null;
+function covOpen(){return new Promise(res=>{try{const r=indexedDB.open('sp-socials',1);r.onupgradeneeded=()=>r.result.createObjectStore('covers');r.onsuccess=()=>{covDb=r.result;res(covDb)};r.onerror=()=>res(null)}catch(e){res(null)}})}
+async function covLoad(){const db=await covOpen();if(!db)return;try{const req=db.transaction('covers').objectStore('covers').openCursor();req.onsuccess=()=>{const c=req.result;if(c){if(c.value instanceof Blob)COV[c.key]=URL.createObjectURL(c.value);c.continue()}else if(['grid','thumbs'].includes(route()))render()}}catch(e){}}
+function covPut(id,blob){if(COV[id])URL.revokeObjectURL(COV[id]);COV[id]=URL.createObjectURL(blob);try{covDb&&covDb.transaction('covers','readwrite').objectStore('covers').put(blob,id)}catch(e){}}
+function covDel(id){if(COV[id])URL.revokeObjectURL(COV[id]);delete COV[id];try{covDb&&covDb.transaction('covers','readwrite').objectStore('covers').delete(id)}catch(e){}}
+const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
+function crop34(src,w,h){const c=document.createElement('canvas');c.width=600;c.height=800;let sw=w,sh=w*4/3;if(sh>h){sh=h;sw=h*3/4}c.getContext('2d').drawImage(src,(w-sw)/2,(h-sh)/2,sw,sh,0,0,600,800);return new Promise(r=>c.toBlob(r,'image/jpeg',.86))}
+async function fileCover(id,file){try{const u=URL.createObjectURL(file);const im=await loadImg(u);const b=await crop34(im,im.naturalWidth,im.naturalHeight);URL.revokeObjectURL(u);covPut(id,b);render();toast(covDb?'Cover added':'Cover added for now. This browser won\'t keep it after you close the page.')}catch(e){toast('That picture could not be read. Try a JPG or PNG.')}}
+
+// ---------- grid planner ----------
+const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return 'c'+(1+h%4)};
+const stCls=i=>i.stage==='Posted'?'s-live':i.date&&i.date<today?'s-late':i.stage==='Scheduled'?'s-ready':i.stage==='Idea'?'':'s-work';
+const fmIc=f=>/Reel|Video/.test(f||'')?'▶':f==='Carousel'?'❐':'';
+const gTile=(i,extra='')=>`<button class="gt ${hue(i.id)} ${extra}" draggable="true" data-gid="${esc(i.id)}" title="${esc((i.title||'Untitled')+(i.date?' · '+fmtWD(i.date):'')+' · '+i.stage)}"><span class="tt">${esc(i.title||'Untitled')}</span>${COV[i.id]?`<img src="${COV[i.id]}" alt="">`:''}<span class="fm">${fmIc(i.format)}</span>${extra.includes('plan')&&i.date?`<span class="dl">${esc(pk(i.date).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</span>`:''}<i class="sd ${stCls(i)}"></i></button>`;
+const pTile=p=>`<a class="gt posted ${hue(p.k)}" href="${esc(p.url)}" target="_blank" rel="noopener" title="${esc(p.title)} · posted ${esc(fmtWD(p.date))}" draggable="false"><span class="tt">${esc(p.title)}</span>${p.thumb?`<img src="${esc(p.thumb)}" alt="" loading="lazy" onerror="this.remove()">`:''}<span class="fm">${fmIc(p.format)}</span><i class="sd s-live"></i></a>`;
+function grid(){const pf=tab('grid','Instagram'),open=S.items.filter(i=>i.stage!=='Posted'&&(pf==='All'||i.platform===pf));
+  const[y,m]=state.calMonth.split('-').map(Number);const first=new Date(y,m-1,1),start=new Date(y,m-1,1-((first.getDay()+6)%7));
+  let cells='';for(let n=0;n<42;n++){const d=new Date(start);d.setDate(start.getDate()+n);if(n%7===0&&n>0&&d.getMonth()!==m-1)break;const k=dkey(d);
+    const t=SNAP.posts.filter(p=>p.date===k&&(pf==='All'||p.platform===pf)).map(pTile).join('')+open.filter(i=>i.date===k).map(i=>gTile(i)).join('');
+    cells+=`<div class="dc ${d.getMonth()!==m-1?'out':''} ${k===today?'today':''}" data-day="${k}"><span class="n">${d.getDate()}</span>${t?`<div class="gtiles">${t}</div>`:''}</div>`}
+  const undated=open.filter(i=>!i.date);
+  const plan=S.items.filter(i=>i.platform==='Instagram'&&i.stage!=='Posted'&&i.date).sort((a,b)=>b.date.localeCompare(a.date));
+  const live=SNAP.posts.filter(p=>p.platform==='Instagram').sort((a,b)=>b.date.localeCompare(a.date));
+  const A=SNAP.accounts.Instagram||{};
+  return`<div class="head"><div><h1>Grid Planner</h1><p class="lede">Month at a glance. Drag a post to another day to move it, or tap it to add a cover. Your grid on the right shows how your profile will look.</p></div><div class="row"><a class="btn" href="#thumbs">▣ Make a cover</a><button class="btn dk" data-act="newidea">+ New post</button></div></div>
+  <div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="row"><button class="btn sm" data-mon="-1" aria-label="Previous month">‹</button><h2 style="min-width:190px;text-align:center">${first.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</h2><button class="btn sm" data-mon="1" aria-label="Next month">›</button><button class="btn sm" data-mon="0">Today</button></div>${tabs('grid',[['Instagram'],['TikTok'],['Pinterest'],['All']],'Instagram')}</div>
+  <div class="gp"><div><div class="cal gcal">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="dh">${d}</div>`).join('')}${cells}</div>
+    <div class="legend"><span><i class="sd"></i>Idea</span><span><i class="sd s-work"></i>In progress</span><span><i class="sd s-ready"></i>Scheduled</span><span><i class="sd s-live"></i>Live</span><span><i class="sd s-late"></i>Late</span></div>
+    <div class="tray" data-day=""><h3 style="margin-bottom:6px">Not on the calendar yet <span class="note">${undated.length?'drag one onto a day':'drop a post here to take it off the calendar'}</span></h3>${undated.length?`<div class="gtiles">${undated.map(i=>gTile(i)).join('')}</div>`:''}</div></div>
+   <div class="card igp"><div class="igh"><div class="av">tl</div><div><b>tahitis.lab</b><div class="nums"><span><b>${fmtN(A.posts??live.length)}</b>posts</span><span><b>${fmtN(A.followers??0)}</b>followers</span><span><b>${fmtN(A.following??0)}</b>following</span></div></div></div>
+    <p class="note" style="margin:0 0 8px">${plan.length?`${plan.length} planned post${plan.length===1?'':'s'} (dashed) on top of what's live. Drag one onto another to swap their dates.`:'Plan an Instagram post to see it on your grid.'}</p>
+    <div class="iggrid">${plan.map(i=>gTile(i,'plan')).join('')}${live.map(pTile).join('')}</div></div></div>`}
+function coverDialog(id){const it=S.items.find(x=>x.id===id);if(!it)return;const d=$('#dlg');if(d.open)d.close();
+  d.innerHTML=`<form method="dialog" style="padding:20px;display:grid;gap:12px"><div class="row" style="justify-content:space-between"><h2>${esc(it.title||'Untitled')}</h2><button class="btn sm" value="x" formnovalidate aria-label="Close">✕</button></div>
+  <div class="row" style="align-items:flex-start;gap:14px"><div class="gt ${hue(it.id)}" style="width:120px;cursor:default"><span class="tt" style="font-size:12px">${esc(it.title||'')}</span>${COV[id]?`<img src="${COV[id]}" alt="Cover">`:''}</div>
+  <div style="flex:1;display:grid;gap:10px;min-width:180px"><label>Post date<input type="date" id="cvDate" value="${esc(it.date||'')}"></label><p class="note" style="margin:0"><span class="pill p-${it.platform}">${it.platform}</span> ${esc(it.format||'')} · ${esc(it.stage)}</p></div></div>
+  <div class="row"><label class="btn sm" style="display:inline-flex;align-items:center;color:inherit">🖼 ${COV[id]?'Change':'Add'} cover picture<input type="file" accept="image/*" id="cvFile" style="display:none"></label><button class="btn sm" type="button" data-cv-studio="${esc(id)}">▣ Make one in Thumbnail Studio</button>${COV[id]?`<button class="btn sm" type="button" data-cv-del="${esc(id)}">Remove cover</button>`:''}</div>
+  <p class="note" style="margin:0">Covers stay on this device. They are not uploaded anywhere.</p>
+  <div class="row" style="justify-content:flex-end"><button class="btn" type="button" data-edit="${esc(id)}">Edit post</button><button class="btn dk" value="ok">Done</button></div></form>`;
+  d.returnValue='';d.showModal();$('#cvFile').onchange=e=>{const f=e.target.files[0];if(f){d.close();fileCover(id,f)}};
+  d.onclose=()=>{if(d.returnValue==='ok'){const v=$('#cvDate')?.value||'';if(v!==(it.date||'')){it.date=v;saveItem(it);sendToPlanner([toPlanner(it)],v?`Moved to ${fmtWD(v)} and updated in your planner`:'Taken off the calendar');render()}}d.onclose=null}}
+function moveTo(id,day){const it=S.items.find(x=>x.id===id);if(!it||it.date===day)return;it.date=day;saveItem(it);sendToPlanner([toPlanner(it)],day?`Moved "${it.title||'post'}" to ${fmtWD(day)}`:'Taken off the calendar');render()}
+function swapDates(a,b){const x=S.items.find(i=>i.id===a),y=S.items.find(i=>i.id===b);if(!x||!y||x===y)return;[x.date,y.date]=[y.date,x.date];saveItem(x);saveItem(y);sendToPlanner([toPlanner(x),toPlanner(y)],'Swapped their dates');render()}
+let gDrag=null;
+document.addEventListener('dragstart',e=>{const t=e.target.closest&&e.target.closest('[data-gid]');if(!t)return;gDrag=t.dataset.gid;e.dataTransfer.setData('text/plain',gDrag);e.dataTransfer.effectAllowed='move';t.classList.add('dragging')});
+document.addEventListener('dragend',e=>{document.querySelectorAll('.dragging,.over').forEach(x=>x.classList.remove('dragging','over'));gDrag=null});
+document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.closest('.drop');if(z){e.preventDefault();z.classList.add('over');return}if(!gDrag)return;const t=e.target.closest('.iggrid .gt.plan,[data-day]');if(t){e.preventDefault();document.querySelectorAll('.over').forEach(x=>x!==t&&x.classList.remove('over'));t.classList.add('over')}});
+document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('.drop,[data-day]');if(z&&!z.contains(e.relatedTarget))z.classList.remove('over')});
+document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('.drop');if(z){e.preventDefault();z.classList.remove('over');const f=e.dataTransfer.files[0];if(f)tsFile(f);return}if(!gDrag)return;const id=gDrag;const sw=e.target.closest('.iggrid .gt.plan');if(sw){e.preventDefault();swapDates(id,sw.dataset.gid);return}const c=e.target.closest('[data-day]');if(c){e.preventDefault();moveTo(id,c.dataset.day)}});
+
+// ---------- thumbnail studio ----------
+const TS={src:null,kind:'',name:'',frames:[],pick:-1,base:null,title:'',kicker:'',idea:'',sel:'',crop:true,busy:'',err:''};
+const TSV=document.createElement('video');TSV.muted=true;TSV.playsInline=true;TSV.preload='auto';TSV.setAttribute('playsinline','');
+const STY=[['bubble','Bubble doodle','Chunky title, handwritten kicker, doodles'],['split','Split around you','Title above and below your face'],['box','Bold box','Black on a lime box'],['serif','Editorial','Serif title over a soft fade'],['brand','tahitis.lab','Your forest green and lime'],['soft','Soft caption','Small, clean caption pill']];
+const tsFav=()=>{try{return localStorage.getItem('sp-socials-thumbfav')||''}catch(e){return''}};
+function tsStyles(){const f=tsFav();return f?[...STY.filter(s=>s[0]===f),...STY.filter(s=>s[0]!==f)]:STY}
+function tsSeek(t){return new Promise(res=>{const to=setTimeout(res,4000);TSV.onseeked=()=>{clearTimeout(to);TSV.onseeked=null;res()};TSV.currentTime=t})}
+function tsGrab(maxH){const w=TSV.videoWidth,h=TSV.videoHeight,s=Math.min(1,maxH/h);const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext('2d').drawImage(TSV,0,0,c.width,c.height);return c}
+function tsScore(c){const W=72,H=128,s=document.createElement('canvas');s.width=W;s.height=H;const x=s.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0,W,H);const d=x.getImageData(0,0,W,H).data,g=new Float32Array(W*H);let mean=0;
+  for(let i=0;i<W*H;i++){g[i]=(d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114)/255;mean+=g[i]}mean/=W*H;let sum=0,sq=0,n=0,top=0,tn=0;
+  for(let yy=1;yy<H-1;yy++)for(let xx=1;xx<W-1;xx++){const i=yy*W+xx,l=4*g[i]-g[i-1]-g[i+1]-g[i-W]-g[i+W];sum+=l;sq+=l*l;n++;if(yy<H*.28){top+=Math.abs(l);tn++}}
+  const sharp=sq/n-(sum/n)**2,all=Math.sqrt(sq/n)||1e-3;return{sharp,light:1-Math.min(1,Math.abs(mean-.5)*2.2),room:1/(1+(top/tn)/all)}}
+async function tsFile(f){if(!f)return;if(TS.src)URL.revokeObjectURL(TS.src);Object.assign(TS,{src:URL.createObjectURL(f),name:f.name,frames:[],pick:-1,base:null,sel:'',err:'',kind:/^image\//.test(f.type)||/\.(jpe?g|png|heic|webp)$/i.test(f.name)?'image':'video'});
+  if(location.hash!=='#thumbs')location.hash='thumbs';
+  if(TS.kind==='image'){try{const im=await loadImg(TS.src);const c=document.createElement('canvas');const s=Math.min(1,1920/im.naturalHeight);c.width=im.naturalWidth*s;c.height=im.naturalHeight*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);TS.base=c;TS.sel=tsStyles()[0][0]}catch(e){TS.err='That picture could not be read. Try a JPG or PNG.'}render();return}
+  TS.busy='Finding your best frames…';render();
+  try{TSV.src=TS.src;await new Promise((res,rej)=>{TSV.onloadeddata=res;TSV.onerror=()=>rej(new Error('decode'));TSV.load();setTimeout(()=>rej(new Error('timeout')),20000)});
+    try{await TSV.play();TSV.pause()}catch(e){}
+    const dur=TSV.duration&&isFinite(TSV.duration)?TSV.duration:1,N=Math.min(24,Math.max(6,Math.round(dur*2))),out=[];
+    for(let k=0;k<N;k++){const t=dur*(.03+.94*k/(N-1||1));await tsSeek(t);const c=tsGrab(480);out.push({t,c,...tsScore(c)});TS.busy=`Finding your best frames… ${Math.round(100*(k+1)/N)}%`;const b=$('#tsBusy');if(b)b.textContent=TS.busy}
+    const mx=Math.max(...out.map(o=>o.sharp))||1;out.forEach(o=>o.score=.5*o.sharp/mx+.25*o.light+.25*o.room);
+    const gap=dur/14,best=[];[...out].sort((a,b)=>b.score-a.score).forEach(o=>{if(best.length<6&&best.every(b=>Math.abs(b.t-o.t)>=gap))best.push(o)});best.sort((a,b)=>a.t-b.t);
+    const top=(f)=>best.reduce((a,b)=>b[f]>a[f]?b:a,best[0]);const tags=new Map();tags.set(top('score'),'Best overall');if(!tags.has(top('sharp')))tags.set(top('sharp'),'Sharpest');if(!tags.has(top('room')))tags.set(top('room'),'Most room for a title');if(!tags.has(top('light')))tags.set(top('light'),'Best light');
+    TS.frames=best.map(o=>({t:o.t,url:o.c.toDataURL('image/jpeg',.8),tag:tags.get(o)||''}));TS.busy='';TS.pick=-1;await tsPick(best.indexOf(top('score')))}
+  catch(e){TS.busy='';TS.err="This browser couldn't open that video. iPhone videos (.mov) open best in Safari. You can also drop in a screenshot of the moment you want."}
+  render()}
+async function tsPick(i){if(!TS.frames[i])return;TS.pick=i;TS.busy='Getting that frame in full size…';render();await tsSeek(TS.frames[i].t);TS.base=tsGrab(1920);TS.busy='';if(!TS.sel)TS.sel=tsStyles()[0][0];render()}
+function tsFit(x,text,font,maxW,maxLines,big,small){for(let s=big;s>=small;s-=4){x.font=font(s);const words=String(text).split(/\s+/).filter(Boolean),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(x.measureText(t).width<=maxW||!cur)cur=t;else{lines.push(cur);cur=w}}if(cur)lines.push(cur);if(lines.length<=maxLines&&lines.every(l=>x.measureText(l).width<=maxW))return{s,lines}}x.font=font(small);return{s:small,lines:[String(text)]}}
+function tsBg(x,base){const W=1080,H=1920;x.fillStyle='#1F3A2E';x.fillRect(0,0,W,H);if(!base)return;const r=Math.max(W/base.width,H/base.height),w=base.width*r,h=base.height*r;x.drawImage(base,(W-w)/2,(H-h)/2,w,h)}
+function tsStar(x,cx,cy,r,col){x.save();x.strokeStyle=col;x.lineWidth=7;x.lineCap='round';x.beginPath();x.moveTo(cx-r,cy);x.lineTo(cx+r,cy);x.moveTo(cx,cy-r);x.lineTo(cx,cy+r);x.moveTo(cx-r*.55,cy-r*.55);x.lineTo(cx+r*.55,cy+r*.55);x.moveTo(cx+r*.55,cy-r*.55);x.lineTo(cx-r*.55,cy+r*.55);x.stroke();x.restore()}
+function tsRender(c,st){const x=c.getContext('2d'),W=1080,title=(TS.title||'your title here').trim(),kick=(TS.kicker||'').trim();c.width=1080;c.height=1920;tsBg(x,TS.base);x.textAlign='center';x.textBaseline='alphabetic';x.lineJoin='round';
+  const R=s=>`800 ${s}px Rubik, "DM Sans", sans-serif`,CV=s=>`600 ${s}px Caveat, cursive`,FR=s=>`600 ${s}px Fraunces, Georgia, serif`,DM=s=>`700 ${s}px "DM Sans", sans-serif`;
+  if(st==='bubble'){const T=tsFit(x,title.toLowerCase(),R,900,3,150,80);let y=300;if(kick){x.save();x.translate(W/2,y+40);x.rotate(-.05);x.font=CV(92);x.lineWidth=14;x.strokeStyle='#1F2A22';x.strokeText(kick,0,0);x.fillStyle='#C9E86B';x.fillText(kick,0,0);x.restore();y+=70}
+    x.font=R(T.s);T.lines.forEach((l,i)=>{const yy=y+T.s*(i+1)*1.02;x.lineWidth=T.s*.16;x.strokeStyle='#1F2A22';x.strokeText(l,W/2,yy);x.fillStyle='#fff';x.fillText(l,W/2,yy)});
+    const yb=y+T.s*T.lines.length*1.02+40;x.save();x.strokeStyle='#fff';x.lineWidth=12;x.lineCap='round';x.beginPath();for(let k=0;k<=24;k++){const xx=W/2-300+k*25,yy=yb+Math.sin(k*.9)*14;k?x.lineTo(xx,yy):x.moveTo(xx,yy)}x.stroke();x.restore();tsStar(x,150,280,34,'#fff');tsStar(x,950,yb+10,26,'#C9E86B');return}
+  if(st==='split'){const w=title.split(/\s+/),h=Math.ceil(w.length/2),a=w.slice(0,h).join(' '),b=w.slice(h).join(' ')||'';const A=tsFit(x,a.toUpperCase(),R,940,2,170,80),B=tsFit(x,b.toUpperCase(),R,940,2,170,80),s=Math.min(A.s,B.s);
+    x.shadowColor='#0009';x.shadowBlur=30;x.fillStyle='#fff';x.font=R(s);A.lines.forEach((l,i)=>x.fillText(l,W/2,300+s*(i+1)*.98));const by=1640-s*.98*(B.lines.length-1);B.lines.forEach((l,i)=>x.fillText(l,W/2,by+s*i*.98));x.shadowBlur=0;
+    if(kick){x.font=CV(78);const kw=x.measureText(kick).width+60;x.fillStyle='#C9E86B';x.beginPath();x.roundRect(W/2-kw/2,by-s-110,kw,92,46);x.fill();x.fillStyle='#1F2A22';x.fillText(kick,W/2,by-s-42)}return}
+  if(st==='box'){const T=tsFit(x,title,R,820,3,130,70),lh=T.s*1.08,bh=lh*T.lines.length+70,y0=330;x.save();x.translate(W/2,y0+bh/2);x.rotate(-.025);x.fillStyle='#C9E86B';x.fillRect(-470,-bh/2,940,bh);x.restore();x.fillStyle='#1F2A22';x.font=R(T.s);T.lines.forEach((l,i)=>x.fillText(l,W/2,y0+35+lh*(i+.82)));
+    if(kick){x.font=DM(46);const kw=x.measureText(kick).width+56;x.fillStyle='#fff';x.beginPath();x.roundRect(W/2-kw/2,y0-56,kw,74,37);x.fill();x.fillStyle='#1F2A22';x.fillText(kick,W/2,y0-6)}return}
+  if(st==='serif'){const g=x.createLinearGradient(0,900,0,1920);g.addColorStop(0,'#0000');g.addColorStop(.55,'#000a');g.addColorStop(1,'#000d');x.fillStyle=g;x.fillRect(0,900,W,1020);x.textAlign='left';const T=tsFit(x,title,FR,900,4,124,64),lh=T.s*1.06;let y=1640-lh*(T.lines.length-1);
+    x.fillStyle='#fff';x.font=FR(T.s);T.lines.forEach((l,i)=>x.fillText(l,90,y+lh*i));if(kick){x.font=DM(40);x.fillStyle='#C9E86B';x.fillText(kick.toUpperCase().split('').join(String.fromCharCode(8202)),92,y-T.s-24)}return}
+  if(st==='brand'){const T=tsFit(x,title,FR,860,3,112,60),lh=T.s*1.08,ph=lh*T.lines.length+(kick?190:130);x.fillStyle='#1F3A2E';x.beginPath();x.roundRect(60,250,960,ph,40);x.fill();x.fillStyle='#C9E86B';x.font=FR(T.s);T.lines.forEach((l,i)=>x.fillText(l,W/2,250+60+lh*(i+.8)));
+    if(kick){x.font=CV(64);x.fillStyle='#F6C6D3';x.fillText(kick,W/2,250+ph-50)}x.font=DM(34);x.fillStyle='#EEF3E6';x.fillText('tahitis.lab',W/2,250+ph+56);return}
+  const T=tsFit(x,title,DM,820,3,70,44),lh=T.s*1.25,bh=lh*T.lines.length+60;x.fillStyle='#ffffffee';x.beginPath();x.roundRect(110,360,860,bh,bh>140?44:bh/2);x.fill();x.fillStyle='#1F2A22';x.font=DM(T.s);T.lines.forEach((l,i)=>x.fillText(l,W/2,360+30+lh*(i+.78)));if(kick){x.font=CV(70);x.fillStyle='#fff';x.shadowColor='#0008';x.shadowBlur=18;x.fillText(kick,W/2,330);x.shadowBlur=0}}
+let tsFontsOk=false;
+async function tsDraw(){if(!TS.base)return;if(!tsFontsOk){try{await Promise.all(['800 80px Rubik','600 80px Caveat','600 80px Fraunces','700 40px "DM Sans"'].map(f=>document.fonts.load(f)))}catch(e){}tsFontsOk=true}
+  document.querySelectorAll('canvas[data-sty]').forEach(c=>tsRender(c,c.dataset.sty));tsGrid()}
+function tsGrid(){const g=$('#tsGrid');const c=document.querySelector(`canvas[data-sty="${CSS.escape(TS.sel)}"]`);if(!g||!c)return;const s=document.createElement('canvas');s.width=300;s.height=400;s.getContext('2d').drawImage(c,0,240,1080,1440,0,0,300,400);const t=g.querySelector('.new img');if(t)t.src=s.toDataURL('image/jpeg',.85)}
+function thumbs(){const step=!TS.src?1:!TS.base?2:3;const open=S.items.filter(i=>i.stage!=='Posted');const it=S.items.find(i=>i.id===TS.idea);if(it&&!TS.title)TS.title=it.title||'';
+  const S4=STY.find(s=>s[0]===TS.sel);const fav=tsFav();
+  const live=SNAP.posts.filter(p=>p.platform==='Instagram').sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);const plan=S.items.filter(i=>i.platform==='Instagram'&&i.stage!=='Posted'&&i.date&&i.id!==TS.idea).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
+  return`<div class="head"><div><h1>Thumbnail Studio</h1><p class="lede">Drop in a video, pick your best frame, and get covers in your style. It all happens on this device, so your video is never uploaded.</p></div></div>
+  <div class="steps">${['Upload','Pick frame','Generate','Save'].map((s,i)=>`<span class="${i+1<step?'done':i+1===step?'on':''}">${i+1<step?'✓':i+1}&nbsp; ${s}</span>`).join('')}</div>
+  <div class="card" style="margin-bottom:14px"><h3>1. Upload <span class="note">Any length, any orientation</span></h3>
+   <label class="drop">${TS.src?`<b>${esc(TS.name)}</b><span class="note">Drop another video or tap to choose a different one</span>`:`<b style="font-size:17px">Drop in your video</b><span class="note">or tap to choose one. A photo works too.</span>`}<input type="file" id="tsIn" accept="video/*,image/*"></label>
+   ${TS.err?`<p style="color:var(--warn);margin:10px 0 0">${esc(TS.err)}</p>`:''}</div>
+  ${TS.busy?`<div class="card" style="margin-bottom:14px"><p id="tsBusy" style="margin:0">${esc(TS.busy)}</p></div>`:''}
+  ${TS.frames.length?`<div class="card" style="margin-bottom:14px"><h3>2. Pick frame <span class="note">Scored for sharpness, light and room for a title</span></h3><div class="frames">${TS.frames.map((f,i)=>`<button class="fr ${i===TS.pick?'on':''}" data-ts-pick="${i}" aria-label="Frame at ${f.t.toFixed(1)} seconds"><img src="${f.url}" alt=""><small>${f.tag?esc(f.tag)+' · ':''}${f.t.toFixed(1)}s</small></button>`).join('')}</div></div>`:''}
+  ${TS.base?`<div class="card" style="margin-bottom:14px"><h3>3. Generate <span class="note">1080 × 1920, titles kept inside Instagram's 3:4 profile crop</span></h3>
+   <div class="row" style="margin-bottom:12px;align-items:flex-end"><label style="flex:2;min-width:200px">Title<input id="tsTitle" value="${esc(TS.title)}" placeholder="what the video is about" maxlength="80"></label><label style="flex:1;min-width:150px">Small line on top (optional)<input id="tsKick" value="${esc(TS.kicker)}" placeholder="e.g. part 2, how i did it" maxlength="40"></label>
+   <label style="flex:1;min-width:160px">For which post?<select id="tsIdea"><option value="">None</option>${open.map(i=>`<option value="${esc(i.id)}" ${i.id===TS.idea?'selected':''}>${esc((i.title||'Untitled').slice(0,50))}</option>`).join('')}</select></label>
+   <label class="row" style="flex:none;gap:6px;color:var(--ink);font-size:14px;min-height:42px"><input type="checkbox" id="tsCrop" ${TS.crop?'checked':''} style="width:auto;min-height:0"> Show 3:4 crop</label></div>
+   <div class="covers ${TS.crop?'crop':''}">${tsStyles().map(([k,n,d])=>`<button class="cv ${k===TS.sel?'on':''}" data-ts-sel="${k}"><div class="cvw"><canvas data-sty="${k}" width="1080" height="1920"></canvas></div><b>${k===fav?'★ ':''}${esc(n)}</b><span class="note">${esc(d)}</span></button>`).join('')}</div></div>
+  <div class="card"><h3>4. Save <span class="note">Check the grid, pick one, save</span></h3>
+   <div class="row" style="align-items:flex-start;gap:20px"><div class="cvbig"><div class="iggrid" id="tsGrid"><div class="gt new c4"><img alt="Your new cover"></div>${plan.map(i=>`<div class="gt plan ${hue(i.id)}"><span class="tt">${esc(i.title||'')}</span>${COV[i.id]?`<img src="${COV[i.id]}" alt="">`:''}</div>`).join('')}${live.map(p=>`<div class="gt ${hue(p.k)}"><span class="tt">${esc(p.title)}</span>${p.thumb?`<img src="${esc(p.thumb)}" alt="" onerror="this.remove()">`:''}</div>`).join('')}</div><p class="note">How it sits on your profile (green outline).</p></div>
+   <div style="flex:1;min-width:220px;display:grid;gap:10px;align-content:start"><p style="margin:0">Style: <b>${esc(S4?S4[1]:'')}</b></p>
+    <div class="row"><button class="btn" data-ts-fav="${esc(TS.sel)}">${fav===TS.sel?'★ Favourite':'☆ Make this my favourite'}</button><button class="btn dk" data-act="tssave">⬇ Save 1080 × 1920</button></div>
+    <div class="row"><button class="btn" data-act="tsattach">🖼 Use as the cover for ${TS.idea?'"'+esc(((it||{}).title||'this post').slice(0,30))+'"':'a post'}</button></div>
+    <p class="note" style="margin:0">On iPad or iPhone, Save opens the picture. Press and hold it, then choose Save to Photos.</p></div></div></div>`:''}`}
+function tsCanvas(){return document.querySelector(`canvas[data-sty="${CSS.escape(TS.sel)}"]`)}
+function tsSave(){const c=tsCanvas();if(!c)return;c.toBlob(b=>{if(!b){toast('Could not make the picture');return}const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=`${(TS.title||'cover').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').slice(0,40)||'cover'}-1080x1920.png`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Saved your cover')},'image/png')}
+function tsAttach(){const c=tsCanvas();if(!c)return;if(!TS.idea){toast('Pick the post first, under "For which post?"');$('#tsIdea')?.focus();return}crop34Canvas(c).then(b=>{covPut(TS.idea,b);const it=S.items.find(i=>i.id===TS.idea);toast(`Cover added to "${(it&&it.title)||'your post'}". See it in Grid Planner.`);render()})}
+function crop34Canvas(c){const s=document.createElement('canvas');s.width=600;s.height=800;s.getContext('2d').drawImage(c,0,240,1080,1440,0,0,600,800);return new Promise(r=>s.toBlob(r,'image/jpeg',.86))}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const D=t.dataset;
+  if(D.gid&&!e.defaultPrevented){coverDialog(D.gid);return}
+  if(D.tsPick!=null){tsPick(+D.tsPick);return}
+  if(D.tsSel){TS.sel=D.tsSel;document.querySelectorAll('.cv').forEach(b=>b.classList.toggle('on',b.dataset.tsSel===TS.sel));render();return}
+  if(D.tsFav){try{localStorage.setItem('sp-socials-thumbfav',D.tsFav)}catch(x){}render();toast('Saved as your favourite style. It will show first next time.');return}
+  if(D.cvStudio){$('#dlg').close();TS.idea=D.cvStudio;TS.title='';location.hash='thumbs';return}
+  if(D.cvDel){covDel(D.cvDel);$('#dlg').close();render();toast('Cover removed');return}
+  if(D.act==='tssave')tsSave();else if(D.act==='tsattach')tsAttach()});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='tsIn'){tsFile(t.files[0]);return}if(t.id==='tsIdea'){TS.idea=t.value;const it=S.items.find(i=>i.id===t.value);if(it)TS.title=it.title||'';render();return}if(t.id==='tsCrop'){TS.crop=t.checked;document.querySelector('.covers')?.classList.toggle('crop',TS.crop)}});
+let tsT;document.addEventListener('input',e=>{const t=e.target;if(t.id==='tsTitle'||t.id==='tsKick'){TS[t.id==='tsTitle'?'title':'kicker']=t.value;clearTimeout(tsT);tsT=setTimeout(tsDraw,250)}});
+covLoad();
 
 // ---------- events ----------
 let ft;
