@@ -1,10 +1,10 @@
 {
- "pulled": "2026-12-09T15:41:44.408Z",
+ "pulled": "2026-12-11T20:14:01.842Z",
  "accounts": {
   "Instagram": {
    "handle": "@tahitis.lab",
    "followers": 26,
-   "following": 24,
+   "following": 26,
    "posts": 15,
    "url": "https://www.instagram.com/tahitis.lab/"
   },
@@ -33,11 +33,12 @@
    "caption": "original sound",
    "likes": 1,
    "comments": 1,
-   "views": 82,
+   "views": 87,
    "saves": 0,
    "shares": 1,
    "url": "https://www.tiktok.com/@tahitis.lab/video/7713957513992932622",
-   "pillar": "Behind the scenes"
+   "pillar": "Behind the scenes",
+   "thumb": "thumbs/tt-7713957513992932622.jpg"
   },
   {
    "k": "ig-DgGq80jxWvP",
@@ -52,7 +53,8 @@
    "saves": null,
    "shares": null,
    "url": "https://www.instagram.com/p/DgGq80jxWvP/",
-   "pillar": "Behind the scenes"
+   "pillar": "Behind the scenes",
+   "thumb": "thumbs/ig-DgGq80jxWvP.jpg"
   },
   {
    "k": "ig-DgERANsxP2z",
@@ -67,7 +69,8 @@
    "saves": null,
    "shares": null,
    "url": "https://www.instagram.com/p/DgERANsxP2z/",
-   "pillar": "Illustration"
+   "pillar": "Illustration",
+   "thumb": "thumbs/ig-DgERANsxP2z.jpg"
   },
   {
    "k": "ig-Df8x9T2BTtF",
@@ -82,22 +85,8 @@
    "saves": null,
    "shares": null,
    "url": "https://www.instagram.com/p/Df8x9T2BTtF/",
-   "pillar": "Typography"
-  },
-  {
-   "k": "ig-DfxIHMeOR3U",
-   "platform": "Instagram",
-   "format": "Reel",
-   "date": "2026-11-15",
-   "title": "messing around with clay 🥜🍇🍯",
-   "caption": "",
-   "likes": 2,
-   "comments": 0,
-   "views": 44,
-   "saves": null,
-   "shares": null,
-   "url": "https://www.instagram.com/p/DfxIHMeOR3U/",
-   "pillar": "Behind the scenes"
+   "pillar": "Typography",
+   "thumb": "thumbs/ig-Df8x9T2BTtF.jpg"
   },
   {
    "k": "ig-Dfx7sdDlU2X",
@@ -112,7 +101,24 @@
    "saves": null,
    "shares": null,
    "url": "https://www.instagram.com/p/Dfx7sdDlU2X/",
-   "pillar": "Typography"
+   "pillar": "Typography",
+   "thumb": "thumbs/ig-Dfx7sdDlU2X.jpg"
+  },
+  {
+   "k": "ig-DfxIHMeOR3U",
+   "platform": "Instagram",
+   "format": "Reel",
+   "date": "2026-11-15",
+   "title": "messing around with clay 🥜🍇🍯",
+   "caption": "",
+   "likes": 2,
+   "comments": 0,
+   "views": 44,
+   "saves": null,
+   "shares": null,
+   "url": "https://www.instagram.com/p/DfxIHMeOR3U/",
+   "pillar": "Behind the scenes",
+   "thumb": "thumbs/ig-DfxIHMeOR3U.jpg"
   },
   {
    "k": "ig-DfiZ8W_RVys",
@@ -127,7 +133,8 @@
    "saves": null,
    "shares": null,
    "url": "https://www.instagram.com/p/DfiZ8W_RVys/",
-   "pillar": "Illustration"
+   "pillar": "Illustration",
+   "thumb": "thumbs/ig-DfiZ8W_RVys.jpg"
   },
   {
    "k": "ig-DfGfPe4kS0O",
@@ -142,7 +149,8 @@
    "saves": null,
    "shares": null,
    "url": "https://www.instagram.com/p/DfGfPe4kS0O/",
-   "pillar": "Illustration"
+   "pillar": "Illustration",
+   "thumb": "thumbs/ig-DfGfPe4kS0O.jpg"
   },
   {
    "k": "ig-DfDtxW1RHef",
@@ -157,7 +165,8 @@
    "saves": null,
    "shares": null,
    "url": "https://www.instagram.com/p/DfDtxW1RHef/",
-   "pillar": "Illustration"
+   "pillar": "Illustration",
+   "thumb": "thumbs/ig-DfDtxW1RHef.jpg"
   },
   {
    "k": "ig-DfA0lxUOCqa",
@@ -172,22 +181,8 @@
    "saves": null,
    "shares": null,
    "url": "https://www.instagram.com/p/DfA0lxUOCqa/",
-   "pillar": "Illustration"
-  },
-  {
-   "k": "ig-De99gsKlUPc",
-   "platform": "Instagram",
-   "format": "Carousel",
-   "date": "2026-10-26",
-   "title": "flower poster series",
-   "caption": "tools: photoshop, illustrator",
-   "likes": 4,
-   "comments": 0,
-   "views": null,
-   "saves": null,
-   "shares": null,
-   "url": "https://www.instagram.com/p/De99gsKlUPc/",
-   "pillar": "Posters"
+   "pillar": "Illustration",
+   "thumb": "thumbs/ig-DfA0lxUOCqa.jpg"
   },
   {
    "k": "ig-De-8wUaETg-",
@@ -202,37 +197,8 @@
    "saves": null,
    "shares": null,
    "url": "https://www.instagram.com/p/De-8wUaETg-/",
-   "pillar": "Posters"
-  },
-  {
-   "k": "ig-De9z40OxyHy",
-   "platform": "Instagram",
-   "format": "Reel",
-   "date": "2026-10-26",
-   "title": "mini stop motion vid from my drawing",
-   "caption": "tools: procreate, procreate dreams",
-   "likes": 2,
-   "comments": 0,
-   "views": 56,
-   "saves": null,
-   "shares": null,
-   "url": "https://www.instagram.com/p/De9z40OxyHy/",
-   "pillar": "Illustration"
-  },
-  {
-   "k": "ig-De9zzVORpZA",
-   "platform": "Instagram",
-   "format": "Photo",
-   "date": "2026-10-26",
-   "title": "some digital drawing",
-   "caption": "tools: procreate",
-   "likes": 4,
-   "comments": 0,
-   "views": null,
-   "saves": null,
-   "shares": null,
-   "url": "https://www.instagram.com/p/De9zzVORpZA/",
-   "pillar": "Illustration"
+   "pillar": "Posters",
+   "thumb": "thumbs/ig-De-8wUaETg-.jpg"
   },
   {
    "k": "ig-De-897SETMW",
@@ -250,6 +216,22 @@
    "pillar": "Posters"
   },
   {
+   "k": "ig-De9z40OxyHy",
+   "platform": "Instagram",
+   "format": "Reel",
+   "date": "2026-10-26",
+   "title": "mini stop motion vid from my drawing",
+   "caption": "tools: procreate, procreate dreams",
+   "likes": 2,
+   "comments": 0,
+   "views": 56,
+   "saves": null,
+   "shares": null,
+   "url": "https://www.instagram.com/p/De9z40OxyHy/",
+   "pillar": "Illustration",
+   "thumb": "thumbs/ig-De9z40OxyHy.jpg"
+  },
+  {
    "k": "ig-De9czCEkdq8",
    "platform": "Instagram",
    "format": "Carousel",
@@ -262,7 +244,40 @@
    "saves": null,
    "shares": null,
    "url": "https://www.instagram.com/p/De9czCEkdq8/",
-   "pillar": "Illustration"
+   "pillar": "Illustration",
+   "thumb": "thumbs/ig-De9czCEkdq8.jpg"
+  },
+  {
+   "k": "ig-De99gsKlUPc",
+   "platform": "Instagram",
+   "format": "Carousel",
+   "date": "2026-10-26",
+   "title": "flower poster series",
+   "caption": "tools: photoshop, illustrator",
+   "likes": 4,
+   "comments": 0,
+   "views": null,
+   "saves": null,
+   "shares": null,
+   "url": "https://www.instagram.com/p/De99gsKlUPc/",
+   "pillar": "Posters",
+   "thumb": "thumbs/ig-De99gsKlUPc.jpg"
+  },
+  {
+   "k": "ig-De9zzVORpZA",
+   "platform": "Instagram",
+   "format": "Photo",
+   "date": "2026-10-26",
+   "title": "some digital drawing",
+   "caption": "tools: procreate",
+   "likes": 4,
+   "comments": 0,
+   "views": null,
+   "saves": null,
+   "shares": null,
+   "url": "https://www.instagram.com/p/De9zzVORpZA/",
+   "pillar": "Illustration",
+   "thumb": "thumbs/ig-De9zzVORpZA.jpg"
   }
  ]
 }
