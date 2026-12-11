@@ -9,8 +9,11 @@ const FILE = new URL('../socials/data.json', import.meta.url);
 const THUMBS = new URL('../socials/thumbs/', import.meta.url);
 if (!TOKEN) { console.error('APIFY_TOKEN secret is missing.'); process.exit(1); }
 
+// Spending cap per run. Apify now refuses caps under $0.50, so this is the lowest allowed;
+// the runs themselves usually cost a few cents.
+const CAP_USD = 0.5;
 async function run(actor, input) {
-  const res = await fetch(`https://api.apify.com/v2/acts/${actor}/run-sync-get-dataset-items?timeout=240&maxTotalChargeUsd=0.25`, {
+  const res = await fetch(`https://api.apify.com/v2/acts/${actor}/run-sync-get-dataset-items?timeout=240&maxTotalChargeUsd=${CAP_USD}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` },
     body: JSON.stringify(input),
@@ -37,9 +40,16 @@ function split(caption) {
   return { title: lines[0] || 'Untitled post', rest: lines.slice(1).join(' ') };
 }
 
-const [profile] = await run('apify~instagram-profile-scraper', { usernames: [HANDLE] });
-const igPosts = await run('apify~instagram-post-scraper', { username: [HANDLE], resultsLimit: 30 });
-const tt = await run('clockworks~tiktok-scraper', { profiles: [HANDLE], resultsPerPage: 60, shouldDownloadVideos: false, shouldDownloadCovers: false });
+// One failing scraper should not stop the others: keep what worked, keep the old numbers for the rest.
+const failed = [];
+async function tryRun(label, actor, input) {
+  try { return await run(actor, input); }
+  catch (e) { failed.push(label); console.log(`::warning::${label} did not refresh: ${e.message}`); return []; }
+}
+const [profile] = await tryRun('Instagram profile', 'apify~instagram-profile-scraper', { usernames: [HANDLE] });
+const igPosts = await tryRun('Instagram posts', 'apify~instagram-post-scraper', { username: [HANDLE], resultsLimit: 30 });
+const tt = await tryRun('TikTok', 'clockworks~tiktok-scraper', { profiles: [HANDLE], resultsPerPage: 60, shouldDownloadVideos: false, shouldDownloadCovers: false });
+if (failed.length === 3) { console.error('All three scrapers failed, so nothing was changed.'); process.exit(1); }
 
 // Saves a small copy of each post's picture once, so the Grid Planner can show it
 // (Instagram and TikTok picture links expire and can't be shown from other sites).
@@ -99,4 +109,5 @@ const data = {
   posts: posts.sort((a, b) => b.date.localeCompare(a.date)),
 };
 await writeFile(FILE, JSON.stringify(data, null, 1) + '\n');
+if (failed.length) console.log(`Kept the previous numbers for: ${failed.join(', ')}.`);
 console.log(`Saved ${posts.length} posts. IG ${data.accounts.Instagram.followers} followers, TikTok ${data.accounts.TikTok.followers}.`);
