@@ -1,5 +1,5 @@
 {
- "pulled": "2026-12-13T14:03:42.584Z",
+ "pulled": "2026-12-14T04:03:22.962Z",
  "accounts": {
   "Instagram": {
    "handle": "@tahitis.lab",
@@ -33,7 +33,7 @@
    "caption": "original sound",
    "likes": 1,
    "comments": 1,
-   "views": 90,
+   "views": 91,
    "saves": 0,
    "shares": 1,
    "url": "https://www.tiktok.com/@tahitis.lab/video/7713957513992932622",
@@ -232,6 +232,22 @@
    "thumb": "thumbs/ig-De99gsKlUPc.jpg"
   },
   {
+   "k": "ig-De9z40OxyHy",
+   "platform": "Instagram",
+   "format": "Reel",
+   "date": "2026-10-26",
+   "title": "mini stop motion vid from my drawing",
+   "caption": "tools: procreate, procreate dreams",
+   "likes": 2,
+   "comments": 0,
+   "views": 56,
+   "saves": null,
+   "shares": null,
+   "url": "https://www.instagram.com/p/De9z40OxyHy/",
+   "pillar": "Illustration",
+   "thumb": "thumbs/ig-De9z40OxyHy.jpg"
+  },
+  {
    "k": "ig-De9czCEkdq8",
    "platform": "Instagram",
    "format": "Carousel",
@@ -262,22 +278,6 @@
    "url": "https://www.instagram.com/p/De9zzVORpZA/",
    "pillar": "Illustration",
    "thumb": "thumbs/ig-De9zzVORpZA.jpg"
-  },
-  {
-   "k": "ig-De9z40OxyHy",
-   "platform": "Instagram",
-   "format": "Reel",
-   "date": "2026-10-26",
-   "title": "mini stop motion vid from my drawing",
-   "caption": "tools: procreate, procreate dreams",
-   "likes": 2,
-   "comments": 0,
-   "views": 56,
-   "saves": null,
-   "shares": null,
-   "url": "https://www.instagram.com/p/De9z40OxyHy/",
-   "pillar": "Illustration",
-   "thumb": "thumbs/ig-De9z40OxyHy.jpg"
   }
  ]
 }
