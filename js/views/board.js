@@ -109,7 +109,6 @@ export function openCard(n, { content = false, handOnly = false, more = [], extr
         return h('button', { class: `pick ${on ? 'on' : ''}`, style: colors[o] ? { '--pc': colors[o] } : {}, onclick: () => {
           if (multi) { const cur = new Set(n[key] || []); cur.has(o) ? cur.delete(o) : cur.add(o); n[key] = [...cur]; }
           else n[key] = on && key !== 'stage' ? '' : o;
-          if (key === 'stage' && !n.date && !['Idea', 'Posted'].includes(n[key])) { const d = nextPostSlot(n); if (d) { n.date = d; save({ date: d }); syncPostEvent(n.id); toast(`Scheduled for ${D.fmtShort(d)}`); } }
           save({ [key]: n[key], ...(key === 'pillars' ? { pillar: n.pillars[0] || '' } : {}), ...(key === 'platforms' ? { platform: n.platforms[0] || '', repurpose: n.platforms.slice(1) } : {}) }); draw();
         } }, o);
       }));
