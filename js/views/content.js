@@ -4,7 +4,7 @@ import { dragTo } from '../drag.js';
 import * as store from '../store.js';
 import * as D from '../dates.js';
 import { icon } from '../icons.js';
-import { notesOf, newCard, openCard, NOTE_COLORS, STAGES, pillarsOf, PLATFORMS, nextPostSlot } from './board.js';
+import { notesOf, newCard, openCard, NOTE_COLORS, STAGES, pillarsOf, PLATFORMS } from './board.js';
 import { syncPostEvent } from './contentcal.js';
 import { occurrences, eventColor } from '../events.js';
 import { bus } from '../bus.js';
@@ -75,9 +75,9 @@ function pipeline(sec) {
     queueMicrotask(() => { const t = thumbOf(n, Math.max(140, el.clientWidth - 24 || 180)); if (t) el.querySelector('.job-ink').append(t); });
     dragTo(el, { targets: '.pipe-board .job-col', onTap: () => open(n), onDrop: (z) => {
       const st2 = z.dataset.stage; if (!st2 || st2 === stageOf(n)) return;
-      const auto = st2 !== 'Idea' && st2 !== 'Posted' && !n.date ? nextPostSlot(n) : null;
-      store.put('notes', { id: n.id, stage: st2, ...(auto ? { date: auto } : {}) }); if (auto) syncPostEvent(n.id);
-      toast(auto ? `Moved to ${st2} and scheduled for ${D.fmtShort(auto)}` : `Moved to ${st2}`); bus.rerender();
+      // Moving a card only changes its step. Dates are never added for you.
+      store.put('notes', { id: n.id, stage: st2 });
+      toast(`Moved to ${st2}`); bus.rerender();
     } });
     return el;
   };
@@ -500,7 +500,7 @@ function importList(sec, list) {
     const pillar = x.pillar ? String(x.pillar) : '';
     const fields = { title, platform, stage, date: date || null, pillar: pillar || null, pillars: pillar ? [pillar] : [], text: x.text ? String(x.text) : '' };
     const twin = existing.find((n) => (n.title || '').trim().toLowerCase() === title.trim().toLowerCase() && (n.platform || '') === platform);
-    if (twin) { store.put('notes', { id: twin.id, ...fields, stage: STAGES.indexOf(twin.stage) > STAGES.indexOf(stage) ? twin.stage : stage, date: fields.date || twin.date || null, text: fields.text || twin.text || '' }); syncPostEvent(twin.id); updated++; }
+    if (twin) { store.put('notes', { id: twin.id, ...fields, stage: x.exact || STAGES.indexOf(twin.stage) <= STAGES.indexOf(stage) ? stage : twin.stage, date: fields.date || twin.date || null, text: fields.text || twin.text || '' }); syncPostEvent(twin.id); updated++; }
     else { const n = newCard(sec.id, 'idea', { role: 'post', ...fields }); syncPostEvent(n.id); added++; }
   }
   return { added, updated };

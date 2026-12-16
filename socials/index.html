@@ -105,6 +105,21 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
 .cal .dc:nth-child(7n+1){border-left:0}.cal .dc.out{opacity:.45}.cal .dc .n{color:var(--soft)}.cal .dc.today .n{background:var(--ink);color:var(--bg);border-radius:99px;padding:1px 7px}
 .ev{display:block;width:100%;text-align:left;border:1px solid #E2879F66;border-radius:8px;padding:3px 6px;margin-top:4px;font-size:12px;line-height:1.25;background:var(--pink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none}
 .ev.posted{background:var(--lime);border-color:#9CBF3B66}.ev.late{border-color:var(--warn)}
+.kfilters{gap:10px;margin-bottom:12px;flex-wrap:wrap}.kfilters input{max-width:240px;min-height:34px}
+.kboard{display:grid;grid-template-columns:repeat(6,minmax(170px,1fr));gap:10px;overflow-x:auto;padding-bottom:10px;align-items:start;scroll-snap-type:x proximity}
+.kcol{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;min-height:220px;scroll-snap-align:start;transition:outline-color .1s}
+.kcol.over{outline:2px dashed var(--limeD);outline-offset:2px;background:color-mix(in srgb,var(--card) 85%,var(--limeD))}
+.kcol header{margin:2px 4px 10px}.kcol h3{font-size:14px;margin:0;display:flex;gap:6px;align-items:center}.kcol h3 .ct{font-size:12px;color:var(--soft);font-weight:500}.kcol header small{color:var(--soft);font-size:12px}
+.kbody{display:flex;flex-direction:column;gap:8px}
+.kc{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.kc:hover{border-color:var(--soft)}.kc.dragging{opacity:.35}
+.kc b{display:block;font-weight:500;margin:6px 0 2px;line-height:1.3;word-break:break-word}.kc small{color:var(--soft);font-size:12.5px;display:block}.kc .late{color:#C0283A;font-weight:600}
+.kact{display:flex;gap:4px;margin-top:8px}.kact .btn{padding:2px 9px;min-height:30px}.kact .btn:disabled{opacity:.3;cursor:default}.kact [data-edit]{flex:1}
+.kempty{color:var(--soft);font-size:13px;text-align:center;padding:18px 6px;border:1px dashed var(--line);border-radius:12px;margin:0}
+.kadd{align-self:flex-start}
+a.btn{text-decoration:none}
+@media(max-width:1100px){.kboard{grid-template-columns:repeat(6,minmax(210px,1fr))}}
+@media(max-width:780px){.kboard{grid-template-columns:repeat(6,82vw)}}
 .board{display:grid;grid-template-columns:repeat(6,minmax(190px,1fr));gap:10px;overflow-x:auto;padding-bottom:8px}
 .col{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;min-height:160px}.col.over{outline:2px dashed var(--limeD)}
 .col h3{font-size:13.5px;margin:2px 4px 8px}
@@ -257,26 +272,37 @@ const pulledLbl=()=>{const d=new Date(SNAP.pulled);return isNaN(d)?'today':d.toL
 const median=a=>{const s=[...a].sort((x,y)=>x-y);if(!s.length)return 0;const m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
 
 // ---------- saved state (private to Sahiti) ----------
-let S={items:[],topics:[],creators:[],refs:[],pinterest:''};
+let S={items:[],topics:[],creators:[],refs:[],pinterest:'',bin:[]};
 let db=null,me=null;const LK='tlab-socials-v2';
 try{const l=JSON.parse(localStorage.getItem(LK)||'null');if(l)S={...S,...l}}catch(e){}
+// Archived and deleted things are never thrown away: they sit in S.bin until Sahiti restores them (or deletes them forever herself).
+const binned=x=>!!(x&&(x.deletedAt||x.archivedAt));
+function splitBin(){const seen=new Set(),it=[],bn=[];for(const x of [...(Array.isArray(S.items)?S.items:[]),...(Array.isArray(S.bin)?S.bin:[])]){if(!x||!x.id)continue;const k=(x.binKind||'item')+':'+x.id;if(seen.has(k))continue;seen.add(k);(binned(x)?bn:it).push(x)}S.items=it;S.bin=bn}
+splitBin();['topics','creators','refs'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
 const col=()=>db.collection('data/users/'+me);
 let chain=Promise.resolve();
 function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}}
-function saveMeta(){saveLocal();if(db)chain=chain.then(()=>col().doc('meta2').set({topics:S.topics,creators:S.creators,refs:S.refs,pinterest:S.pinterest})).catch(()=>toast('Saved on this device only'))}
+function saveMeta(){saveLocal();if(db)chain=chain.then(()=>col().doc('meta2').set({topics:S.topics,creators:S.creators,refs:S.refs,pinterest:S.pinterest,binMeta:S.bin.filter(x=>x.binKind)})).catch(()=>toast('Saved on this device only'))}
 const PEND=new Map();function saveSt(t,cls){const e=document.getElementById('saveSt');if(!e)return;e.textContent=t;e.className='savest on '+(cls||'');clearTimeout(e._t);if(cls==='ok')e._t=setTimeout(()=>e.classList.remove('on'),2500)}
 function flushSaves(){PEND.forEach((tm,it)=>{clearTimeout(tm);saveItem(it)});PEND.clear()}
 function saveItem(it){if(PEND.has(it)){clearTimeout(PEND.get(it));PEND.delete(it)}it.updatedAt=Date.now();saveLocal();saveSt('Saved ✓ '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),'ok');if(db)chain=chain.then(()=>col().doc('i_'+it.id).set(JSON.parse(JSON.stringify(it)))).catch(()=>toast('Saved on this device only'))}
-function delItem(id){S.items=S.items.filter(x=>x.id!==id);saveLocal();if(db)chain=chain.then(()=>col().doc('i_'+id).delete()).catch(()=>{})}
+// Delete and Archive move an idea to the bin (Archived & deleted page). Nothing is erased.
+function binItem(id,how){const it=S.items.find(x=>x.id===id);if(!it)return null;flushSaves();it[how==='archive'?'archivedAt':'deletedAt']=Date.now();S.items=S.items.filter(x=>x!==it);S.bin.unshift(it);saveItem(it);return it}
+function delItem(id){return binItem(id,'delete')}
+function binMeta(kind,x){if(!x)return;S.bin.unshift({...x,binKind:kind,deletedAt:Date.now()});saveMeta()}
+function restoreBin(id,kind){const x=S.bin.find(b=>b.id===id&&(b.binKind||'item')===(kind||'item'));if(!x)return null;S.bin=S.bin.filter(b=>b!==x);delete x.deletedAt;delete x.archivedAt;
+  if(x.binKind){const k={topic:'topics',ref:'refs',creator:'creators'}[x.binKind];delete x.binKind;if(k&&!S[k].some(y=>y.id===x.id))S[k].unshift(x);saveMeta()}else{if(!S.items.some(y=>y.id===x.id))S.items.push(x);saveItem(x);sendSilently([toPlanner(x)])}return x}
+function purgeBin(id,kind){const x=S.bin.find(b=>b.id===id&&(b.binKind||'item')===(kind||'item'));if(!x)return;S.bin=S.bin.filter(b=>b!==x);if(x.binKind)saveMeta();else{saveLocal();if(db)chain=chain.then(()=>col().doc('i_'+id).delete()).catch(()=>{})}}
 async function connectDb(){try{const c=window.claude;if(!c)return;const[d,u]=await Promise.all([c.use('db'),c.use('user')]);if(!d||!u)return;me=await u.id();if(!me)return;db=d;
   const snap=await col().get();if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length)return;
   const mine=snap.docs.filter(ds=>ds.id==='meta2'||ds.id.startsWith('i_'));
-  if(!mine.length){if(S.items.length||S.topics.length){saveMeta();S.items.forEach(saveItem)}return}
+  S.items=[...S.items,...S.bin.filter(x=>!x.binKind)];S.bin=S.bin.filter(x=>x.binKind);
+  if(!mine.length){const l=S.items;splitBin();if(l.length||S.topics.length){saveMeta();l.forEach(saveItem)}return}
   // Merge, never replace: keep anything made here before the saved copy arrived, and keep the newer version of each idea.
   const push=[];const uni=(a,b)=>{const m=new Map((a||[]).map(x=>[x.id,x]));(b||[]).forEach(x=>{if(x&&x.id&&!m.has(x.id))m.set(x.id,x)});return[...m.values()]};
-  for(const ds of mine){const v=ds.data();if(ds.id==='meta2'){S.topics=uni(v.topics,S.topics);S.creators=uni(v.creators,S.creators);S.refs=uni(v.refs,S.refs);S.pinterest=S.pinterest||v.pinterest||'';continue}
+  for(const ds of mine){const v=ds.data();if(ds.id==='meta2'){S.topics=uni(v.topics,S.topics);S.creators=uni(v.creators,S.creators);S.refs=uni(v.refs,S.refs);S.pinterest=S.pinterest||v.pinterest||'';if(Array.isArray(v.binMeta))v.binMeta.forEach(b=>{if(b&&b.id&&!S.bin.some(y=>y.id===b.id&&y.binKind===b.binKind))S.bin.push(b)});continue}
     if(!v||!v.id)continue;const loc=S.items.find(x=>x.id===v.id);if(!loc)S.items.push({...v});else if((v.updatedAt||0)>(loc.updatedAt||0))Object.assign(loc,v);else if((loc.updatedAt||0)>(v.updatedAt||0))push.push(loc)}
-  S.items.filter(x=>!mine.some(ds=>ds.id==='i_'+x.id)).forEach(x=>push.push(x));saveLocal();push.forEach(x=>{chain=chain.then(()=>col().doc('i_'+x.id).set(JSON.parse(JSON.stringify(x)))).catch(()=>{})});saveMeta();
+  S.items.filter(x=>!mine.some(ds=>ds.id==='i_'+x.id)).forEach(x=>push.push(x));splitBin();saveLocal();push.forEach(x=>{chain=chain.then(()=>col().doc('i_'+x.id).set(JSON.parse(JSON.stringify(x)))).catch(()=>{})});saveMeta();
   const f=document.activeElement;if(f&&f.closest&&f.closest('#main')&&f.matches('input,textarea'))side();else render()}catch(e){}}
 
 // ---------- ranges ----------
@@ -287,11 +313,11 @@ function win(days,offset=0,pl){const to=addD(today,-offset*days),from=days>=9999
 const rangeLbl=()=>range>=9999?'all time':`last ${range} days`;
 
 // ---------- navigation ----------
-const NAV=[['Analytics'],['overview','Overview','◫'],['platforms','Platforms','◎'],['posts','Posts','☰'],['Strategy'],['recs','Recommendations','★'],['calendar','Content Planner','▤'],['ideas','Ideas','✦',1],['research','Research','⌕',1],['develop','Write','✎',1],['film','Film','◉',1],['publish','Post','➤',1],['calendar','Calendar','▦',1],['grid','Grid Planner','▩',1],['thumbs','Thumbnail Studio','▣',1],['trending','Trending Topics','♨']];
+const NAV=[['Analytics'],['overview','Overview','◫'],['platforms','Platforms','◎'],['posts','Posts','☰'],['Strategy'],['recs','Recommendations','★'],['calendar','Content Planner','▤'],['board','Board','▥',1],['ideas','Ideas','✦',1],['research','Research','⌕',1],['develop','Write','✎',1],['film','Film','◉',1],['publish','Post','➤',1],['calendar','Calendar','▦',1],['grid','Grid Planner','▩',1],['thumbs','Thumbnail Studio','▣',1],['trending','Trending Topics','♨'],['archive','Archived & deleted','🗄']];
 const state={tab:{},sel:null,audit:null,calMonth:today.slice(0,7)};
 function route(){const h=location.hash.slice(1);if(h.startsWith('audit-')){state.audit=h.slice(6);return'audit'}return NAV.some(n=>n[0]===h)?h:'overview'}
 function side(){const r=route(),open=S.items.filter(i=>i.stage!=='Posted');
-  const cnt={ideas:open.filter(i=>i.stage==='Idea').length,research:open.filter(i=>i.stage==='Idea'&&!i.research).length,develop:open.filter(i=>i.stage==='Scripting').length,film:open.filter(i=>i.stage==='Filming').length};
+  const cnt={archive:S.bin.length,board:open.length,ideas:open.filter(i=>i.stage==='Idea').length,research:open.filter(i=>i.stage==='Idea'&&!i.research).length,develop:open.filter(i=>i.stage==='Scripting').length,film:open.filter(i=>i.stage==='Filming').length};
   let h=`<div class="who"><div class="av">tl</div><div><b>tahitis.lab</b><small>@tahitis.lab</small></div></div>`;
   NAV.forEach((n,ix)=>{if(n.length===1){h+=`<div class="grp">${n[0]}</div>`;return}
     const on=n[3]?r===n[0]:(r===n[0]&&n[1]!=='Content Planner')||(r==='audit'&&n[0]==='platforms');
@@ -300,8 +326,8 @@ function side(){const r=route(),open=S.items.filter(i=>i.stage!=='Posted');
   h+=`<div class="promo"><b>Linked to Sahiti's Planner</b>Ideas here use your planner's stages and pillars. Send them over in one go.<button data-act="sendall">Send open ideas to planner</button></div>`;
   $('#side').innerHTML=h}
 function render(){side();const r=route();const m=$('#main');
-  m.innerHTML=({overview,platforms,posts:postsV,audit,recs,ideas,research,develop,film,publish,calendar,trending,grid,thumbs})[r]();flowFlash();
-  m.querySelectorAll('[data-chart]').forEach(drawLine);if(r==='calendar'&&tab('calendar','Calendar')==='Pipeline')wireBoard();if(r==='develop')devKeep();if(r==='thumbs')tsDraw()}
+  m.innerHTML=({overview,platforms,posts:postsV,audit,recs,ideas,research,develop,film,publish,calendar,trending,grid,thumbs,board:kanban,archive:archiveV})[r]();flowFlash();
+  m.querySelectorAll('[data-chart]').forEach(drawLine);if(r==='develop')devKeep();if(r==='thumbs')tsDraw()}
 const tab=(page,def)=>state.tab[page]||def;
 const tabs=(page,list,def)=>`<div class="tabs">${list.map(([k,c])=>`<button class="${tab(page,def)===k?'on':''}" data-tab="${page}" data-v="${k}">${k}${c!=null?`<span class="c">${c}</span>`:''}</button>`).join('')}</div>`;
 const rangeSel=()=>`<select class="inline" data-range aria-label="Date range">${[[7,'Last 7 days'],[30,'Last 30 days'],[90,'Last 90 days'],[9999,'All time']].map(([v,l])=>`<option value="${v}" ${range===v?'selected':''}>${l}</option>`).join('')}</select>`;
@@ -436,7 +462,9 @@ function recs(){const S2=STRAT;const lr=liveRecs();
   :'<div class="card empty">Loading your content plan…</div>'}
   ${hiddenCount()?`<p class="note" style="margin-top:16px">${hiddenCount()} hidden. <button class="btn sm" data-act="unhide">Show them again</button></p>`:''}`}
 function sendToPlanner(list,msg){try{const cur=JSON.parse(localStorage.getItem('sp-socials-inbox')||'[]');localStorage.setItem('sp-socials-inbox',JSON.stringify([...cur,...list]))}catch(e){}
-  toast(msg||`Sent ${list.length} to your planner. Open its Content section and they'll be added.`);try{navigator.clipboard.writeText(JSON.stringify(list)).catch(()=>{})}catch(e){}}
+  toast(msg||`Sent ${list.length} to your planner. Open its Content section and they'll be added.`)}
+// Quietly keep the planner in step (same site). exact:true tells the planner to take this stage as is, even if it is an earlier step.
+function sendSilently(list){try{const cur=JSON.parse(localStorage.getItem('sp-socials-inbox')||'[]');localStorage.setItem('sp-socials-inbox',JSON.stringify([...cur,...list.map(x=>({...x,exact:true}))]))}catch(e){}}
 const ideaToPost=(i,date)=>({source:'tahitis.lab socials',title:i.title,platform:i.platform,stage:'Idea',date:date||'',pillar:['Posters','Typography','Illustration','Behind the scenes','Educate'].includes(i.pillar)?i.pillar:'',text:[`Hook: ${i.hook}`,i.caption,i.platform==='Pinterest'?'':(STRAT.hashtags[i.tags]||[]).join(' ')].filter(Boolean).join('\n\n'),format:i.format});
 function planDates(){const out=[];const base='2026-12-14',off={Mon:0,Tue:1,Wed:2,Thu:3,Fri:4,Sat:5,Sun:6};STRAT.plan.forEach(([w,days],wi)=>days.forEach(([d,id])=>{const i=STRAT.ideas.find(x=>x.id===id);if(i)out.push([i,addD(base,wi*7+off[d])])}));return out}
 
@@ -479,8 +507,8 @@ const capOf=i=>{const tg=i.platform==='Pinterest'||/#\w/.test(i.caption||'')?'':
 function upNext(){const end=addD(today,7);const mine=S.items.filter(i=>i.date&&i.stage!=='Posted'&&i.date<=end);
   const pl=PL?PL.posts.filter(n=>n.date&&n.stage!=='Posted'&&n.date<=end&&!mine.some(m=>m.title.trim().toLowerCase()===n.title.trim().toLowerCase())):[];
   const rows=[...mine.map(i=>({k:'s',id:i.id,date:i.date,title:i.title||'Untitled',platform:i.platform,stage:i.stage})),...pl.map(n=>({k:'p',id:n.id,date:n.date,title:n.title,platform:n.platform||'Other',stage:n.stage||'Idea'}))].sort((a,b)=>a.date.localeCompare(b.date));
-  const undated=S.items.filter(i=>!i.date&&i.stage!=='Posted').length;
-  return`<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Up next <span class="note">this week</span></h3>${undated?`<button class="btn sm" data-act="dateall">📅 Pick dates for ${undated} idea${undated===1?'':'s'}</button>`:''}</div>
+  const undated=S.items.filter(i=>!i.date&&!['Idea','Posted'].includes(i.stage)).length;
+  return`<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Up next <span class="note">this week</span></h3>${undated?`<button class="btn sm" data-act="dateall" title="Only posts you are already working on. Ideas never get a date unless you give them one.">📅 Pick dates for ${undated} in progress</button>`:''}</div>
   ${rows.length?`<ul class="list">${rows.map(r=>`<li><span class="note" style="width:92px;${r.date<today?'color:#C0283A;font-weight:600':''}">${r.date<today?'Late · ':''}${r.date===today?'Today':esc(fmtWD(r.date))}</span><span class="gr">${esc(r.title)}<small>${esc(r.platform)} · ${esc(r.stage)}${r.k==='p'?' · in planner':''}</small></span>${r.k==='s'?`<button class="btn sm" data-copy-cap="${esc(r.id)}">Copy caption</button><button class="btn sm dk" data-posted="${esc(r.id)}">✓ Posted</button>`:`<button class="btn sm" data-pl-use="${esc(r.id)}">Copy caption</button>`}</li>`).join('')}</ul>`:`<p class="note" style="margin:8px 0 0">Nothing scheduled this week. ${undated?'Tap "Pick dates" and I’ll fill your week from your ideas.':'Save a few ideas from Recommendations to get started.'}</p>`}</div>`}
 // ---------- Auto-schedule: next open day that fits your weekly rhythm ----------
 function slotDays(platform,format){if(platform==='Pinterest')return[0];if(platform==='TikTok')return[4,3];if(platform==='YouTube')return[6];
@@ -556,9 +584,9 @@ function plannerBlock(){if(PL&&!PL.posts.length&&!PL.projects.length)return`<div
 // ---------- Planner pages ----------
 const items=st=>S.items.filter(i=>!st||i.stage===st);
 function newItem(extra={}){const it={id:uid(),title:'',platform:'Instagram',format:'Reel',stage:'Idea',date:'',filmDate:'',pillar:'',goal:'',audience:'',notes:'',research:'',hook:'',script:'',caption:'',createdAt:Date.now(),...extra};if(!FORMATS[it.platform].includes(it.format))it.format=FORMATS[it.platform][0];S.items.push(it);saveItem(it);return it}
-const ideaCard=(i,act)=>`<div class="card" data-card="${esc(i.id)}"><div class="row" style="justify-content:space-between"><span class="row" style="gap:6px"><span class="pill p-${i.platform}">${i.platform}</span>${priChip(i)}</span><span class="note">${esc(i.pillar||'')}</span></div><h3 style="margin:10px 0 4px;font-size:16px">${esc(i.title||'Untitled')}</h3>${i.parent?`<p class="note" style="margin:0 0 6px">↳ version of "${esc((S.items.find(x=>x.id===i.parent)||{}).title||'an idea')}"</p>`:kidsOf(i.id).length?`<p class="note" style="margin:0 0 6px">🎬 ${kidsOf(i.id).length} version${kidsOf(i.id).length===1?'':'s'}: ${kidsOf(i.id).map(k=>esc(k.vlabel||VSHORT[k.vkind]||k.format)).join(', ')}</p>`:''}<p class="note" style="margin:0 0 10px">${esc((i.notes||i.research||'').slice(0,120))}</p>${i.caption?`<p style="margin:0 0 10px;font-size:13.5px;border-left:3px solid var(--limeD);padding-left:8px">${esc(i.caption.slice(0,110))}${i.caption.length>110?'…':''}</p>`:''}${i.date?`<p class="note" style="margin:0 0 10px">📅 ${esc(fmtWD(i.date))}</p>`:(()=>{const sd=(SUG&&SUG[i.id])||nextSlot(i.platform,i.format,i.id);return`<div class="angle" style="margin:0 0 10px"><span class="note">Suggested date</span><div class="row" style="justify-content:space-between">${esc(fmtWD(sd))}<button class="btn sm dk" data-use-date="${esc(i.id)}|${sd}">Use it</button></div></div>`})()}<div class="row"><button class="btn sm" data-edit="${esc(i.id)}">Edit</button><button class="btn sm" data-copy-cap="${esc(i.id)}">Copy caption</button>${i.parent?'':`<button class="btn sm" data-versions="${esc(i.id)}">🎬 Other posts from this</button>`}${act||''}<button class="btn sm" data-del-item="${esc(i.id)}" aria-label="Delete idea" title="Delete">🗑</button></div></div>`;
-function ideas(){const l0=[...items('Idea')].sort((a,b)=>priRank(a)-priRank(b)),l=[];l0.filter(i=>!i.parent||!l0.some(x=>x.id===i.parent)).forEach(i=>{l.push(i);l0.filter(k=>k.parent===i.id).forEach(k=>l.push(k))});SUG={};const ex=new Set();l.filter(i=>!i.date).forEach(i=>{const d=nextSlot(i.platform,i.format,i.id,ex);SUG[i.id]=d;ex.add(d+'|'+i.platform)});return`<div class="head"><div><h1>Ideas</h1><p class="lede">Everything you might make. When you're ready, tap <b>Write caption & script →</b> on an idea.</p></div><div class="row"><button class="btn" data-act="suggest">✦ Suggest ideas from my best posts</button>${l.some(i=>!i.date)?'<button class="btn" data-act="dateall">📅 Pick dates for all</button>':''}<button class="btn dk" data-act="newidea">+ New idea</button></div></div>
-  ${flowBar('ideas')}${items('Scripting').length?`<div class="angle" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><span><b>${items('Scripting').length} in Develop:</b> ${items('Scripting').slice(0,3).map(i=>esc(i.title||'Untitled')).join(', ')}${items('Scripting').length>3?'…':''}</span><a class="btn sm dk" href="#develop">Open Develop →</a></div></div>`:''}<div id="sugg"></div><div class="g3">${l.map(i=>ideaCard(i,`<button class="btn sm" data-ask="hooks" data-id="${esc(i.id)}">✦ Hooks</button><button class="btn sm dk" data-stage="${esc(i.id)}" data-to="Scripting">Write caption & script →</button>`)).join('')||'<div class="card empty" style="grid-column:1/-1">No ideas yet. Add one, let Claude suggest some, or <button class="btn sm dk" data-act="starter">Start with 4 ideas from your best posts</button></div>'}</div>`}
+const ideaCard=(i,act)=>`<div class="card" data-card="${esc(i.id)}"><div class="row" style="justify-content:space-between"><span class="row" style="gap:6px"><span class="pill p-${i.platform}">${i.platform}</span>${priChip(i)}</span><span class="note">${esc(i.pillar||'')}</span></div><h3 style="margin:10px 0 4px;font-size:16px">${esc(i.title||'Untitled')}</h3>${i.parent?`<p class="note" style="margin:0 0 6px">↳ version of "${esc((S.items.find(x=>x.id===i.parent)||{}).title||'an idea')}"</p>`:kidsOf(i.id).length?`<p class="note" style="margin:0 0 6px">🎬 ${kidsOf(i.id).length} version${kidsOf(i.id).length===1?'':'s'}: ${kidsOf(i.id).map(k=>esc(k.vlabel||VSHORT[k.vkind]||k.format)).join(', ')}</p>`:''}<p class="note" style="margin:0 0 10px">${esc((i.notes||i.research||'').slice(0,120))}</p>${i.caption?`<p style="margin:0 0 10px;font-size:13.5px;border-left:3px solid var(--limeD);padding-left:8px">${esc(i.caption.slice(0,110))}${i.caption.length>110?'…':''}</p>`:''}${i.date?`<p class="note row" style="margin:0 0 10px;gap:6px">📅 ${esc(fmtWD(i.date))}<button class="linkbtn" data-clear-date="${esc(i.id)}" title="Take the date off">remove date</button></p>`:''}<div class="row"><button class="btn sm" data-edit="${esc(i.id)}">Edit</button><button class="btn sm" data-copy-cap="${esc(i.id)}">Copy caption</button>${i.parent?'':`<button class="btn sm" data-versions="${esc(i.id)}">🎬 Other posts from this</button>`}${act||''}<button class="btn sm" data-arch-item="${esc(i.id)}" aria-label="Archive" title="Archive (you can bring it back)">🗄</button><button class="btn sm" data-del-item="${esc(i.id)}" aria-label="Delete idea" title="Delete (you can bring it back)">🗑</button></div></div>`;
+function ideas(){const l0=[...items('Idea')].sort((a,b)=>priRank(a)-priRank(b)),l=[];l0.filter(i=>!i.parent||!l0.some(x=>x.id===i.parent)).forEach(i=>{l.push(i);l0.filter(k=>k.parent===i.id).forEach(k=>l.push(k))});const dated=l.filter(i=>i.date).length;return`<div class="head"><div><h1>Ideas</h1><p class="lede">Everything you might make. When you're ready, tap <b>Write caption & script →</b> on an idea. Ideas don't need a date.</p></div><div class="row"><button class="btn" data-act="suggest">✦ Suggest ideas from my best posts</button>${dated?`<button class="btn" data-act="cleardates" title="Ideas don't need a date. This takes the date off every idea that hasn't been started.">Remove dates from ${dated} idea${dated===1?'':'s'}</button>`:''}<a class="btn" href="#board">▥ Board</a><button class="btn dk" data-act="newidea">+ New idea</button></div></div>
+  ${flowBar('ideas')}${items('Scripting').length?`<div class="angle" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><span><b>${items('Scripting').length} in Write:</b> ${items('Scripting').slice(0,3).map(i=>esc(i.title||'Untitled')).join(', ')}${items('Scripting').length>3?'…':''}</span><a class="btn sm dk" href="#develop">Open Write →</a></div></div>`:''}<div id="sugg"></div><div class="g3">${l.map(i=>ideaCard(i,`<button class="btn sm" data-ask="hooks" data-id="${esc(i.id)}">✦ Hooks</button><button class="btn sm dk" data-stage="${esc(i.id)}" data-to="Scripting">Write caption & script →</button>`)).join('')||'<div class="card empty" style="grid-column:1/-1">No ideas yet. Add one, let Claude suggest some, or <button class="btn sm dk" data-act="starter">Start with 4 ideas from your best posts</button></div>'}</div>`}
 function research(){const l=items('Idea');return`<div class="head"><div><h1>Research</h1><p class="lede">Collect references, angles and comparisons for each idea before you script it.</p></div></div>
   ${l.map(i=>`<div class="card" style="margin-bottom:12px"><h3>${esc(i.title||'Untitled')} <span class="pill p-${i.platform}">${i.platform}</span></h3><textarea data-field="research" data-id="${esc(i.id)}" placeholder="Links, notes, what similar creators did…">${esc(i.research)}</textarea><div class="row" style="margin-top:8px"><button class="btn sm save" data-save-item="${esc(i.id)}">Save</button><button class="btn sm" data-ai-item="research" data-id="${esc(i.id)}">✦ Start research with Claude</button><button class="btn sm" data-stage="${esc(i.id)}" data-to="Scripting">Develop →</button></div><div id="r_${esc(i.id)}" style="margin-top:8px"></div></div>`).join('')||'<div class="card empty">No ideas waiting for research. Add ideas first.</div>'}`}
 const OPEN_ST=['Idea','Scripting','Filming','Editing','Scheduled'];
@@ -585,7 +613,7 @@ function nextMsg(it){const miss=devDone(it).filter(x=>!x[1]).map(x=>x[0].toLower
   const note=m&&!['Idea','Scripting'].includes(it.stage)?`<br><span class="note" style="color:inherit">Not written yet: ${m}.</span>`:'';return`<p style="margin:0 0 10px"><b>Next:</b> ${step}${note}</p>`}
 function develop(){const l=S.items.filter(i=>OPEN_ST.includes(i.stage));
   const it=S.items.find(i=>i.id===state.sel&&OPEN_ST.includes(i.stage))||l.find(i=>i.stage==='Scripting')||l[0];
-  if(!it)return`<div class="head"><div><h1>Develop</h1><p class="lede">Write the hook, script and caption for an idea.</p></div></div><div class="card empty">Nothing to develop yet. <button class="btn sm" data-act="newidea">+ New idea</button> <button class="btn sm dk" data-act="starter">Start with 4 ideas from your best posts</button></div>`;
+  if(!it)return`<div class="head"><div><h1>Write</h1><p class="lede">Write the hook, script and caption for an idea.</p></div></div><div class="card empty">Nothing to write yet. <button class="btn sm" data-act="newidea">+ New idea</button> <button class="btn sm dk" data-act="starter">Start with 4 ideas from your best posts</button></div>`;
   state.sel=it.id;try{localStorage.setItem('sp-socials-devsel',it.id)}catch(e){}const id=esc(it.id);const T=tab('claude','Write');const dl=devList(),nx=dl[(dl.findIndex(x=>x.id===it.id)+1)%Math.max(1,dl.length)];
   const acts={Write:[['script','✎','Draft the script','From your brief, notes and research'],['points','💡','Suggest talking points','Key angles to cover'],['hooks','⚡','New hook options','Five openers to compare']],Improve:[['tighten','✂','Tighten the script','Shorter, punchier lines'],['cta','?','Add a call to action','Give people a reason to comment'],['tags','#','Pick hashtags','Tags that fit your niche']],Repurpose:[['other','↻','Repurpose for other platforms','TikTok, Instagram and a Pinterest pin'],['carousel','▦','Turn into a carousel','Slide-by-slide outline'],['pin','📌','Write a Pinterest pin','Title, description, keywords']]}[T];
   return`<div class="head"><div><h1>Write</h1><p class="lede">Everything you're working on, from writing to posting, lives here. It saves as you type, and you can tap <b>Save</b> any time.</p></div><div class="row"><button class="btn save" data-save-item="${id}">Save</button>${nx&&nx.id!==it.id?`<button class="btn" data-dev-sel="${esc(nx.id)}" title="${esc(nx.title||'')}">Next idea ›</button>`:''}${stBtn(it)}</div></div>
@@ -624,17 +652,62 @@ function calendar(){const t=tab('calendar','Calendar'),open=S.items.filter(i=>i.
   return`<div class="head"><div><h1>Content Calendar</h1><p class="lede">Plan, schedule and track posts here and in Sahiti's Planner. Your real posts show in green.</p></div><div class="row"><button class="btn" data-act="importplanner">Import from planner</button><button class="btn dk" data-act="newidea">+ New</button></div></div>
   <div class="stripe">${stats.map(([n,l])=>`<span><b>${n}</b>${l}</span>`).join('')}</div>
   <div style="margin-bottom:12px">${tabs('calendar',[['Calendar'],['Pipeline'],['List']],'Calendar')}</div>
-  ${t==='Calendar'?monthGrid():t==='Pipeline'?board():listV()}`}
+  ${t==='Calendar'?monthGrid():t==='Pipeline'?kanban(true):listV()}`}
 function monthGrid(){const[y,m]=state.calMonth.split('-').map(Number);const first=new Date(y,m-1,1),start=new Date(y,m-1,1-((first.getDay()+6)%7));
   let cells='';for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);if(i%7===0&&i>0&&d.getMonth()!==m-1)break;const k=dkey(d);
     const ev=SNAP.posts.filter(p=>p.date===k).map(p=>`<a class="ev posted" href="#audit-${p.k}">✓ ${esc(p.title)}</a>`).join('')+S.items.filter(i=>i.date===k&&i.stage!=='Posted').map(i=>`<button class="ev ${k<today?'late':''}" data-edit="${esc(i.id)}">${esc(i.title||'Untitled')}</button>`).join('');
     cells+=`<div class="dc ${d.getMonth()!==m-1?'out':''} ${k===today?'today':''}"><span class="n">${d.getDate()}</span>${ev}</div>`}
   return`<div class="row" style="margin-bottom:10px"><button class="btn sm" data-mon="-1" aria-label="Previous month">‹</button><h2 style="min-width:190px;text-align:center">${first.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</h2><button class="btn sm" data-mon="1" aria-label="Next month">›</button><button class="btn sm" data-mon="0">Today</button></div>
   <div class="cal">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="dh">${d}</div>`).join('')}${cells}</div>`}
-function board(){return`<div class="board">${STAGES.map(st=>{const l=S.items.filter(i=>i.stage===st);return`<div class="col" data-col="${st}"><h3>${st} <span class="note">${l.length}</span></h3>${l.map(i=>`<button class="pc" draggable="true" data-id="${esc(i.id)}"><span class="pill p-${i.platform}">${i.platform}</span><b>${esc(i.title||'Untitled')}</b><small>${fmtD(i.date)}${i.pillar?' · '+esc(i.pillar):''}</small></button>`).join('')}</div>`}).join('')}</div><p class="note">Drag a card to move it along. Same steps as your planner.</p>`}
-function wireBoard(){document.querySelectorAll('.pc').forEach(c=>{c.ondragstart=e=>e.dataTransfer.setData('text/plain',c.dataset.id);c.onclick=()=>editItem(c.dataset.id)});
-  document.querySelectorAll('.col').forEach(c=>{c.ondragover=e=>{e.preventDefault();c.classList.add('over')};c.ondragleave=()=>c.classList.remove('over');c.ondrop=e=>{e.preventDefault();const it=S.items.find(x=>x.id===e.dataTransfer.getData('text/plain'));if(it){it.stage=c.dataset.col;saveItem(it);render();toast('Moved to '+it.stage)}}})}
-function listV(){const l=[...S.items].sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));return`<div class="card"><table class="stack"><thead><tr><th>Title</th><th>Platform</th><th>Stage</th><th>Post date</th><th>Pillar</th></tr></thead><tbody>${l.map(i=>`<tr class="click" data-edit="${esc(i.id)}"><td>${esc(i.title||'Untitled')}</td><td><span class="pill p-${i.platform}">${i.platform}</span></td><td>${esc(i.stage)}</td><td>${fmtD(i.date)}</td><td>${esc(i.pillar)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No planned posts yet.</td></tr>'}</tbody></table></div>`}
+// ---------- Board (kanban): cards only move when Sahiti moves them ----------
+const STL=s=>({Scripting:'Writing',Scheduled:'Ready to post'})[s]||s;
+function moveStage(it,to){if(!STAGES.includes(to)||it.stage===to)return;it.stage=to;saveItem(it);sendSilently([toPlanner(it)])}
+const KB={pf:'All',allPosted:false,q:''};try{Object.assign(KB,JSON.parse(localStorage.getItem('sp-socials-kb')||'{}'),{q:''})}catch(e){}
+const saveKB=()=>{try{localStorage.setItem('sp-socials-kb',JSON.stringify({pf:KB.pf,allPosted:KB.allPosted}))}catch(e){}};
+let lastUndated=null;
+function toastAct(t,act){const e=$('#toast');e.innerHTML=esc(t)+` <button class="btn sm" data-act="${act}" style="margin-left:8px">Undo</button>`;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),6000)}
+const STAGE_HINT={Idea:'Anything you might make',Scripting:'Hook, script, caption',Filming:'Ready to shoot',Editing:'Shot, being edited',Scheduled:'Done, waiting to go up',Posted:'Live'};
+function kCard(i){const ix=STAGES.indexOf(i.stage),pv=STAGES[ix-1],nx=STAGES[ix+1];
+  return`<div class="kc" data-kid="${esc(i.id)}" data-card="${esc(i.id)}"><div class="row" style="justify-content:space-between;gap:6px"><span class="pill p-${esc(i.platform)}">${esc(i.platform)}</span>${i.priority?`<span class="note" style="color:${PRI_C[i.priority]};font-weight:600">${esc(i.priority)}</span>`:''}</div><b>${esc(i.title||'Untitled')}</b><small>${i.date?(i.date<today&&i.stage!=='Posted'?'<span class="late">Late · </span>':'')+esc(fmtWD(i.date)):'No date'}${i.pillar?' · '+esc(i.pillar):''}${i.format?' · '+esc(i.format):''}</small>
+  <div class="kact"><button class="btn sm" data-kmove="${esc(i.id)}|-1" ${pv?'':'disabled'} aria-label="${pv?'Back to '+STL(pv):'First step'}" title="${pv?'Back to '+STL(pv):''}">‹</button><button class="btn sm" data-edit="${esc(i.id)}">Open</button><button class="btn sm" data-arch-item="${esc(i.id)}" title="Archive (you can bring it back)" aria-label="Archive">🗄</button><button class="btn sm" data-kmove="${esc(i.id)}|1" ${nx?'':'disabled'} aria-label="${nx?'On to '+STL(nx):'Last step'}" title="${nx?'On to '+STL(nx):''}">›</button></div></div>`}
+function kanban(embedded){const q=(KB.q||'').trim().toLowerCase();const l=S.items.filter(i=>(KB.pf==='All'||i.platform===KB.pf)&&(!q||[i.title,i.notes,i.hook,i.caption,i.pillar].join(' ').toLowerCase().includes(q)));
+  const sortF=(a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||priRank(a)-priRank(b)||(b.createdAt||0)-(a.createdAt||0);
+  const cols=STAGES.map(st=>{const c=l.filter(i=>i.stage===st);if(st==='Posted')c.sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.updatedAt||0)-(a.updatedAt||0));else c.sort(sortF);
+    const cut=st==='Posted'&&!KB.allPosted&&c.length>8,shown=cut?c.slice(0,8):c;
+    return`<section class="kcol" data-kcol="${st}"><header><h3>${STL(st)} <span class="ct">${c.length}</span></h3><small>${STAGE_HINT[st]}</small></header><div class="kbody">${shown.map(kCard).join('')||'<p class="kempty">Nothing here. Drag a card in.</p>'}${cut?`<button class="btn sm" data-kposted="1">Show all ${c.length}</button>`:st==='Posted'&&KB.allPosted&&c.length>8?'<button class="btn sm" data-kposted="1">Show fewer</button>':''}${st==='Idea'?'<button class="btn sm kadd" data-act="newidea">+ New idea</button>':''}</div></section>`}).join('');
+  const head=embedded?'':`<div class="head"><div><h1>Board</h1><p class="lede">Every post and the step it's at. Cards only move when you move them: drag a card to another column, or tap ‹ ›. On iPad or phone, press and hold a card for a moment, then drag.</p></div><div class="row"><a class="btn" href="#archive">🗄 Archived & deleted${S.bin.length?' ('+S.bin.length+')':''}</a><button class="btn dk" data-act="newidea">+ New idea</button></div></div>`;
+  return`${head}<div class="row kfilters"><div class="chips" style="margin:0">${['All',...PLATS].map(p=>`<button class="${KB.pf===p?'on':''}" data-kpf="${p}">${p}</button>`).join('')}</div><input id="kq" placeholder="Find a post" value="${esc(KB.q||'')}" aria-label="Find a post" autocomplete="off"></div><div class="kboard">${cols}</div>`}
+// drag cards between columns: mouse, pen and touch (press and hold, then drag)
+(()=>{let st=null;
+  const colAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest('[data-kcol]')};
+  const clear=()=>document.querySelectorAll('.kcol.over').forEach(x=>x.classList.remove('over'));
+  function begin(){st.on=true;const r=st.el.getBoundingClientRect();const g=st.el.cloneNode(true);g.removeAttribute('data-kid');g.style.cssText=`position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;z-index:99;pointer-events:none;opacity:.95;box-shadow:0 12px 30px #0004;transform:rotate(2deg);margin:0`;document.body.append(g);st.g=g;st.dx=st.x-r.left;st.dy=st.y-r.top;st.el.classList.add('dragging');try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}}
+  document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('[data-kid]');if(!el||e.button>0||e.target.closest('button,a,input,select,textarea'))return;st={el,id:el.dataset.kid,x:e.clientX,y:e.clientY,on:false,touch:e.pointerType!=='mouse'};if(st.touch)st.t=setTimeout(()=>{if(st&&!st.on)begin()},250)});
+  document.addEventListener('pointermove',e=>{if(!st)return;const d=Math.hypot(e.clientX-st.x,e.clientY-st.y);if(!st.on){if(st.touch){if(d>10){clearTimeout(st.t);st=null}return}if(d<6)return;begin()}
+    e.preventDefault();st.g.style.left=e.clientX-st.dx+'px';st.g.style.top=e.clientY-st.dy+'px';clear();const c=colAt(e.clientX,e.clientY);if(c)c.classList.add('over');
+    const b=document.querySelector('.kboard');if(b){const r=b.getBoundingClientRect();if(e.clientX<r.left+50)b.scrollLeft-=14;else if(e.clientX>r.right-50)b.scrollLeft+=14}
+    if(e.clientY<60)scrollBy(0,-12);else if(e.clientY>innerHeight-60)scrollBy(0,12)},{passive:false});
+  document.addEventListener('touchmove',e=>{if(st&&st.on)e.preventDefault()},{passive:false});
+  const end=e=>{if(!st)return;clearTimeout(st.t);const s=st;st=null;if(!s.on)return;s.g.remove();s.el.classList.remove('dragging');clear();window.__kNoClick=Date.now();const c=e&&colAt(e.clientX,e.clientY);const it=S.items.find(x=>x.id===s.id);
+    if(c&&it&&c.dataset.kcol!==it.stage){moveStage(it,c.dataset.kcol);render();toast('Moved to '+STL(it.stage))}};
+  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',()=>end(null));
+  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('[data-kid]'))e.preventDefault()});
+  // tap a card (not its buttons) to open it
+  document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-kid]');if(!c||e.target.closest('button,a'))return;if(Date.now()-(window.__kNoClick||0)<300)return;editItem(c.dataset.kid)});
+})();
+
+// ---------- Archived & deleted ----------
+function hiddenLabel(k,id){if(k==='tips')return id.replace(/^pl:/,'').replace(/#/g,'…');const s0=STRAT&&STRAT.ideas.find(x=>x.id===id);if(s0)return s0.title;
+  if(id.startsWith('pl:')){const n=PL&&PL.posts.find(x=>'pl:'+x.id===id);if(n)return n.title}if(id.startsWith('pj:')){const p=PL&&PL.projects.find(x=>'pj:'+x.id===id);if(p)return'process: '+p.name}return'Suggested idea'}
+function archiveV(){const t=tab('archive','Archived');const arch=S.bin.filter(x=>x.archivedAt&&!x.binKind).sort((a,b)=>b.archivedAt-a.archivedAt);const del=S.bin.filter(x=>!x.archivedAt).sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0));const h=hid(),hidN=hiddenCount();
+  const when=ms=>new Date(ms).toLocaleDateString(undefined,{month:'short',day:'numeric'});const KIND={topic:'Trending topic',ref:'Saved post',creator:'Creator'};
+  const row=(x,purge)=>{const k=x.binKind||'item';const title=x.title||x.text||x.handle||'Untitled';const sub=k==='item'?`${esc(x.platform)} · was in ${esc(STL(x.stage))}${x.date?' · '+esc(fmtWD(x.date)):''}`:KIND[k];
+    return`<li><span class="gr">${esc(title)}<small>${sub} · ${x.archivedAt?'archived':'deleted'} ${when(x.archivedAt||x.deletedAt)}</small></span><button class="btn sm dk" data-restore="${k}|${esc(x.id)}">Restore</button>${purge?`<button class="btn sm" data-purge="${k}|${esc(x.id)}">Delete forever</button>`:''}</li>`};
+  const list=t==='Archived'?arch:del;
+  const body=t==='Hidden'?(hidN?`<ul class="list">${Object.entries(h).flatMap(([k,ids])=>(ids||[]).map(id=>`<li><span class="gr">${esc(hiddenLabel(k,id))}<small>${k==='tips'?'Hidden tip':'Hidden suggestion'}</small></span><button class="btn sm dk" data-unhide-one="${esc(k+'|'+id)}">Show again</button></li>`)).join('')}</ul><div class="row" style="margin-top:10px"><button class="btn sm" data-act="unhide">Show all again</button></div>`:'<p class="empty">Nothing hidden. Tips and suggestions you tap ✕ on show up here.</p>')
+    :(list.length?`<ul class="list">${list.map(x=>row(x,t==='Deleted')).join('')}</ul>`:`<p class="empty">${t==='Archived'?'Nothing archived. Tap 🗄 on any idea or Board card to put it away without deleting it.':'Nothing deleted. When you delete something, it waits here so you can bring it back.'}</p>`);
+  return`<div class="head"><div><h1>Archived & deleted</h1><p class="lede">Nothing you archive or delete is thrown away. It waits here until you restore it, and restored posts go back to the step they were in.</p></div></div><div style="margin-bottom:12px">${tabs('archive',[['Archived',arch.length],['Deleted',del.length],['Hidden',hidN]],'Archived')}</div><div class="card">${body}</div>`}
+function listV(){const l=[...S.items].sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));return`<div class="card"><table class="stack"><thead><tr><th>Title</th><th>Platform</th><th>Stage</th><th>Post date</th><th>Pillar</th></tr></thead><tbody>${l.map(i=>`<tr class="click" data-edit="${esc(i.id)}"><td>${esc(i.title||'Untitled')}</td><td><span class="pill p-${i.platform}">${i.platform}</span></td><td>${esc(STL(i.stage))}</td><td>${fmtD(i.date)}</td><td>${esc(i.pillar)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No planned posts yet.</td></tr>'}</tbody></table></div>`}
 
 // ---------- Trending ----------
 let tq='';
@@ -663,20 +736,20 @@ function editItem(id,preset){const it=id?S.items.find(i=>i.id===id):null;const v
   <label>Priority<select name="priority"><option value="">None</option>${PRI.map(p=>`<option ${p===v.priority?'selected':''}>${p}</option>`).join('')}</select></label>
   <label>Stage<select name="stage">${STAGES.map(p=>`<option ${p===v.stage?'selected':''}>${p}</option>`).join('')}</select></label>
   <label>Pillar<select name="pillar"><option value="">None</option>${PILLARS.map(p=>`<option ${p===v.pillar?'selected':''}>${p}</option>`).join('')}</select></label>
-  <label class="full">Post date<span style="display:flex;gap:8px;align-items:center"><input type="date" name="date" value="${esc(v.date)}" style="flex:1;min-width:0"><button type="button" class="btn sm" data-x="sugdate" style="flex:none;white-space:nowrap">✨ Suggest a date</button></span></label>
+  <label class="full">Post date <span class="note">(optional, leave empty for ideas)</span><span style="display:flex;gap:8px;align-items:center"><input type="date" name="date" value="${esc(v.date)}" style="flex:1;min-width:0"><button type="button" class="btn sm" data-x="sugdate" style="flex:none;white-space:nowrap">✨ Suggest a date</button></span></label>
   <label class="full">Hook <span class="note">(optional) the first line people hear or read</span><input name="hook" value="${esc(v.hook||'')}"></label>
   <label class="full">Caption <span class="note">(optional) you can also write it later</span><textarea name="caption" style="min-height:90px">${esc(v.caption||'')}</textarea></label>
   <label class="full">Notes<textarea name="notes" style="min-height:70px">${esc(v.notes)}</textarea></label></div>
-  <div class="dlf"><span class="row">${it?`<button type="button" class="btn sm" data-x="del">Delete</button><button type="button" class="btn sm" data-x="plan">Copy for planner</button><button type="button" class="btn sm" data-x="dev">Write caption & script →</button>`:''}</span><button class="btn dk" value="save">Save</button></div></form>`;
+  <div class="dlf"><span class="row">${it?`<button type="button" class="btn sm" data-x="arch">Archive</button><button type="button" class="btn sm" data-x="del">Delete</button><button type="button" class="btn sm" data-x="plan">Copy for planner</button><button type="button" class="btn sm" data-x="dev">Write caption & script →</button>`:''}</span><button class="btn dk" value="save">Save</button></div></form>`;
   const f=d.querySelector('#ef');
   f.onsubmit=e=>{if(e.submitter&&e.submitter.value!=='save')return;const fd=new FormData(f);let pl=fd.getAll('platforms').filter(p=>PLATS.includes(p));if(!pl.length)pl=[v.platform||'Instagram'];fd.delete('platforms');const o=Object.fromEntries(fd);
-    let first=pl[0],rest=pl.slice(1);if(it){if(pl.includes(it.platform)){first=it.platform;rest=pl.filter(p=>p!==first)}Object.assign(it,o,{platform:first});if(!FORMATS[it.platform].includes(it.format))it.format=FORMATS[it.platform][0];saveItem(it)}else{const ni=newItem({...preset,...o,platform:first});state.sel=ni.id;state.newSel=true}
+    let first=pl[0],rest=pl.slice(1);if(it){if(pl.includes(it.platform)){first=it.platform;rest=pl.filter(p=>p!==first)}Object.assign(it,o,{platform:first});if(!FORMATS[it.platform].includes(it.format))it.format=FORMATS[it.platform][0];saveItem(it);sendSilently([toPlanner(it)])}else{const ni=newItem({...preset,...o,platform:first});state.flash=ni.id;state.newSel=true}
     const base=it||{...preset,...o};let n=0;for(const p of rest){if(S.items.some(x=>x.title===o.title&&x.platform===p))continue;const c={...base,...o,platform:p};delete c.id;delete c.createdAt;newItem(c);n++}
-    if(state.newSel){state.newSel=false;toast('Saved. Write its caption and script here, or go back to Ideas any time.');if(location.hash!=='#develop'){location.hash='develop';return}render();return}
+    if(state.newSel){state.newSel=false;render();toast(n?`Saved ${n+1} ideas, one for each platform`:`Saved to ${STL(o.stage||'Idea')}`);return}
     render();toast(n?`Saved for ${pl.join(', ')}`:'Saved')};
   const sg=d.querySelector('[data-x="sugdate"]');if(sg)sg.onclick=()=>{const pl=f.querySelector('input[name=platforms]:checked');const dt=nextSlot(pl?pl.value:'Instagram',it?it.format:'',it&&it.id);f.querySelector('input[name=date]').value=dt;toast('Suggested '+fmtWD(dt)+', the next open day in your rhythm')};
   const ap=d.querySelector('[data-x="allp"]');if(ap)ap.onclick=()=>f.querySelectorAll('input[name=platforms]').forEach(c=>c.checked=true);
-  d.querySelectorAll('[data-x]:not([data-x="allp"]):not([data-x="sugdate"])').forEach(b=>b.onclick=()=>{const x=b.dataset.x;if(x==='del'){delItem(it.id);d.close();render();toast('Deleted')}else if(x==='plan')copy(JSON.stringify([toPlanner(it)]),'Copied. In the planner, tap Import from socials.');else{state.sel=it.id;d.close();location.hash='develop'}});
+  d.querySelectorAll('[data-x]:not([data-x="allp"]):not([data-x="sugdate"])').forEach(b=>b.onclick=()=>{const x=b.dataset.x;if(x==='del'||x==='arch'){binItem(it.id,x==='arch'?'archive':'delete');lastDel=it;d.close();render();toastUndo((x==='arch'?'Archived':'Deleted')+'. Find it any time in Archived & deleted.')}else if(x==='plan')copy(JSON.stringify([toPlanner(it)]),'Copied. In the planner, tap Import from socials.');else{state.sel=it.id;d.close();location.hash='develop'}});
   d.showModal()}
 const toPlanner=i=>({source:'tahitis.lab socials',title:i.title,platform:i.platform,stage:i.stage,date:i.date||'',pillar:i.pillar||'',text:[i.hook,i.script||i.notes,i.caption].filter(Boolean).join('\n\n'),format:i.format||''});
 function importDialog(){const d=$('#dlg');if(d.open)d.close();d.innerHTML=`<form method="dialog" id="imf"><div class="dlh"><h2>Import from planner</h2><button class="btn sm" value="x" formnovalidate aria-label="Close">✕</button></div><div class="dlb"><label class="full">Paste posts as a JSON list<textarea name="j" placeholder='[{"title":"…","platform":"TikTok","stage":"Idea","date":"2026-12-20"}]'></textarea></label></div><div class="dlf"><span></span><button class="btn dk" value="go">Import</button></div></form>`;
@@ -897,7 +970,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   if(D.arrFirst){arrMove(D.arrFirst,null);GA.sel=null;return}
   if(D.arrDel){const l=drGet().filter(x=>x!==D.arrDel);covDel(D.arrDel);drSet(l);GA.sel=null;render();toast('Picture removed');return}
   if(D.arrPost){const d=D.arrPost;const gp=tab('grid','Instagram')==='All'?'Instagram':tab('grid','Instagram');const l0=arrOrder(gp);let b=null;try{b=await(await fetch(COV[d])).blob()}catch(x){}const it=newItem({title:'Grid post',platform:gp});if(b)covPut(it.id,b);const l=l0.map(x=>x===d?it.id:x);covDel(d);drSet(l);GA.sel=null;render();editItem(it.id);return}
-  if(D.act==='arrclear'){const l=drGet();l.filter(x=>x.startsWith('d_')).forEach(covDel);drSet(l.filter(x=>!x.startsWith('d_')));GA.sel=null;render();toast('Uploaded pictures cleared');return}
+  if(D.act==='arrclear'){if(!confirm('Remove all the pictures you uploaded to this grid? Covers saved on posts stay.'))return;const l=drGet();l.filter(x=>x.startsWith('d_')).forEach(covDel);drSet(l.filter(x=>!x.startsWith('d_')));GA.sel=null;render();toast('Uploaded pictures cleared');return}
   if(D.act==='arrdates'){const gp=tab('grid','Instagram')==='All'?'Instagram':tab('grid','Instagram');const its=arrOrder(gp).filter(x=>!x.startsWith('d_')).map(x=>S.items.find(i=>i.id===x)).filter(Boolean).reverse();const ex=new Set();let d=today;
     its.forEach(i=>{i.date=slotAfter(i.platform,i.format,addD(d,-1));while(ex.has(i.date))i.date=slotAfter(i.platform,i.format,i.date);ex.add(i.date);d=i.date;saveItem(i)});sendToPlanner(its.map(toPlanner),`Dated ${its.length} post${its.length===1?'':'s'} so they go up in this order`);render();return}});
 document.addEventListener('change',e=>{if(e.target.id==='arrIn'||e.target.id==='arrIn2'){arrAdd(e.target.files);e.target.value=''}});
@@ -1011,10 +1084,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,tr[data-a
   if(D.edit){editItem(D.edit);return}
   if(D.tab){state.tab[D.tab]=D.v;render();return}
   if(D.mon!=null){const[y,m]=state.calMonth.split('-').map(Number);const d=+D.mon?new Date(y,m-1+(+D.mon),1):pk(today);state.calMonth=dkey(d).slice(0,7);render();return}
-  if(D.stage){const it=S.items.find(i=>i.id===D.stage);if(it){it.stage=D.to;let msg='Moved to '+D.to;if(D.to==='Scripting'&&!it.date){it.date=nextSlot(it.platform,it.format,it.id);msg=`Moved to Develop and scheduled for ${fmtWD(it.date)}`;try{const cur=JSON.parse(localStorage.getItem('sp-socials-inbox')||'[]');localStorage.setItem('sp-socials-inbox',JSON.stringify([...cur,toPlanner(it)]))}catch(e){}}if(['Filming','Editing','Scheduled'].includes(D.to)&&!it.date)it.date=nextSlot(it.platform,it.format,it.id);
-    const go={Filming:['film','Ready to film. It\'s on the Film page now.'],Editing:['publish','Filmed! It\'s on the Post page now, ready to edit.'],Scheduled:['publish',`Ready to post on ${it.date?fmtWD(it.date):'your chosen day'}.`]}[D.to];if(go)msg=go[1];
-    saveItem(it);try{const cur=JSON.parse(localStorage.getItem('sp-socials-inbox')||'[]');if(D.to!=='Scripting')localStorage.setItem('sp-socials-inbox',JSON.stringify([...cur,toPlanner(it)]))}catch(e){}toast(msg);
-    if(D.to==='Scripting'){state.sel=it.id;if(location.hash!=='#develop'){location.hash='develop';return}}else if(go){state.flash=it.id;if(location.hash!=='#'+go[0]){location.hash=go[0];return}}render()}return}
+  if(D.stage){const it=S.items.find(i=>i.id===D.stage);if(it){moveStage(it,D.to);if(D.to==='Scripting'){state.sel=it.id;if(location.hash!=='#develop'){location.hash='develop';return}}else{state.flash=it.id;const pg={Filming:'Film',Editing:'Post',Scheduled:'Post'}[D.to];toast(pg?`Moved to ${STL(D.to)}. You'll find it on the ${pg} page and the Board.`:`Moved to ${STL(D.to)}`)}render()}return}
   if(D.devOpen){state.sel=D.devOpen;location.hash==='#develop'?render():location.hash='develop';return}
   if(D.aiItem){aiItem(D.aiItem,D.id);return}
   if(D.aiAudit){aiAudit(D.aiAudit);return}
@@ -1026,19 +1096,28 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,tr[data-a
   if(D.versions){versionsDialog(D.versions);return}
   if(D.devSel){const sc=$('#dRows')?.scrollTop;state.sel=D.devSel;render();devKeep(sc);if(innerWidth<1200&&t.classList.contains('drow'))document.querySelector('.dev')?.scrollIntoView({behavior:'smooth',block:'start'});return}
   if(D.copyCap){const it=S.items.find(x=>x.id===D.copyCap);if(it)copy(capOf(it)||it.title,'Caption and hashtags copied');return}
-  if(D.posted){const it=S.items.find(x=>x.id===D.posted);if(it){it.stage='Posted';saveItem(it);sendToPlanner([toPlanner(it)],'Nice! Marked as posted here and in your planner');render()}return}
+  if(D.posted){const it=S.items.find(x=>x.id===D.posted);if(it){moveStage(it,'Posted');toast('Nice! Marked as posted. It stays on the Board under Posted.');render()}return}
   if(D.useDate){const [id,dt]=D.useDate.split('|');const it=S.items.find(x=>x.id===id);if(it){it.date=dt;saveItem(it);sendToPlanner([toPlanner(it)],`Scheduled for ${fmtWD(dt)} and sent to your planner`);render()}return}
   if(D.hide){const [k,id]=D.hide.split('|');hideRec(k,id);render();toast('Hidden. Use "Show them again" at the bottom to undo.');return}
-  if(D.delItem){const it=S.items.find(x=>x.id===D.delItem);if(!it)return;lastDel=it;delItem(it.id);render();toastUndo('Idea deleted');return}
+  if(D.delItem){const it=delItem(D.delItem);if(!it)return;lastDel=it;render();toastUndo('Deleted. Find it any time in Archived & deleted.');return}
+  if(D.archItem){const it=binItem(D.archItem,'archive');if(!it)return;lastDel=it;render();toastUndo('Archived. Find it any time in Archived & deleted.');return}
+  if(D.restore){const [k,id]=D.restore.split('|');const x=restoreBin(id,k);if(x){render();toast(`Restored “${x.title||x.text||x.handle||'item'}”${k==='item'?' to '+STL(x.stage):''}`)}return}
+  if(D.purge){const [k,id]=D.purge.split('|');const x=S.bin.find(b=>b.id===id&&(b.binKind||'item')===k);if(!x)return;if(!confirm(`Delete “${x.title||x.text||x.handle||'this'}” forever? This can't be undone.`))return;purgeBin(id,k);render();toast('Deleted forever');return}
+  if(D.unhideOne){const [k,id]=D.unhideOne.split('|');const h=hid();h[k]=(h[k]||[]).filter(x=>x!==id);localStorage.setItem(HID_K,JSON.stringify(h));render();toast('Showing it again');return}
+  if(D.clearDate){const it=S.items.find(x=>x.id===D.clearDate);if(it){it.prevDate=it.date;it.date='';saveItem(it);sendSilently([toPlanner(it)]);render();toast('Date removed')}return}
+  if(D.kmove){const [id,dir]=D.kmove.split('|');const it=S.items.find(x=>x.id===id);if(!it)return;const to=STAGES[STAGES.indexOf(it.stage)+(+dir)];if(to){moveStage(it,to);render();toast('Moved to '+STL(to))}return}
+  if(D.kpf){KB.pf=D.kpf;saveKB();render();return}
+  if(D.kposted){KB.allPosted=!KB.allPosted;saveKB();render();return}
+  if(D.bintab){state.tab.archive=D.bintab;render();return}
   if(D.pjSend){const p=PL&&PL.projects.find(x=>x.id===D.pjSend);if(p)sendToPlanner([{source:'tahitis.lab socials',title:`process: ${p.name}`,platform:'Instagram',stage:'Idea',date:'',pillar:'Behind the scenes',text:`Hook: what working on ${p.name.toLowerCase()} actually looks like\n\n${tagsFor('Behind the scenes').join(' ')}`}]);return}
   if(D.calIdea){const i=STRAT&&STRAT.ideas.find(x=>x.id===D.calIdea);if(i)addToCalendar(i);return}
   if(D.plCal){const n=PL&&PL.posts.find(x=>x.id===D.plCal);if(!n)return;const d=nextSlot(n.platform||'Instagram','');n.date=d;sendToPlanner([{source:'tahitis.lab socials',title:n.title,platform:n.platform||'Other',stage:n.stage||'Idea',date:d,pillar:n.pillar||'',text:n.text||''}],`Scheduled "${n.title}" for ${fmtWD(d)}. Open your planner to see it.`);render();return}
   if(D.pjCal){const p=PL&&PL.projects.find(x=>x.id===D.pjCal);if(p)addToCalendar({title:`process: ${p.name}`,platform:'Instagram',format:'Reel',pillar:'Behind the scenes',tags:'Behind the scenes',hook:`what working on ${p.name.toLowerCase()} actually looks like`,caption:'which part should i show next?',why:'From your planner project.'});return}
   if(D.plUse){const x=PL&&PL.posts.find(n=>n.id===D.plUse);if(x)copy(plCopy(x),'Hook, caption and hashtags copied');return}
   if(D.copySet){const v=STRAT.hashtags[D.copySet]||STRAT.keywords[D.copySet]||[];copy(v.join(STRAT.hashtags[D.copySet]?' ':', '),'Copied');return}
-  if(D.delTopic){S.topics=S.topics.filter(x=>x.id!==D.delTopic);saveMeta();render();return}
-  if(D.delRef){S.refs=S.refs.filter(x=>x.id!==D.delRef);saveMeta();render();return}
-  if(D.delCr){S.creators=S.creators.filter(x=>x.id!==D.delCr);saveMeta();render();return}
+  if(D.delTopic){binMeta('topic',S.topics.find(x=>x.id===D.delTopic));S.topics=S.topics.filter(x=>x.id!==D.delTopic);saveMeta();render();toast('Removed. It is in Archived & deleted if you want it back.');return}
+  if(D.delRef){binMeta('ref',S.refs.find(x=>x.id===D.delRef));S.refs=S.refs.filter(x=>x.id!==D.delRef);saveMeta();render();toast('Removed. It is in Archived & deleted if you want it back.');return}
+  if(D.delCr){binMeta('creator',S.creators.find(x=>x.id===D.delCr));S.creators=S.creators.filter(x=>x.id!==D.delCr);saveMeta();render();toast('Removed. It is in Archived & deleted if you want it back.');return}
   const a=D.act;if(!a)return;
   if(a==='newidea')editItem(null);
   else if(a==='newpin')editItem(null,{platform:'Pinterest'});
@@ -1048,19 +1127,22 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,tr[data-a
   else if(a==='importplanner')importDialog();
   else if(a==='savepin'){S.pinterest=$('#pinAcct').value.trim();saveMeta();render();toast('Saved privately')}
   else if(a==='sendall'){const l=S.items.filter(i=>i.stage!=='Posted').map(toPlanner);if(!l.length){toast('No open ideas yet');return}sendToPlanner(l)}
-  else if(a==='dateall'){const l=S.items.filter(i=>i.stage!=='Posted'&&!i.date).sort((a,b)=>priRank(a)-priRank(b));l.forEach(i=>{i.date=nextSlot(i.platform,i.format,i.id);saveItem(i)});if(l.length)sendToPlanner(l.map(toPlanner),`Picked dates for ${l.length} idea${l.length===1?'':'s'} and sent them to your planner`);render()}
+  else if(a==='dateall'){const l=S.items.filter(i=>!['Idea','Posted'].includes(i.stage)&&!i.date).sort((a,b)=>priRank(a)-priRank(b));l.forEach(i=>{i.date=nextSlot(i.platform,i.format,i.id);saveItem(i)});if(l.length)sendToPlanner(l.map(toPlanner),`Picked dates for ${l.length} idea${l.length===1?'':'s'} and sent them to your planner`);render()}
   else if(a==='unhide'){localStorage.removeItem(HID_K);render();toast('Showing everything again')}
-  else if(a==='undo'){if(lastDel){newItem(lastDel);lastDel=null;render();toast('Restored')}}
+  else if(a==='undo'){if(lastDel){restoreBin(lastDel.id,'item');lastDel=null;render();toast('Restored')}}
+  else if(a==='cleardates'){const l=S.items.filter(i=>i.stage==='Idea'&&i.date);if(!l.length)return;if(!confirm(`Take the date off ${l.length} idea${l.length===1?'':'s'}? Ideas in Writing and later keep theirs.`))return;l.forEach(i=>{i.prevDate=i.date;i.date='';saveItem(i)});sendSilently(l.map(toPlanner));lastUndated=l.map(i=>i.id);render();toastAct(`Removed dates from ${l.length} idea${l.length===1?'':'s'}`,'undodates')}
+  else if(a==='undodates'){let n=0;(lastUndated||[]).forEach(id=>{const i=S.items.find(x=>x.id===id);if(i&&!i.date&&i.prevDate){i.date=i.prevDate;saveItem(i);n++}});lastUndated=null;render();toast(`Put back ${n} date${n===1?'':'s'}`)}
   else if(a==='planall'){if(!STRAT)return;const l=planDates();l.forEach(([i,d])=>newItem({title:i.title,platform:i.platform,format:i.format,pillar:i.pillar,date:d,hook:i.hook,caption:i.caption+(i.platform==='Pinterest'?'':'\n\n'+(STRAT.hashtags[i.tags]||[]).join(' ')),notes:i.why}));sendToPlanner(l.map(([i,d])=>ideaToPost(i,d)));render()}
 });
 document.addEventListener('change',e=>{const t=e.target;
   if(t.matches('[data-range]')){range=+t.value;try{localStorage.setItem('tlab-range',range)}catch(x){}render();return}
   if(t.matches('[data-sort]')){sortBy=t.value;render();return}
   if(t.matches('[data-pick]')){state.sel=t.value;render();return}
-  if(t.matches('select[data-field],input[type=date][data-field]')){const it=S.items.find(i=>i.id===t.dataset.id);if(it){it[t.dataset.field]=t.value;if(t.dataset.field==='platform')it.format=FORMATS[it.platform][0];saveItem(it);render()}}});
+  if(t.matches('select[data-field],input[type=date][data-field]')){const it=S.items.find(i=>i.id===t.dataset.id);if(it){if(t.dataset.field==='stage'){moveStage(it,t.value);toast('Moved to '+STL(t.value));render();return}it[t.dataset.field]=t.value;if(t.dataset.field==='platform')it.format=FORMATS[it.platform][0];saveItem(it);if(['date','platform'].includes(t.dataset.field))sendSilently([toPlanner(it)]);render()}}});
 document.addEventListener('input',e=>{const t=e.target;
-  if(t.matches('textarea[data-field],input[data-field]:not([type=date])')){const it=S.items.find(i=>i.id===t.dataset.id);if(it){it[t.dataset.field]=t.value;if(it.stage==='Idea'&&['hook','caption','script'].includes(t.dataset.field)&&t.value.trim()){it.stage='Scripting';if(!it.date)it.date=nextSlot(it.platform,it.format,it.id)}if(PEND.has(it))clearTimeout(PEND.get(it));saveSt('Saving…');PEND.set(it,setTimeout(()=>{PEND.delete(it);saveItem(it);side()},600))}return}
+  if(t.matches('textarea[data-field],input[data-field]:not([type=date])')){const it=S.items.find(i=>i.id===t.dataset.id);if(it){it[t.dataset.field]=t.value;if(PEND.has(it))clearTimeout(PEND.get(it));saveSt('Saving…');PEND.set(it,setTimeout(()=>{PEND.delete(it);saveItem(it);side()},600))}return}
   if(t.id==='q'){clearTimeout(ft);ft=setTimeout(()=>{if(route()!=='posts')location.hash='posts';else render()},300);return}
+  if(t.id==='kq'){KB.q=t.value;clearTimeout(ft);ft=setTimeout(()=>{render();const q=$('#kq');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},300);return}
   if(t.id==='tq'){tq=t.value;clearTimeout(ft);ft=setTimeout(()=>{render();const q=$('#tq');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},350)}});
 document.addEventListener('submit',e=>{if(e.target.id!=='tform')return;e.preventDefault();const o=Object.fromEntries(new FormData(e.target));const t=tab('trending','Topics');
   if(t==='Topics')S.topics.unshift({id:uid(),text:o.text.trim(),tag:(o.tag||'').trim(),platform:o.platform,saved:today,angle:''});
