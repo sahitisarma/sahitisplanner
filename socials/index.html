@@ -117,6 +117,32 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
 .kact{display:flex;gap:4px;margin-top:8px}.kact .btn{padding:2px 9px;min-height:30px}.kact .btn:disabled{opacity:.3;cursor:default}.kact [data-edit]{flex:1}
 .kempty{color:var(--soft);font-size:13px;text-align:center;padding:18px 6px;border:1px dashed var(--line);border-radius:12px;margin:0}
 .kadd{align-self:flex-start}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.kwrap{position:relative}.kwrap.more::after{content:'';position:absolute;top:0;right:0;bottom:10px;width:40px;pointer-events:none;background:linear-gradient(to right,transparent,var(--bg));border-radius:0 16px 16px 0}
+.kbody{min-height:70px}.kbody:has(.kc) .kempty{display:none}
+@media(min-width:781px){.kbody{max-height:calc(100vh - 300px);overflow-y:auto;padding:3px;margin:-3px}}
+.kc{transition:border-color .12s,box-shadow .12s}.kc:focus-visible{outline:2px solid var(--limeD);outline-offset:2px}
+.kc.sel{border-color:var(--side);box-shadow:0 0 0 1px var(--side)}
+.kc.kph{background:transparent;border:2px dashed var(--line);box-shadow:none}.kc.kph>*{visibility:hidden}
+.kc.kpress{transform:scale(.98);transition:transform .25s}
+.kc.klift{transform:scale(1.03) rotate(-1.5deg);box-shadow:0 12px 28px #0003;position:relative;z-index:2;border-color:var(--limeD)}
+.kc.kland{animation:kland .5s ease-out}@keyframes kland{0%{box-shadow:0 0 0 3px var(--limeD)}100%{box-shadow:0 0 0 0 transparent}}
+.kghost{position:fixed!important;left:0;top:0;z-index:200;pointer-events:none;margin:0!important;box-shadow:0 18px 40px #0003,0 2px 6px #0002;will-change:transform;cursor:grabbing;background:var(--bg)}
+body.kdragging .kboard{scroll-snap-type:none}
+body.kdragging,body.kdragging *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
+.kcol h3 .ct{display:inline-block}.ct.roll.up{animation:kup .35s cubic-bezier(.2,.9,.25,1)}.ct.roll.dn{animation:kdn .35s cubic-bezier(.2,.9,.25,1)}
+@keyframes kup{from{transform:translateY(70%);opacity:0}}@keyframes kdn{from{transform:translateY(-70%);opacity:0}}
+#kpanel{position:fixed;top:12px;right:12px;bottom:12px;width:min(420px,calc(100vw - 24px));background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px #0003;z-index:150;display:none;flex-direction:column;overflow:hidden;outline:none}
+#kpanel.on{display:flex;animation:kpin .42s cubic-bezier(.2,.9,.25,1) both}#kpanel.off{display:flex;animation:kpout .16s ease-in both}
+@keyframes kpin{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}@keyframes kpout{to{opacity:0;transform:translateX(16px)}}
+.kph-head{display:flex;gap:6px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.kp-body{overflow:auto;padding:14px 16px;flex:1;transition:opacity .12s}#kpanel.swap .kp-body{opacity:0}
+.kp-title{font:600 20px Fraunces,serif;border:0!important;padding:0!important;background:none!important;width:100%;margin-bottom:12px}
+.kp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-bottom:6px}.kp-body label{display:block;font-size:13px;margin-bottom:8px}
+.kkeys td{padding:6px 8px}kbd{font:12px ui-monospace,monospace;background:var(--bg);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:2px 6px}
+@media(max-width:600px){#kpanel{top:0;right:0;bottom:0;width:100vw;border-radius:0;border:0}}
+@media (prefers-reduced-motion:reduce){#kpanel.on,#kpanel.off{animation:none}.kc.klift{transform:none}.kc.kpress{transform:none}.ct.roll{animation:none}}
+
 a.btn{text-decoration:none}
 @media(max-width:1100px){.kboard{grid-template-columns:repeat(6,minmax(210px,1fr))}}
 @media(max-width:780px){.kboard{grid-template-columns:repeat(6,82vw)}}
@@ -222,6 +248,7 @@ pre,.scroll{overflow-x:auto}
 </div>
 <dialog id="dlg"></dialog>
 <div class="toast" id="toast" role="status"></div>
+<div id="klive" class="sr" aria-live="polite"></div>
 <script>
 {
 // ---------- real data, read from the live accounts on 2026-12-09 ----------
@@ -327,7 +354,7 @@ function side(){const r=route(),open=S.items.filter(i=>i.stage!=='Posted');
   $('#side').innerHTML=h}
 function render(){side();const r=route();const m=$('#main');
   m.innerHTML=({overview,platforms,posts:postsV,audit,recs,ideas,research,develop,film,publish,calendar,trending,grid,thumbs,board:kanban,archive:archiveV})[r]();flowFlash();
-  m.querySelectorAll('[data-chart]').forEach(drawLine);if(r==='develop')devKeep();if(r==='thumbs')tsDraw()}
+  m.querySelectorAll('[data-chart]').forEach(drawLine);if(r==='develop')devKeep();kAfter();if(r==='thumbs')tsDraw()}
 const tab=(page,def)=>state.tab[page]||def;
 const tabs=(page,list,def)=>`<div class="tabs">${list.map(([k,c])=>`<button class="${tab(page,def)===k?'on':''}" data-tab="${page}" data-v="${k}">${k}${c!=null?`<span class="c">${c}</span>`:''}</button>`).join('')}</div>`;
 const rangeSel=()=>`<select class="inline" data-range aria-label="Date range">${[[7,'Last 7 days'],[30,'Last 30 days'],[90,'Last 90 days'],[9999,'All time']].map(([v,l])=>`<option value="${v}" ${range===v?'selected':''}>${l}</option>`).join('')}</select>`;
@@ -660,41 +687,140 @@ function monthGrid(){const[y,m]=state.calMonth.split('-').map(Number);const firs
   return`<div class="row" style="margin-bottom:10px"><button class="btn sm" data-mon="-1" aria-label="Previous month">‹</button><h2 style="min-width:190px;text-align:center">${first.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</h2><button class="btn sm" data-mon="1" aria-label="Next month">›</button><button class="btn sm" data-mon="0">Today</button></div>
   <div class="cal">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="dh">${d}</div>`).join('')}${cells}</div>`}
 // ---------- Board (kanban): cards only move when Sahiti moves them ----------
+// Motion: the lifted card follows the finger and tilts with its speed, the cards around it glide aside,
+// and on release it springs into its slot. Reduced motion turns tilt, gliding and springs off.
 const STL=s=>({Scripting:'Writing',Scheduled:'Ready to post'})[s]||s;
 function moveStage(it,to){if(!STAGES.includes(to)||it.stage===to)return;it.stage=to;saveItem(it);sendSilently([toPlanner(it)])}
-const KB={pf:'All',allPosted:false,q:''};try{Object.assign(KB,JSON.parse(localStorage.getItem('sp-socials-kb')||'{}'),{q:''})}catch(e){}
+const KB={pf:'All',allPosted:false,q:'',open:null};try{Object.assign(KB,JSON.parse(localStorage.getItem('sp-socials-kb')||'{}'),{q:'',open:null})}catch(e){}
 const saveKB=()=>{try{localStorage.setItem('sp-socials-kb',JSON.stringify({pf:KB.pf,allPosted:KB.allPosted}))}catch(e){}};
 let lastUndated=null;
 function toastAct(t,act){const e=$('#toast');e.innerHTML=esc(t)+` <button class="btn sm" data-act="${act}" style="margin-left:8px">Undo</button>`;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),6000)}
 const STAGE_HINT={Idea:'Anything you might make',Scripting:'Hook, script, caption',Filming:'Ready to shoot',Editing:'Shot, being edited',Scheduled:'Done, waiting to go up',Posted:'Live'};
+const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const say=t=>{const l=$('#klive');if(l){l.textContent='';setTimeout(()=>l.textContent=t,30)}};
+// order inside a column: the order Sahiti dragged them into (kord), then date, priority, newest
+const kSort=(a,b)=>(a.kord??1e15)-(b.kord??1e15)||(a.date||'9999').localeCompare(b.date||'9999')||priRank(a)-priRank(b)||(b.createdAt||0)-(a.createdAt||0);
+const kPostedSort=(a,b)=>(a.kord??1e15)-(b.kord??1e15)||(b.date||'').localeCompare(a.date||'')||(b.updatedAt||0)-(a.updatedAt||0);
+const kCol=st=>S.items.filter(i=>i.stage===st).sort(st==='Posted'?kPostedSort:kSort);
 function kCard(i){const ix=STAGES.indexOf(i.stage),pv=STAGES[ix-1],nx=STAGES[ix+1];
-  return`<div class="kc" data-kid="${esc(i.id)}" data-card="${esc(i.id)}"><div class="row" style="justify-content:space-between;gap:6px"><span class="pill p-${esc(i.platform)}">${esc(i.platform)}</span>${i.priority?`<span class="note" style="color:${PRI_C[i.priority]};font-weight:600">${esc(i.priority)}</span>`:''}</div><b>${esc(i.title||'Untitled')}</b><small>${i.date?(i.date<today&&i.stage!=='Posted'?'<span class="late">Late · </span>':'')+esc(fmtWD(i.date)):'No date'}${i.pillar?' · '+esc(i.pillar):''}${i.format?' · '+esc(i.format):''}</small>
-  <div class="kact"><button class="btn sm" data-kmove="${esc(i.id)}|-1" ${pv?'':'disabled'} aria-label="${pv?'Back to '+STL(pv):'First step'}" title="${pv?'Back to '+STL(pv):''}">‹</button><button class="btn sm" data-edit="${esc(i.id)}">Open</button><button class="btn sm" data-arch-item="${esc(i.id)}" title="Archive (you can bring it back)" aria-label="Archive">🗄</button><button class="btn sm" data-kmove="${esc(i.id)}|1" ${nx?'':'disabled'} aria-label="${nx?'On to '+STL(nx):'Last step'}" title="${nx?'On to '+STL(nx):''}">›</button></div></div>`}
-function kanban(embedded){const q=(KB.q||'').trim().toLowerCase();const l=S.items.filter(i=>(KB.pf==='All'||i.platform===KB.pf)&&(!q||[i.title,i.notes,i.hook,i.caption,i.pillar].join(' ').toLowerCase().includes(q)));
-  const sortF=(a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||priRank(a)-priRank(b)||(b.createdAt||0)-(a.createdAt||0);
-  const cols=STAGES.map(st=>{const c=l.filter(i=>i.stage===st);if(st==='Posted')c.sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.updatedAt||0)-(a.updatedAt||0));else c.sort(sortF);
-    const cut=st==='Posted'&&!KB.allPosted&&c.length>8,shown=cut?c.slice(0,8):c;
-    return`<section class="kcol" data-kcol="${st}"><header><h3>${STL(st)} <span class="ct">${c.length}</span></h3><small>${STAGE_HINT[st]}</small></header><div class="kbody">${shown.map(kCard).join('')||'<p class="kempty">Nothing here. Drag a card in.</p>'}${cut?`<button class="btn sm" data-kposted="1">Show all ${c.length}</button>`:st==='Posted'&&KB.allPosted&&c.length>8?'<button class="btn sm" data-kposted="1">Show fewer</button>':''}${st==='Idea'?'<button class="btn sm kadd" data-act="newidea">+ New idea</button>':''}</div></section>`}).join('');
-  const head=embedded?'':`<div class="head"><div><h1>Board</h1><p class="lede">Every post and the step it's at. Cards only move when you move them: drag a card to another column, or tap ‹ ›. On iPad or phone, press and hold a card for a moment, then drag.</p></div><div class="row"><a class="btn" href="#archive">🗄 Archived & deleted${S.bin.length?' ('+S.bin.length+')':''}</a><button class="btn dk" data-act="newidea">+ New idea</button></div></div>`;
-  return`${head}<div class="row kfilters"><div class="chips" style="margin:0">${['All',...PLATS].map(p=>`<button class="${KB.pf===p?'on':''}" data-kpf="${p}">${p}</button>`).join('')}</div><input id="kq" placeholder="Find a post" value="${esc(KB.q||'')}" aria-label="Find a post" autocomplete="off"></div><div class="kboard">${cols}</div>`}
-// drag cards between columns: mouse, pen and touch (press and hold, then drag)
-(()=>{let st=null;
+  return`<div class="kc${KB.open===i.id?' sel':''}" data-kid="${esc(i.id)}" data-card="${esc(i.id)}" tabindex="0" role="button" aria-roledescription="draggable card" aria-label="${esc((i.title||'Untitled')+', '+i.platform+', '+STL(i.stage)+(i.priority?', '+i.priority+' priority':'')+(i.date?', '+fmtWD(i.date):''))}"><div class="row" style="justify-content:space-between;gap:6px"><span class="pill p-${esc(i.platform)}">${esc(i.platform)}</span>${i.priority?`<span class="note" style="color:${PRI_C[i.priority]};font-weight:600">${esc(i.priority)}</span>`:''}</div><b>${esc(i.title||'Untitled')}</b><small>${i.date?(i.date<today&&i.stage!=='Posted'?'<span class="late">Late · </span>':'')+esc(fmtWD(i.date)):'No date'}${i.pillar?' · '+esc(i.pillar):''}${i.format?' · '+esc(i.format):''}</small>
+  <div class="kact"><button class="btn sm" tabindex="-1" data-kmove="${esc(i.id)}|-1" ${pv?'':'disabled'} aria-label="${pv?'Back to '+STL(pv):'First step'}" title="${pv?'Back to '+STL(pv):''}">‹</button><button class="btn sm" tabindex="-1" data-kopen="${esc(i.id)}">Details</button><button class="btn sm" tabindex="-1" data-arch-item="${esc(i.id)}" title="Archive (you can bring it back)" aria-label="Archive">🗄</button><button class="btn sm" tabindex="-1" data-kmove="${esc(i.id)}|1" ${nx?'':'disabled'} aria-label="${nx?'On to '+STL(nx):'Last step'}" title="${nx?'On to '+STL(nx):''}">›</button></div></div>`}
+function kanban(embedded){const q=(KB.q||'').trim().toLowerCase();const keep=i=>(KB.pf==='All'||i.platform===KB.pf)&&(!q||[i.title,i.notes,i.hook,i.caption,i.pillar].join(' ').toLowerCase().includes(q));
+  const cols=STAGES.map(st=>{const c=kCol(st).filter(keep);const cut=st==='Posted'&&!KB.allPosted&&c.length>8,shown=cut?c.slice(0,8):c;
+    return`<section class="kcol" data-kcol="${st}" aria-label="${STL(st)}"><header><h3>${STL(st)} <span class="ct" data-kct="${st}">${c.length}</span></h3><small>${STAGE_HINT[st]}</small></header><div class="kbody">${shown.map(kCard).join('')}<p class="kempty">Nothing here. Drag a card in.</p>${cut?`<button class="btn sm" data-kposted="1">Show all ${c.length}</button>`:st==='Posted'&&KB.allPosted&&c.length>8?'<button class="btn sm" data-kposted="1">Show fewer</button>':''}${st==='Idea'?'<button class="btn sm kadd" data-act="newidea">+ New idea</button>':''}</div></section>`}).join('');
+  const head=embedded?'':`<div class="head"><div><h1>Board</h1><p class="lede">Every post and the step it's at. Cards only move when you move them: drag a card to another column or up and down, or tap ‹ ›. On iPad or phone, press and hold a card for a moment, then drag. Tap a card to see and edit everything about it.</p></div><div class="row"><a class="btn" href="#archive">🗄 Archived & deleted${S.bin.length?' ('+S.bin.length+')':''}</a><button class="btn dk" data-act="newidea">+ New idea</button></div></div>`;
+  return`${head}<div class="row kfilters"><div class="chips" style="margin:0">${['All',...PLATS].map(p=>`<button class="${KB.pf===p?'on':''}" data-kpf="${p}">${p}</button>`).join('')}</div><input id="kq" placeholder="Find a post  ( / )" value="${esc(KB.q||'')}" aria-label="Find a post" autocomplete="off"><button class="linkbtn" data-act="kkeys" style="font-size:13px">Keyboard shortcuts</button></div><div class="kwrap"><div class="kboard">${cols}</div></div>`}
+
+// Save a new order after a drop: the dropped card goes right after the card above it (or first),
+// and every card in that column gets its place number. Cards hidden by a filter keep their places.
+function kCommit(id,st,prevId,nextId){const it=S.items.find(x=>x.id===id);if(!it)return;const from=it.stage;
+  const l=kCol(st).filter(x=>x.id!==id);let at=prevId?l.findIndex(x=>x.id===prevId)+1:nextId?l.findIndex(x=>x.id===nextId):0;if(at<0)at=l.length;l.splice(at,0,it);
+  l.forEach((x,ix)=>{if(x===it)return;if(x.kord!==ix){x.kord=ix;saveItem(x)}});it.kord=at;
+  if(from!==st)moveStage(it,st);else saveItem(it);render();say(from!==st?`Moved to ${STL(st)}, position ${at+1} of ${l.length}`:`Moved to position ${at+1} of ${l.length} in ${STL(st)}`);if(from!==st)toast('Moved to '+STL(st))}
+
+// glide: move a node in the DOM and let the cards it pushes slide to their new places (FLIP)
+function kGlide(mutate){const els=[...document.querySelectorAll('.kboard .kc:not(.kph)')];const before=new Map(els.map(e=>[e,e.getBoundingClientRect()]));mutate();if(calm())return;
+  els.forEach(e=>{const a=before.get(e),b=e.getBoundingClientRect();const dx=a.left-b.left,dy=a.top-b.top;if(Math.abs(dx)<1&&Math.abs(dy)<1)return;try{e.getAnimations().forEach(x=>x.cancel());e.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:280,easing:'cubic-bezier(.2,.9,.25,1)'})}catch(x){}})}
+// critically damped spring, one step
+const spr=(s,target,k,dt)=>{const c=2*Math.sqrt(k);s.v+=(k*(target-s.x)-c*s.v)*dt;s.x+=s.v*dt};
+
+(()=>{let st=null,raf=0;
   const colAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest('[data-kcol]')};
-  const clear=()=>document.querySelectorAll('.kcol.over').forEach(x=>x.classList.remove('over'));
-  function begin(){st.on=true;const r=st.el.getBoundingClientRect();const g=st.el.cloneNode(true);g.removeAttribute('data-kid');g.style.cssText=`position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;z-index:99;pointer-events:none;opacity:.95;box-shadow:0 12px 30px #0004;transform:rotate(2deg);margin:0`;document.body.append(g);st.g=g;st.dx=st.x-r.left;st.dy=st.y-r.top;st.el.classList.add('dragging');try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}}
-  document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('[data-kid]');if(!el||e.button>0||e.target.closest('button,a,input,select,textarea'))return;st={el,id:el.dataset.kid,x:e.clientX,y:e.clientY,on:false,touch:e.pointerType!=='mouse'};if(st.touch)st.t=setTimeout(()=>{if(st&&!st.on)begin()},250)});
-  document.addEventListener('pointermove',e=>{if(!st)return;const d=Math.hypot(e.clientX-st.x,e.clientY-st.y);if(!st.on){if(st.touch){if(d>10){clearTimeout(st.t);st=null}return}if(d<6)return;begin()}
-    e.preventDefault();st.g.style.left=e.clientX-st.dx+'px';st.g.style.top=e.clientY-st.dy+'px';clear();const c=colAt(e.clientX,e.clientY);if(c)c.classList.add('over');
-    const b=document.querySelector('.kboard');if(b){const r=b.getBoundingClientRect();if(e.clientX<r.left+50)b.scrollLeft-=14;else if(e.clientX>r.right-50)b.scrollLeft+=14}
-    if(e.clientY<60)scrollBy(0,-12);else if(e.clientY>innerHeight-60)scrollBy(0,12)},{passive:false});
+  const slotIn=(body,y)=>{const cards=[...body.querySelectorAll('.kc:not(.kph)')];return cards.find(c=>{const r=c.getBoundingClientRect();return y<r.top+r.height/2})||body.querySelector('.kempty')};
+  function place(x,y){const col=colAt(x,y);document.querySelectorAll('.kcol.over').forEach(c=>c!==col&&c.classList.remove('over'));if(!col)return;col.classList.add('over');const body=col.querySelector('.kbody');const ref=slotIn(body,y);
+    if(ref===st.el.nextElementSibling&&st.el.parentNode===body)return;if(ref===st.el)return;kGlide(()=>body.insertBefore(st.el,ref))}
+  function begin(){st.on=true;const r=st.el.getBoundingClientRect();const g=st.el.cloneNode(true);g.removeAttribute('data-kid');g.removeAttribute('data-card');g.classList.add('kghost');g.style.width=r.width+'px';g.style.height=r.height+'px';document.body.append(g);
+    st.g=g;st.dx=st.x-r.left;st.dy=st.y-r.top;st.px=r.left;st.py=r.top;st.rot={x:0,v:0};st.sc={x:1,v:0};st.vx=0;st.lt=performance.now();st.home=[st.el.parentNode,st.el.nextElementSibling];
+    st.el.classList.add('kph');document.body.classList.add('kdragging');try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}say('Picked up '+(st.el.querySelector('b')||{}).textContent);loop()}
+  function draw(){const g=st.g;g.style.transform=`translate(${st.px}px,${st.py}px) rotate(${st.rot.x}deg) scale(${st.sc.x})`}
+  function loop(){cancelAnimationFrame(raf);let last=performance.now();const tick=now=>{if(!st||!st.on)return;const dt=Math.min(.032,(now-last)/1000);last=now;
+      st.vx*=.86;const target=calm()?0:Math.max(-8,Math.min(8,st.vx*5));spr(st.rot,target,320,dt);spr(st.sc,calm()?1:1.03,500,dt);draw();
+      // keep scrolling while the finger rests near an edge
+      const b=document.querySelector('.kboard');if(b){const r=b.getBoundingClientRect();if(st.cx<r.left+48)b.scrollLeft-=12;else if(st.cx>r.right-48)b.scrollLeft+=12}
+      const body=(colAt(st.cx,st.cy)||{}).querySelector?.('.kbody');if(body&&body.scrollHeight>body.clientHeight){const r=body.getBoundingClientRect();if(st.cy<r.top+40)body.scrollTop-=10;else if(st.cy>r.bottom-40)body.scrollTop+=10}
+      if(st.cy<56)scrollBy(0,-12);else if(st.cy>innerHeight-56)scrollBy(0,12);
+      if(now-(st.lp||0)>60){st.lp=now;place(st.cx,st.cy)}
+      raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}
+  function settle(cancel){const s=st;st=null;cancelAnimationFrame(raf);document.querySelectorAll('.kcol.over').forEach(c=>c.classList.remove('over'));document.body.classList.remove('kdragging');window.__kNoClick=Date.now();
+    if(cancel){const [p,n]=s.home;if(p)kGlide(()=>p.insertBefore(s.el,n&&n.parentNode===p?n:null))}
+    const finish=()=>{s.g.remove();s.el.classList.remove('kph');if(cancel){say('Move cancelled');return}const body=s.el.parentNode,col=body&&body.closest('[data-kcol]');if(!col)return render();
+      const prev=s.el.previousElementSibling,next=s.el.nextElementSibling;kCommit(s.id,col.dataset.kcol,prev&&prev.dataset.kid,next&&next.dataset.kid);
+      const el=document.querySelector(`[data-kid="${CSS.escape(s.id)}"]`);if(el){el.classList.add('kland');setTimeout(()=>el.classList.remove('kland'),500)}};
+    if(calm()){finish();return}
+    // spring the card from where it was let go into its slot
+    const r=s.el.getBoundingClientRect();const X={x:s.px,v:0},Y={x:s.py,v:0};let last=performance.now();const t0=last;
+    const step=now=>{const dt=Math.min(.032,(now-last)/1000);last=now;spr(X,r.left,420,dt);spr(Y,r.top,420,dt);spr(s.rot,0,420,dt);spr(s.sc,1,420,dt);s.px=X.x;s.py=Y.x;s.g.style.transform=`translate(${X.x}px,${Y.x}px) rotate(${s.rot.x}deg) scale(${s.sc.x})`;
+      if((Math.abs(X.x-r.left)+Math.abs(Y.x-r.top)<.6&&Math.abs(X.v)+Math.abs(Y.v)<20)||now-t0>900)finish();else requestAnimationFrame(step)};requestAnimationFrame(step)}
+  document.addEventListener('pointerdown',e=>{if(st)return;const el=e.target.closest&&e.target.closest('[data-kid]');if(!el||e.button>0||e.target.closest('button,a,input,select,textarea'))return;
+    st={el,id:el.dataset.kid,x:e.clientX,y:e.clientY,cx:e.clientX,cy:e.clientY,on:false,touch:e.pointerType!=='mouse'};if(st.touch){el.classList.add('kpress');st.t=setTimeout(()=>{if(st&&!st.on){el.classList.remove('kpress');begin()}},260)}});
+  document.addEventListener('pointermove',e=>{if(!st)return;st.cx=e.clientX;st.cy=e.clientY;const d=Math.hypot(e.clientX-st.x,e.clientY-st.y);
+    if(!st.on){if(st.touch){if(d>10){clearTimeout(st.t);st.el.classList.remove('kpress');st=null}return}if(d<6)return;begin()}
+    e.preventDefault();const now=performance.now(),nx=e.clientX-st.dx,dt=Math.max(1,now-st.lt);st.vx=st.vx*.5+((nx-st.px)/dt)*.5;st.lt=now;st.px=nx;st.py=e.clientY-st.dy},{passive:false});
   document.addEventListener('touchmove',e=>{if(st&&st.on)e.preventDefault()},{passive:false});
-  const end=e=>{if(!st)return;clearTimeout(st.t);const s=st;st=null;if(!s.on)return;s.g.remove();s.el.classList.remove('dragging');clear();window.__kNoClick=Date.now();const c=e&&colAt(e.clientX,e.clientY);const it=S.items.find(x=>x.id===s.id);
-    if(c&&it&&c.dataset.kcol!==it.stage){moveStage(it,c.dataset.kcol);render();toast('Moved to '+STL(it.stage))}};
-  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',()=>end(null));
+  document.addEventListener('pointerup',e=>{if(!st)return;clearTimeout(st.t);st.el.classList.remove('kpress');if(!st.on){st=null;return}place(e.clientX,e.clientY);settle(false)});
+  document.addEventListener('pointercancel',()=>{if(!st)return;clearTimeout(st.t);st.el.classList.remove('kpress');if(st.on)settle(true);else st=null});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&st&&st.on){e.preventDefault();settle(true)}},true);
   document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('[data-kid]'))e.preventDefault()});
-  // tap a card (not its buttons) to open it
-  document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-kid]');if(!c||e.target.closest('button,a'))return;if(Date.now()-(window.__kNoClick||0)<300)return;editItem(c.dataset.kid)});
+  // tap a card (not its buttons) to open its details
+  document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-kid]');if(!c||e.target.closest('button,a,input,select,textarea'))return;if(Date.now()-(window.__kNoClick||0)<300)return;kOpen(c.dataset.kid)});
 })();
+
+// ---------- keyboard: arrows move focus; Space lifts a card, arrows carry it, Space or Enter drops, Escape cancels ----------
+let KL=null;
+function kCards(){return[...document.querySelectorAll('.kboard .kcol')].map(c=>[...c.querySelectorAll('.kc')])}
+function kFocus(id){const el=document.querySelector(`.kboard [data-kid="${CSS.escape(id)}"]`);if(el)el.focus({preventScroll:false})}
+document.addEventListener('keydown',e=>{const typing=e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]');if(typing||e.metaKey||e.ctrlKey||e.altKey)return;
+  const onBoard=!!document.querySelector('.kboard');if(!onBoard)return;
+  if(e.key==='/'){e.preventDefault();$('#kq')?.focus();return}
+  if(e.key==='?'){e.preventDefault();kKeys();return}
+  if((e.key==='c'||e.key==='C')&&!KL){e.preventDefault();editItem(null);return}
+  const pane=e.target.closest&&e.target.closest('#kpanel');
+  if(pane||(KB.open&&!e.target.closest('.kc'))){if(e.key==='j'||e.key==='k'){e.preventDefault();kStep(e.key==='j'?1:-1)}return}
+  const card=e.target.closest&&e.target.closest('.kc');if(!card)return;const id=card.dataset.kid;const grid=kCards();const ci=grid.findIndex(c=>c.includes(card)),ri=grid[ci].indexOf(card);
+  if(KL){e.preventDefault();const body=card.parentNode;
+    if(e.key===' '||e.key==='Enter'){const col=body.closest('[data-kcol]').dataset.kcol,p=card.previousElementSibling,n=card.nextElementSibling;card.classList.remove('klift');KL=null;kCommit(id,col,p&&p.dataset.kid,n&&n.dataset.kid);kFocus(id);return}
+    if(e.key==='Escape'){card.classList.remove('klift');KL=null;render();kFocus(id);say('Move cancelled');return}
+    if(e.key==='ArrowUp'&&card.previousElementSibling?.classList.contains('kc'))kGlide(()=>body.insertBefore(card,card.previousElementSibling));
+    else if(e.key==='ArrowDown'&&card.nextElementSibling?.classList.contains('kc'))kGlide(()=>body.insertBefore(card.nextElementSibling,card));
+    else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const cols=[...document.querySelectorAll('.kboard .kcol')];const to=cols[ci+(e.key==='ArrowLeft'?-1:1)];if(!to)return;const tb=to.querySelector('.kbody'),tc=[...tb.querySelectorAll('.kc')];kGlide(()=>tb.insertBefore(card,tc[Math.min(ri,tc.length)]||tb.querySelector('.kempty')));to.scrollIntoView({block:'nearest',inline:'nearest',behavior:calm()?'auto':'smooth'})}
+    card.focus();const nb=card.parentNode;say(`${STL(nb.closest('[data-kcol]').dataset.kcol)}, position ${[...nb.querySelectorAll('.kc')].indexOf(card)+1}`);return}
+  if(e.key===' '){e.preventDefault();KL=id;card.classList.add('klift');say(`Picked up ${card.querySelector('b').textContent}. Use the arrow keys to move it, Space to drop, Escape to cancel.`);return}
+  if(e.key==='Enter'){e.preventDefault();kOpen(id);return}
+  const mv={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(!mv)return;e.preventDefault();
+  if(mv[0]){let c=ci+mv[0];while(grid[c]&&!grid[c].length)c+=mv[0];if(grid[c])grid[c][Math.min(ri,grid[c].length-1)].focus()}else{const t=grid[ci][ri+mv[1]];if(t)t.focus()}});
+function kKeys(){const d=$('#dlg');if(d.open)d.close();d.innerHTML=`<form method="dialog"><div class="dlh"><h2>Board shortcuts</h2><button class="btn sm" value="x" aria-label="Close">✕</button></div><div class="dlb"><table class="stack kkeys"><tbody>${[['Arrow keys','Move between cards'],['Enter','Open the card\'s details'],['Space','Pick a card up, then arrows to move it'],['Space or Enter','Put it down'],['Escape','Cancel a move or close details'],['J / K','Next or previous card while details are open'],['/','Find a post'],['C','New idea'],['?','This list']].map(([k,v])=>`<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('')}</tbody></table></div></form>`;d.showModal()}
+
+// ---------- details panel: slides over the right of the board ----------
+function kOrder(){return[...document.querySelectorAll('.kboard .kc')].map(e=>e.dataset.kid)}
+function kStep(d){const o=kOrder();const i=o.indexOf(KB.open);const n=o[i+d];if(n){kOpen(n,true);document.querySelector(`.kboard [data-kid="${CSS.escape(n)}"]`)?.scrollIntoView({block:'nearest',inline:'nearest',behavior:calm()?'auto':'smooth'})}}
+function kPanelHTML(it){const id=esc(it.id);const sel=(f,opts,cur,lbl)=>`<select data-field="${f}" data-id="${id}" aria-label="${lbl}">${opts.map(([v,t])=>`<option value="${esc(v)}" ${v===(cur||'')?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
+  return`<div class="kph-head"><span class="pill p-${esc(it.platform)}">${esc(it.platform)}</span><span class="note">${esc(STL(it.stage))}</span><span style="flex:1"></span><button class="btn sm" data-kstep="-1" aria-label="Previous card" title="Previous (K)">↑</button><button class="btn sm" data-kstep="1" aria-label="Next card" title="Next (J)">↓</button><button class="btn sm" data-kclose aria-label="Close details" title="Close (Esc)">✕</button></div>
+  <div class="kp-body"><input class="kp-title" data-field="title" data-id="${id}" value="${esc(it.title)}" aria-label="Title" placeholder="Title">
+  <div class="kp-grid"><label>Step${sel('stage',STAGES.map(s=>[s,STL(s)]),it.stage,'Step')}</label><label>Platform${sel('platform',PLATS.map(p=>[p,p]),it.platform,'Platform')}</label>
+  <label>Priority${sel('priority',[['','None'],...PRI.map(p=>[p,p])],it.priority,'Priority')}</label><label>Pillar${sel('pillar',[['','None'],...PILLARS.map(p=>[p,p])],it.pillar,'Pillar')}</label>
+  <label>Format${sel('format',(FORMATS[it.platform]||[]).map(p=>[p,p]),it.format,'Format')}</label><label>Post date <span class="note">optional</span><input type="date" data-field="date" data-id="${id}" value="${esc(it.date||'')}"></label></div>
+  ${it.date?`<p class="note" style="margin:-4px 0 8px"><button class="linkbtn" data-clear-date="${id}">remove date</button></p>`:''}
+  <label>Hook<input data-field="hook" data-id="${id}" value="${esc(it.hook||'')}" placeholder="The first line people hear or read"></label>
+  <label>Caption<textarea data-field="caption" data-id="${id}" style="min-height:110px" placeholder="Caption, then hashtags">${esc(it.caption||'')}</textarea></label>
+  <label>Notes<textarea data-field="notes" data-id="${id}" style="min-height:70px">${esc(it.notes||'')}</textarea></label>
+  <div class="row" style="margin-top:6px;gap:6px"><button class="btn sm save" data-save-item="${id}">Save</button><button class="btn sm" data-copy-cap="${id}">Copy caption</button><button class="btn sm dk" data-dev-open="${id}">Open in Write →</button></div>
+  <div class="row" style="margin-top:14px;gap:6px;border-top:1px solid var(--line);padding-top:12px"><button class="btn sm" data-arch-item="${id}">🗄 Archive</button><button class="btn sm" data-del-item="${id}">🗑 Delete</button><span class="note" style="margin-left:auto">${it.createdAt?'Added '+esc(new Date(it.createdAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})):''}</span></div></div>`}
+function kOpen(id,swap){const it=S.items.find(x=>x.id===id);if(!it)return;flushSaves();let p=$('#kpanel');
+  if(!p){p=document.createElement('aside');p.id='kpanel';p.setAttribute('role','region');p.setAttribute('aria-label','Card details');p.tabIndex=-1;document.body.append(p)}
+  const was=KB.open;KB.open=id;document.querySelectorAll('.kc.sel').forEach(e=>e.classList.remove('sel'));document.querySelector(`.kboard [data-kid="${CSS.escape(id)}"]`)?.classList.add('sel');
+  if(p.classList.contains('on')&&was!==id&&!calm()){p.classList.add('swap');setTimeout(()=>{p.innerHTML=kPanelHTML(it);p.classList.remove('swap')},110)}else p.innerHTML=kPanelHTML(it);
+  if(!p.classList.contains('on')){p.classList.remove('off');void p.offsetWidth;p.classList.add('on')}if(!swap)p.focus({preventScroll:true})}
+function kClose(){const p=$('#kpanel');const id=KB.open;KB.open=null;document.querySelectorAll('.kc.sel').forEach(e=>e.classList.remove('sel'));if(!p||!p.classList.contains('on'))return;flushSaves();p.classList.remove('on');p.classList.add('off');setTimeout(()=>{if(!KB.open){p.classList.remove('off');p.innerHTML=''}},calm()?0:180);if(id)kFocus(id)}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-kopen],[data-kclose],[data-kstep]');if(!t)return;e.stopPropagation();if(t.dataset.kopen)kOpen(t.dataset.kopen);else if(t.dataset.kstep)kStep(+t.dataset.kstep);else kClose()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&KB.open&&!KL&&!$('#dlg').open){e.preventDefault();kClose()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('#kpanel [data-field="title"]')){const b=document.querySelector(`.kboard [data-kid="${CSS.escape(t.dataset.id)}"] b`);if(b)b.textContent=t.value||'Untitled'}});
+// after each render: keep the panel in step, roll changed counts
+const KCT={};
+function kAfter(){const board=document.querySelector('.kboard');const p=$('#kpanel');
+  if(!board){if(KB.open)kClose();return}
+  if(KB.open){const it=S.items.find(x=>x.id===KB.open);if(!it)kClose();else if(p){const a=document.activeElement;if(!(p.contains(a)&&a.matches('input:not([type=date]),textarea'))){const had=p.contains(a);p.innerHTML=kPanelHTML(it);if(had)p.focus({preventScroll:true})}}}
+  document.querySelectorAll('[data-kct]').forEach(e=>{const k=e.dataset.kct,v=+e.textContent;if(KCT[k]!=null&&KCT[k]!==v&&!calm()){e.classList.remove('roll','up');void e.offsetWidth;e.classList.add('roll',v>KCT[k]?'up':'dn')}KCT[k]=v});
+  const fade=()=>board.parentNode.classList.toggle('more',board.scrollLeft+board.clientWidth<board.scrollWidth-4);board.onscroll=fade;fade()}
 
 // ---------- Archived & deleted ----------
 function hiddenLabel(k,id){if(k==='tips')return id.replace(/^pl:/,'').replace(/#/g,'…');const s0=STRAT&&STRAT.ideas.find(x=>x.id===id);if(s0)return s0.title;
