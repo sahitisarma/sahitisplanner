@@ -105,38 +105,45 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
 .cal .dc:nth-child(7n+1){border-left:0}.cal .dc.out{opacity:.45}.cal .dc .n{color:var(--soft)}.cal .dc.today .n{background:var(--ink);color:var(--bg);border-radius:99px;padding:1px 7px}
 .ev{display:block;width:100%;text-align:left;border:1px solid #E2879F66;border-radius:8px;padding:3px 6px;margin-top:4px;font-size:12px;line-height:1.25;background:var(--pink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none}
 .ev.posted{background:var(--lime);border-color:#9CBF3B66}.ev.late{border-color:var(--warn)}
-.kfilters{gap:10px;margin-bottom:12px;flex-wrap:wrap}.kfilters input{max-width:240px;min-height:34px}
-.kboard{display:grid;grid-template-columns:repeat(6,minmax(170px,1fr));gap:10px;overflow-x:auto;padding-bottom:10px;align-items:start;scroll-snap-type:x proximity}
-.kcol{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;min-height:220px;scroll-snap-align:start;transition:outline-color .1s}
-.kcol.over{outline:2px dashed var(--limeD);outline-offset:2px;background:color-mix(in srgb,var(--card) 85%,var(--limeD))}
-.kcol header{margin:2px 4px 10px}.kcol h3{font-size:14px;margin:0;display:flex;gap:6px;align-items:center}.kcol h3 .ct{font-size:12px;color:var(--soft);font-weight:500}.kcol header small{color:var(--soft);font-size:12px}
-.kbody{display:flex;flex-direction:column;gap:8px}
-.kc{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.kc:hover{border-color:var(--soft)}.kc.dragging{opacity:.35}
-.kc b{display:block;font-weight:500;margin:6px 0 2px;line-height:1.3;word-break:break-word}.kc small{color:var(--soft);font-size:12.5px;display:block}.kc .late{color:#C0283A;font-weight:600}
-.kact{display:flex;gap:4px;margin-top:8px}.kact .btn{padding:2px 9px;min-height:30px}.kact .btn:disabled{opacity:.3;cursor:default}.kact [data-edit]{flex:1}
-.kempty{color:var(--soft);font-size:13px;text-align:center;padding:18px 6px;border:1px dashed var(--line);border-radius:12px;margin:0}
-.kadd{align-self:flex-start}
+.kfilters{display:flex;gap:14px;align-items:center;margin:4px 0 18px;flex-wrap:wrap}.kfilters input{max-width:200px;min-height:34px;border-radius:99px;padding:6px 14px}
+.ktabs{display:flex;gap:18px}.ktabs button{border:0;background:none;padding:4px 0;font:inherit;font-size:14px;color:var(--soft);cursor:pointer;border-bottom:2px solid transparent}.ktabs button.on{color:var(--ink);border-bottom-color:var(--ink)}
+.klink{font-size:14px;color:var(--soft);text-decoration:none}.klink:hover{color:var(--ink)}
+.kboard{display:grid;grid-template-columns:repeat(6,minmax(180px,1fr));gap:18px;overflow-x:auto;padding-bottom:12px;align-items:start;scroll-snap-type:x proximity}
+.kcol{min-height:200px;scroll-snap-align:start;border-radius:14px;padding:4px;transition:background .15s}
+.kcol.over{background:color-mix(in srgb,var(--line) 60%,transparent)}
+.kcol header{display:flex;align-items:baseline;gap:8px;margin:0 6px 12px}.kcol h3{font-size:13px;font-weight:600;margin:0;letter-spacing:.01em}.kcol .ct{font-size:13px;color:var(--soft)}
+.kbody{display:flex;flex-direction:column;gap:10px}
+.kc{position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.kc:hover{border-color:color-mix(in srgb,var(--soft) 45%,var(--line))}.kc.dragging{opacity:.35}
+.kc b{display:block;font-weight:500;font-size:14.5px;line-height:1.35;word-break:break-word;padding-right:4px}
+.km{display:flex;align-items:center;gap:5px;margin-top:6px;color:var(--soft);font-size:12.5px;flex-wrap:wrap}.km .late{color:var(--warn)}.km .hi{color:var(--warn)}
+.pd{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none}
+.kact{position:absolute;top:8px;right:8px;display:flex;gap:2px;opacity:0;transition:opacity .12s}
+@media(hover:hover){.kc:hover .kact,.kc:focus-within .kact{opacity:1}}@media(hover:none){.kact{display:none}}
+.kar{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:7px;width:26px;height:26px;line-height:1;font-size:14px;cursor:pointer;padding:0}.kar:disabled{opacity:.3;cursor:default}.kar:hover:not(:disabled){border-color:var(--soft)}
+.kempty{color:var(--soft);font-size:13px;padding:14px 8px;margin:0;opacity:.7}
+.kmore{font-size:13px;align-self:flex-start;margin:2px 6px}
+.linkbtn.kadd,.linkbtn.kmore{align-self:flex-start;font-size:13px;margin:2px 6px;text-decoration:none;color:var(--soft)}.linkbtn.kadd:hover,.linkbtn.kmore:hover{color:var(--ink)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.kwrap{position:relative}.kwrap.more::after{content:'';position:absolute;top:0;right:0;bottom:10px;width:40px;pointer-events:none;background:linear-gradient(to right,transparent,var(--bg));border-radius:0 16px 16px 0}
+.kwrap{position:relative}.kwrap.more::after{content:'';position:absolute;top:0;right:0;bottom:12px;width:28px;pointer-events:none;background:linear-gradient(to right,transparent,var(--bg))}
 .kbody{min-height:70px}.kbody:has(.kc) .kempty{display:none}
-@media(min-width:781px){.kbody{max-height:calc(100vh - 300px);overflow-y:auto;padding:3px;margin:-3px}}
+@media(min-width:781px){.kbody{max-height:calc(100vh - 250px);overflow-y:auto;padding:2px;margin:-2px}}
 .kc{transition:border-color .12s,box-shadow .12s}.kc:focus-visible{outline:2px solid var(--limeD);outline-offset:2px}
-.kc.sel{border-color:var(--side);box-shadow:0 0 0 1px var(--side)}
-.kc.kph{background:transparent;border:2px dashed var(--line);box-shadow:none}.kc.kph>*{visibility:hidden}
+.kc.sel{border-color:var(--ink)}
+.kc.kph{background:color-mix(in srgb,var(--line) 50%,transparent);border:1px solid transparent;box-shadow:none}.kc.kph>*{visibility:hidden}
 .kc.kpress{transform:scale(.98);transition:transform .25s}
-.kc.klift{transform:scale(1.03) rotate(-1.5deg);box-shadow:0 12px 28px #0003;position:relative;z-index:2;border-color:var(--limeD)}
-.kc.kland{animation:kland .5s ease-out}@keyframes kland{0%{box-shadow:0 0 0 3px var(--limeD)}100%{box-shadow:0 0 0 0 transparent}}
-.kghost{position:fixed!important;left:0;top:0;z-index:200;pointer-events:none;margin:0!important;box-shadow:0 18px 40px #0003,0 2px 6px #0002;will-change:transform;cursor:grabbing;background:var(--bg)}
+.kc.klift{transform:scale(1.02) rotate(-1deg);box-shadow:0 10px 24px #0002;z-index:2;border-color:var(--ink)}
+
+.kghost{position:fixed!important;left:0;top:0;z-index:200;pointer-events:none;margin:0!important;box-shadow:0 14px 32px #00000022,0 1px 3px #0000001a;will-change:transform;cursor:grabbing;background:var(--card)}
 body.kdragging .kboard{scroll-snap-type:none}
 body.kdragging,body.kdragging *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
 .kcol h3 .ct{display:inline-block}.ct.roll.up{animation:kup .35s cubic-bezier(.2,.9,.25,1)}.ct.roll.dn{animation:kdn .35s cubic-bezier(.2,.9,.25,1)}
 @keyframes kup{from{transform:translateY(70%);opacity:0}}@keyframes kdn{from{transform:translateY(-70%);opacity:0}}
-#kpanel{position:fixed;top:12px;right:12px;bottom:12px;width:min(420px,calc(100vw - 24px));background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px #0003;z-index:150;display:none;flex-direction:column;overflow:hidden;outline:none}
+#kpanel{position:fixed;top:12px;right:12px;bottom:12px;width:min(420px,calc(100vw - 24px));background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 48px #00000024;z-index:150;display:none;flex-direction:column;overflow:hidden;outline:none}
 #kpanel.on{display:flex;animation:kpin .42s cubic-bezier(.2,.9,.25,1) both}#kpanel.off{display:flex;animation:kpout .16s ease-in both}
 @keyframes kpin{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}@keyframes kpout{to{opacity:0;transform:translateX(16px)}}
-.kph-head{display:flex;gap:6px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
-.kp-body{overflow:auto;padding:14px 16px;flex:1;transition:opacity .12s}#kpanel.swap .kp-body{opacity:0}
+.kph-head{display:flex;gap:6px;align-items:center;padding:14px 18px 4px}
+.kp-body{overflow:auto;padding:6px 18px 18px;flex:1;transition:opacity .12s}#kpanel.swap .kp-body{opacity:0}
 .kp-title{font:600 20px Fraunces,serif;border:0!important;padding:0!important;background:none!important;width:100%;margin-bottom:12px}
 .kp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-bottom:6px}.kp-body label{display:block;font-size:13px;margin-bottom:8px}
 .kkeys td{padding:6px 8px}kbd{font:12px ui-monospace,monospace;background:var(--bg);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:2px 6px}
@@ -144,7 +151,7 @@ body.kdragging,body.kdragging *{cursor:grabbing!important;-webkit-user-select:no
 @media (prefers-reduced-motion:reduce){#kpanel.on,#kpanel.off{animation:none}.kc.klift{transform:none}.kc.kpress{transform:none}.ct.roll{animation:none}}
 
 a.btn{text-decoration:none}
-@media(max-width:1100px){.kboard{grid-template-columns:repeat(6,minmax(210px,1fr))}}
+@media(max-width:1100px){.kboard{grid-template-columns:repeat(6,minmax(220px,1fr))}}
 @media(max-width:780px){.kboard{grid-template-columns:repeat(6,82vw)}}
 .board{display:grid;grid-template-columns:repeat(6,minmax(190px,1fr));gap:10px;overflow-x:auto;padding-bottom:8px}
 .col{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;min-height:160px}.col.over{outline:2px dashed var(--limeD)}
@@ -702,14 +709,15 @@ const say=t=>{const l=$('#klive');if(l){l.textContent='';setTimeout(()=>l.textCo
 const kSort=(a,b)=>(a.kord??1e15)-(b.kord??1e15)||(a.date||'9999').localeCompare(b.date||'9999')||priRank(a)-priRank(b)||(b.createdAt||0)-(a.createdAt||0);
 const kPostedSort=(a,b)=>(a.kord??1e15)-(b.kord??1e15)||(b.date||'').localeCompare(a.date||'')||(b.updatedAt||0)-(a.updatedAt||0);
 const kCol=st=>S.items.filter(i=>i.stage===st).sort(st==='Posted'?kPostedSort:kSort);
-function kCard(i){const ix=STAGES.indexOf(i.stage),pv=STAGES[ix-1],nx=STAGES[ix+1];
-  return`<div class="kc${KB.open===i.id?' sel':''}" data-kid="${esc(i.id)}" data-card="${esc(i.id)}" tabindex="0" role="button" aria-roledescription="draggable card" aria-label="${esc((i.title||'Untitled')+', '+i.platform+', '+STL(i.stage)+(i.priority?', '+i.priority+' priority':'')+(i.date?', '+fmtWD(i.date):''))}"><div class="row" style="justify-content:space-between;gap:6px"><span class="pill p-${esc(i.platform)}">${esc(i.platform)}</span>${i.priority?`<span class="note" style="color:${PRI_C[i.priority]};font-weight:600">${esc(i.priority)}</span>`:''}</div><b>${esc(i.title||'Untitled')}</b><small>${i.date?(i.date<today&&i.stage!=='Posted'?'<span class="late">Late · </span>':'')+esc(fmtWD(i.date)):'No date'}${i.pillar?' · '+esc(i.pillar):''}${i.format?' · '+esc(i.format):''}</small>
-  <div class="kact"><button class="btn sm" tabindex="-1" data-kmove="${esc(i.id)}|-1" ${pv?'':'disabled'} aria-label="${pv?'Back to '+STL(pv):'First step'}" title="${pv?'Back to '+STL(pv):''}">‹</button><button class="btn sm" tabindex="-1" data-kopen="${esc(i.id)}">Details</button><button class="btn sm" tabindex="-1" data-arch-item="${esc(i.id)}" title="Archive (you can bring it back)" aria-label="Archive">🗄</button><button class="btn sm" tabindex="-1" data-kmove="${esc(i.id)}|1" ${nx?'':'disabled'} aria-label="${nx?'On to '+STL(nx):'Last step'}" title="${nx?'On to '+STL(nx):''}">›</button></div></div>`}
+const PCOL={Instagram:'var(--ig)',TikTok:'var(--tt)',Pinterest:'var(--pin)'};
+function kCard(i){const ix=STAGES.indexOf(i.stage),pv=STAGES[ix-1],nx=STAGES[ix+1];const late=i.date&&i.date<today&&i.stage!=='Posted';
+  return`<div class="kc${KB.open===i.id?' sel':''}" data-kid="${esc(i.id)}" data-card="${esc(i.id)}" tabindex="0" role="button" aria-roledescription="draggable card" aria-label="${esc((i.title||'Untitled')+', '+i.platform+', '+STL(i.stage)+(i.priority?', '+i.priority+' priority':'')+(i.date?', '+fmtWD(i.date):''))}"><b>${esc(i.title||'Untitled')}</b><span class="km"><i class="pd" style="background:${PCOL[i.platform]||'var(--soft)'}"></i>${esc(i.platform)}${i.date?` · <span class="${late?'late':''}">${esc(fmtD(i.date))}</span>`:''}${i.priority==='High'?' · <span class="hi">High</span>':''}</span>
+  <span class="kact"><button class="kar" tabindex="-1" data-kmove="${esc(i.id)}|-1" ${pv?'':'disabled'} aria-label="${pv?'Back to '+STL(pv):'First step'}" title="${pv?'Back to '+STL(pv):''}">‹</button><button class="kar" tabindex="-1" data-kmove="${esc(i.id)}|1" ${nx?'':'disabled'} aria-label="${nx?'On to '+STL(nx):'Last step'}" title="${nx?'On to '+STL(nx):''}">›</button></span></div>`}
 function kanban(embedded){const q=(KB.q||'').trim().toLowerCase();const keep=i=>(KB.pf==='All'||i.platform===KB.pf)&&(!q||[i.title,i.notes,i.hook,i.caption,i.pillar].join(' ').toLowerCase().includes(q));
   const cols=STAGES.map(st=>{const c=kCol(st).filter(keep);const cut=st==='Posted'&&!KB.allPosted&&c.length>8,shown=cut?c.slice(0,8):c;
-    return`<section class="kcol" data-kcol="${st}" aria-label="${STL(st)}"><header><h3>${STL(st)} <span class="ct" data-kct="${st}">${c.length}</span></h3><small>${STAGE_HINT[st]}</small></header><div class="kbody">${shown.map(kCard).join('')}<p class="kempty">Nothing here. Drag a card in.</p>${cut?`<button class="btn sm" data-kposted="1">Show all ${c.length}</button>`:st==='Posted'&&KB.allPosted&&c.length>8?'<button class="btn sm" data-kposted="1">Show fewer</button>':''}${st==='Idea'?'<button class="btn sm kadd" data-act="newidea">+ New idea</button>':''}</div></section>`}).join('');
-  const head=embedded?'':`<div class="head"><div><h1>Board</h1><p class="lede">Every post and the step it's at. Cards only move when you move them: drag a card to another column or up and down, or tap ‹ ›. On iPad or phone, press and hold a card for a moment, then drag. Tap a card to see and edit everything about it.</p></div><div class="row"><a class="btn" href="#archive">🗄 Archived & deleted${S.bin.length?' ('+S.bin.length+')':''}</a><button class="btn dk" data-act="newidea">+ New idea</button></div></div>`;
-  return`${head}<div class="row kfilters"><div class="chips" style="margin:0">${['All',...PLATS].map(p=>`<button class="${KB.pf===p?'on':''}" data-kpf="${p}">${p}</button>`).join('')}</div><input id="kq" placeholder="Find a post  ( / )" value="${esc(KB.q||'')}" aria-label="Find a post" autocomplete="off"><button class="linkbtn" data-act="kkeys" style="font-size:13px">Keyboard shortcuts</button></div><div class="kwrap"><div class="kboard">${cols}</div></div>`}
+    return`<section class="kcol" data-kcol="${st}" aria-label="${STL(st)}"><header><h3>${STL(st)}</h3><span class="ct" data-kct="${st}">${c.length}</span></header><div class="kbody">${shown.map(kCard).join('')}<p class="kempty">Empty</p>${cut?`<button class="linkbtn kmore" data-kposted="1">Show all ${c.length}</button>`:st==='Posted'&&KB.allPosted&&c.length>8?'<button class="linkbtn kmore" data-kposted="1">Show fewer</button>':''}${st==='Idea'?'<button class="linkbtn kadd" data-act="newidea">+ Add</button>':''}</div></section>`}).join('');
+  const head=embedded?'':`<div class="head"><div><h1>Board</h1><p class="lede">Drag a card to move it. Tap it to edit.</p></div><div class="row"><button class="btn dk" data-act="newidea">New idea</button></div></div>`;
+  return`${head}<div class="kfilters"><nav class="ktabs">${['All',...PLATS].map(p=>`<button class="${KB.pf===p?'on':''}" data-kpf="${p}">${p}</button>`).join('')}</nav><span style="flex:1"></span><input id="kq" placeholder="Search" value="${esc(KB.q||'')}" aria-label="Find a post" autocomplete="off">${embedded?'':`<a class="klink" href="#archive">Archived${S.bin.length?' '+S.bin.length:''}</a>`}</div><div class="kwrap"><div class="kboard">${cols}</div></div>`}
 
 // Save a new order after a drop: the dropped card goes right after the card above it (or first),
 // and every card in that column gets its place number. Cards hidden by a filter keep their places.
@@ -794,17 +802,16 @@ function kKeys(){const d=$('#dlg');if(d.open)d.close();d.innerHTML=`<form method
 function kOrder(){return[...document.querySelectorAll('.kboard .kc')].map(e=>e.dataset.kid)}
 function kStep(d){const o=kOrder();const i=o.indexOf(KB.open);const n=o[i+d];if(n){kOpen(n,true);document.querySelector(`.kboard [data-kid="${CSS.escape(n)}"]`)?.scrollIntoView({block:'nearest',inline:'nearest',behavior:calm()?'auto':'smooth'})}}
 function kPanelHTML(it){const id=esc(it.id);const sel=(f,opts,cur,lbl)=>`<select data-field="${f}" data-id="${id}" aria-label="${lbl}">${opts.map(([v,t])=>`<option value="${esc(v)}" ${v===(cur||'')?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
-  return`<div class="kph-head"><span class="pill p-${esc(it.platform)}">${esc(it.platform)}</span><span class="note">${esc(STL(it.stage))}</span><span style="flex:1"></span><button class="btn sm" data-kstep="-1" aria-label="Previous card" title="Previous (K)">↑</button><button class="btn sm" data-kstep="1" aria-label="Next card" title="Next (J)">↓</button><button class="btn sm" data-kclose aria-label="Close details" title="Close (Esc)">✕</button></div>
+  return`<div class="kph-head"><span class="note">${esc(STL(it.stage))}</span><span style="flex:1"></span><button class="kar" data-kstep="-1" aria-label="Previous card" title="Previous (K)">↑</button><button class="kar" data-kstep="1" aria-label="Next card" title="Next (J)">↓</button><button class="kar" data-kclose aria-label="Close details" title="Close (Esc)">✕</button></div>
   <div class="kp-body"><input class="kp-title" data-field="title" data-id="${id}" value="${esc(it.title)}" aria-label="Title" placeholder="Title">
   <div class="kp-grid"><label>Step${sel('stage',STAGES.map(s=>[s,STL(s)]),it.stage,'Step')}</label><label>Platform${sel('platform',PLATS.map(p=>[p,p]),it.platform,'Platform')}</label>
   <label>Priority${sel('priority',[['','None'],...PRI.map(p=>[p,p])],it.priority,'Priority')}</label><label>Pillar${sel('pillar',[['','None'],...PILLARS.map(p=>[p,p])],it.pillar,'Pillar')}</label>
-  <label>Format${sel('format',(FORMATS[it.platform]||[]).map(p=>[p,p]),it.format,'Format')}</label><label>Post date <span class="note">optional</span><input type="date" data-field="date" data-id="${id}" value="${esc(it.date||'')}"></label></div>
+  <label>Format${sel('format',(FORMATS[it.platform]||[]).map(p=>[p,p]),it.format,'Format')}</label><label>Post date<input type="date" data-field="date" data-id="${id}" value="${esc(it.date||'')}"></label></div>
   ${it.date?`<p class="note" style="margin:-4px 0 8px"><button class="linkbtn" data-clear-date="${id}">remove date</button></p>`:''}
   <label>Hook<input data-field="hook" data-id="${id}" value="${esc(it.hook||'')}" placeholder="The first line people hear or read"></label>
   <label>Caption<textarea data-field="caption" data-id="${id}" style="min-height:110px" placeholder="Caption, then hashtags">${esc(it.caption||'')}</textarea></label>
   <label>Notes<textarea data-field="notes" data-id="${id}" style="min-height:70px">${esc(it.notes||'')}</textarea></label>
-  <div class="row" style="margin-top:6px;gap:6px"><button class="btn sm save" data-save-item="${id}">Save</button><button class="btn sm" data-copy-cap="${id}">Copy caption</button><button class="btn sm dk" data-dev-open="${id}">Open in Write →</button></div>
-  <div class="row" style="margin-top:14px;gap:6px;border-top:1px solid var(--line);padding-top:12px"><button class="btn sm" data-arch-item="${id}">🗄 Archive</button><button class="btn sm" data-del-item="${id}">🗑 Delete</button><span class="note" style="margin-left:auto">${it.createdAt?'Added '+esc(new Date(it.createdAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})):''}</span></div></div>`}
+  <div class="row" style="margin-top:8px;gap:8px"><button class="btn sm dk" data-dev-open="${id}">Open in Write</button><button class="btn sm" data-copy-cap="${id}">Copy caption</button><span style="flex:1"></span><button class="linkbtn" data-arch-item="${id}">Archive</button><button class="linkbtn" data-del-item="${id}">Delete</button></div></div>`}
 function kOpen(id,swap){const it=S.items.find(x=>x.id===id);if(!it)return;flushSaves();let p=$('#kpanel');
   if(!p){p=document.createElement('aside');p.id='kpanel';p.setAttribute('role','region');p.setAttribute('aria-label','Card details');p.tabIndex=-1;document.body.append(p)}
   const was=KB.open;KB.open=id;document.querySelectorAll('.kc.sel').forEach(e=>e.classList.remove('sel'));document.querySelector(`.kboard [data-kid="${CSS.escape(id)}"]`)?.classList.add('sel');
@@ -830,9 +837,9 @@ function archiveV(){const t=tab('archive','Archived');const arch=S.bin.filter(x=
   const row=(x,purge)=>{const k=x.binKind||'item';const title=x.title||x.text||x.handle||'Untitled';const sub=k==='item'?`${esc(x.platform)} · was in ${esc(STL(x.stage))}${x.date?' · '+esc(fmtWD(x.date)):''}`:KIND[k];
     return`<li><span class="gr">${esc(title)}<small>${sub} · ${x.archivedAt?'archived':'deleted'} ${when(x.archivedAt||x.deletedAt)}</small></span><button class="btn sm dk" data-restore="${k}|${esc(x.id)}">Restore</button>${purge?`<button class="btn sm" data-purge="${k}|${esc(x.id)}">Delete forever</button>`:''}</li>`};
   const list=t==='Archived'?arch:del;
-  const body=t==='Hidden'?(hidN?`<ul class="list">${Object.entries(h).flatMap(([k,ids])=>(ids||[]).map(id=>`<li><span class="gr">${esc(hiddenLabel(k,id))}<small>${k==='tips'?'Hidden tip':'Hidden suggestion'}</small></span><button class="btn sm dk" data-unhide-one="${esc(k+'|'+id)}">Show again</button></li>`)).join('')}</ul><div class="row" style="margin-top:10px"><button class="btn sm" data-act="unhide">Show all again</button></div>`:'<p class="empty">Nothing hidden. Tips and suggestions you tap ✕ on show up here.</p>')
-    :(list.length?`<ul class="list">${list.map(x=>row(x,t==='Deleted')).join('')}</ul>`:`<p class="empty">${t==='Archived'?'Nothing archived. Tap 🗄 on any idea or Board card to put it away without deleting it.':'Nothing deleted. When you delete something, it waits here so you can bring it back.'}</p>`);
-  return`<div class="head"><div><h1>Archived & deleted</h1><p class="lede">Nothing you archive or delete is thrown away. It waits here until you restore it, and restored posts go back to the step they were in.</p></div></div><div style="margin-bottom:12px">${tabs('archive',[['Archived',arch.length],['Deleted',del.length],['Hidden',hidN]],'Archived')}</div><div class="card">${body}</div>`}
+  const body=t==='Hidden'?(hidN?`<ul class="list">${Object.entries(h).flatMap(([k,ids])=>(ids||[]).map(id=>`<li><span class="gr">${esc(hiddenLabel(k,id))}<small>${k==='tips'?'Hidden tip':'Hidden suggestion'}</small></span><button class="btn sm dk" data-unhide-one="${esc(k+'|'+id)}">Show again</button></li>`)).join('')}</ul><div class="row" style="margin-top:10px"><button class="btn sm" data-act="unhide">Show all again</button></div>`:'<p class="empty">Nothing hidden.</p>')
+    :(list.length?`<ul class="list">${list.map(x=>row(x,t==='Deleted')).join('')}</ul>`:`<p class="empty">${t==='Archived'?'Nothing archived.':'Nothing deleted.'}</p>`);
+  return`<div class="head"><div><h1>Archived & deleted</h1><p class="lede">Restore anything you put away. It goes back to the step it was in.</p></div></div><div style="margin-bottom:12px">${tabs('archive',[['Archived',arch.length],['Deleted',del.length],['Hidden',hidN]],'Archived')}</div><div class="card">${body}</div>`}
 function listV(){const l=[...S.items].sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));return`<div class="card"><table class="stack"><thead><tr><th>Title</th><th>Platform</th><th>Stage</th><th>Post date</th><th>Pillar</th></tr></thead><tbody>${l.map(i=>`<tr class="click" data-edit="${esc(i.id)}"><td>${esc(i.title||'Untitled')}</td><td><span class="pill p-${i.platform}">${i.platform}</span></td><td>${esc(STL(i.stage))}</td><td>${fmtD(i.date)}</td><td>${esc(i.pillar)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No planned posts yet.</td></tr>'}</tbody></table></div>`}
 
 // ---------- Trending ----------
